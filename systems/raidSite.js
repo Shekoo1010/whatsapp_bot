@@ -245,6 +245,7 @@ function createRaidSite({ Player, getSock, charImage }) {
             rows.push({
                 num: id,
                 money: num((m.match(/💰\s*([\d,]+)/) || [])[1]),
+                coins: num((m.match(/🪙\s*([\d,]+)/) || [])[1]),
                 character: ch ? clean(ch[1]) : '',
                 chance: num((m.match(/SSS Chance ×(\d+)/) || [])[1]),
                 high: num((m.match(/SSS High ×(\d+)/) || [])[1]),
@@ -430,7 +431,7 @@ function createRaidSite({ Player, getSock, charImage }) {
                     kingdom: clean(raidBefore.kingdom),
                     boss: clean(raidBefore.bossName),
                     rows: rows.map(r => ({
-                        id: r.id, name: r.name, dmg: r.dmg, money: r.money,
+                        id: r.id, name: r.name, dmg: r.dmg, money: r.money, coins: r.coins,
                         character: r.character, chance: r.chance, high: r.high
                     }))
                 }

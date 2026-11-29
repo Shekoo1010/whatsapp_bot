@@ -126,8 +126,20 @@ function normalReward(multiplier = 1) {
 
 }
 
+// =========================
+// 🪙 عملات الرايد (للمتجر) — تُمنح لكل المشاركين: الأول 100 · الثاني 70 · الثالث 50 · البقية 30
+// =========================
+
+const RAID_COINS = { 1: 100, 2: 70, 3: 50 }
+const RAID_COINS_DEFAULT = 30
+
+function coinsFor(rank) {
+    return RAID_COINS[rank] || RAID_COINS_DEFAULT
+}
+
 module.exports = {
 
+    coinsFor,
     rollTopSSS,
     topReward,
     midReward,

@@ -19,7 +19,8 @@ const {
     topReward,
     midReward,
     normalReward,
-    rollTopSSS
+    rollTopSSS,
+    coinsFor
 } =
 require('./raidRewards')
 
@@ -1512,6 +1513,11 @@ ${raid.bossName}
             targetPlayer.money +=
                 reward.money
 
+            // 🪙 عملات الرايد (متجر الرايد)
+            reward.coins = coinsFor(i + 1)
+            targetPlayer.raidCoins =
+                (targetPlayer.raidCoins || 0) + reward.coins
+
             // =====================
             // الصناديق
             // =====================
@@ -1579,7 +1585,7 @@ ${raid.bossName}
 
             // 🎁 سجل الجوائز بالموقع
             try {
-                const _rl = [`💰 ${Number(reward.money || 0).toLocaleString('en')} مال`]
+                const _rl = [`💰 ${Number(reward.money || 0).toLocaleString('en')} مال`, `🪙 ${reward.coins} عملة رايد`]
                 if (reward.boxes && reward.boxes.sss_chance) _rl.push(`📦 ${reward.boxes.sss_chance} × SSS Chance`)
                 if (reward.boxes && reward.boxes.sss_high) _rl.push(`📦 ${reward.boxes.sss_high} × SSS High`)
                 if (reward.boxes && reward.boxes.legendary) _rl.push(`📦 ${reward.boxes.legendary} × صندوق أسطوري`)
@@ -1611,6 +1617,8 @@ i == 2 ? "🥉 الثالث" :
 ━━━━━━━━━━━━━━━━━━
 
 💰 ${reward.money.toLocaleString()}
+
+🪙 ${reward.coins} عملة رايد
 
 ${reward.character ?
 
