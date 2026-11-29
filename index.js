@@ -5797,7 +5797,11 @@ const siteBoxes = require('./systems/siteBoxes').create({
 
 const companionSystem = require('./systems/companionSystem').create({ Player, companionsData, getSaudiDate }) // 🐾 منطق الرفيق للموقع (نفس أوامر الواتس)
 
+// 🃏 الديول (systems/siteDuel.js) — السحبات من Player.duelPulls وتُشترى من متجر الرايد
+const siteDuel = require('./systems/siteDuel').create({ Player, getCatalog: () => characters })
+
 registerCharacterSite(app, Player, {
+    duel: siteDuel,
     boxes: siteBoxes,
     worldsPage: siteWorldsPage,
     idsPage: siteIdsPage,
