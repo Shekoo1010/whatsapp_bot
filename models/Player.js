@@ -202,6 +202,15 @@ level: { type: Number, default: 1 },
 
 money: { type: Number, default: 0 },
 
+// 🪙 عملات الرايد (متجر الرايد) — تُمنح بنهاية كل غزو عالمي (systems/raidShop.js)
+raidCoins: { type: Number, default: 0 },
+// حدود شراء متجر الرايد: { [itemId]: { k: مفتاح اليوم/الأسبوع } }
+raidShop: { type: mongoose.Schema.Types.Mixed, default: {} },
+// 🃏 سحبات الديول (تُشترى من متجر الرايد وتُصرف بتبويب السحب بالديول)
+duelPulls: { type: Number, default: 0 },
+// 🃏 نظام الديول (systems/siteDuel.js)
+duel: { type: mongoose.Schema.Types.Mixed, default: null },
+
 // 🏆 إجمالي المال المكتسب مدى الحياة (لإنجاز الثروة) — يزيد من addMoney فقط، لا ينقص أبداً
 totalEarnedMoney: { type: Number, default: 0 },
 
@@ -1482,6 +1491,8 @@ PlayerSchema.index({ username: 1 }, { unique: true, partialFilterExpression: { u
 
 // ⚡ بحث الخصوم القريبين بالـMMR (.قتال pvp) — استعلام مدى mmr بدون فهرس يمسح كل اللاعبين (مستنداتهم ثقيلة)
 PlayerSchema.index({ mmr: -1 })
+PlayerSchema.index({ 'duel.deckOk': 1, 'duel.rating': -1 })
+PlayerSchema.index({ 'duel.pid': 1 }, { sparse: true })
 
 // ⚡ حل هوية الرقم الحقيقي (resolveDmJid / الاستعلامات بـ $or على userId و phoneJid)
 PlayerSchema.index({ phoneJid: 1 })
