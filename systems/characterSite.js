@@ -1126,6 +1126,7 @@ function navDrawerHTML(code, csrf, current, name) {
         ['titles', '🏅', 'الألقاب', `/u/${c}/titles`],
         ['rewards', '🎁', 'سجل الجوائز', `/u/${c}/rewards`],
         ['achievements', '🏆', 'إنجازاتي', `/u/${c}/achievements`],
+        ['duel', '🃏', 'الديول', `/u/${c}/duel`],
         ['worlds', '🌌', 'عوالم الأنمي', `/u/${c}/worlds`],
         ['worldhall', '🏛️', 'قاعة التصنيف', `/u/${c}/worlds/hall`],
         ['notifications', '🔔', 'الإشعارات', `/u/${c}/notifications`],
@@ -7356,6 +7357,16 @@ function registerCharacterSite(app, Player, opts = {}) {
         } catch (e) { console.error('site achievements mount error:', e) }
     }
 
+    // 🃏 الديول — /u/:code/duel (systems/siteDuel.js)
+    if (opts.duel) {
+        try {
+            opts.duel.mount(app, {
+                auth, jsonBody, securityHeaders, CODE_RE, html404, ownerSession, esc,
+                navDrawerHTML, NAV_BTN, shellHead
+            })
+        } catch (e) { console.error('site duel mount error:', e) }
+    }
+
     // 🗼 برج الأبطال — /u/:code/tower + POST /tower/climb (systems/siteTower.js) — نفس .طابق بالبوت
     if (opts.tower) {
         try {
@@ -10053,6 +10064,66 @@ function registerCharacterSite(app, Player, opts = {}) {
             res.json(r)
         } catch (err) {
             console.error('raid attack route error:', err)
+            return fail(500, 'SERVER', 'خطأ بالخادم')
+        }
+    })
+
+    // ─────────────── 🛒 متجر الرايد (عملات الرايد 🪙) — systems/raidShop.js ───────────────
+    let raidShop = null
+    try { raidShop = require('./raidShop').createRaidShop({ Player, getCatalog }) } catch (e) { console.error('raid shop init error:', e) }
+    const shopStateHits = new Map()
+    const shopBuyHits = new Map()
+
+    app.get('/raid/shop/state', async (req, res) => {
+        res.set('Cache-Control', 'no-store')
+        try {
+            if (!raidShop || !auth.authEnabled()) return res.status(503).json({ ok: false })
+            const sess = await bossSession(req)
+            if (!sess) return res.status(401).json({ ok: false })
+            if (!raidRate(shopStateHits, sess.u, 40)) return res.status(429).json({ ok: false })
+            const st = await raidShop.getState(sess.u)
+            if (!st) return res.status(404).json({ ok: false })
+            res.json({ ok: true, ...st })
+        } catch (err) {
+            console.error('raid shop state error:', err)
+            res.status(500).json({ ok: false })
+        }
+    })
+
+    // قائمة أسماء الشخصيات للبحث (اسم/أنمي/ندرة فقط)
+    app.get('/raid/shop/catalog', async (req, res) => {
+        res.set('Cache-Control', 'private, max-age=300')
+        try {
+            if (!raidShop || !auth.authEnabled()) return res.status(503).json({ ok: false })
+            const sess = await bossSession(req)
+            if (!sess) return res.status(401).json({ ok: false })
+            if (!raidRate(shopStateHits, sess.u, 40)) return res.status(429).json({ ok: false })
+            res.json({ ok: true, list: raidShop.charList() })
+        } catch (err) {
+            console.error('raid shop catalog error:', err)
+            res.status(500).json({ ok: false })
+        }
+    })
+
+    app.post('/raid/shop/buy', jsonBody, async (req, res) => {
+        res.set('Cache-Control', 'no-store')
+        const fail = (status, code, message) => res.status(status).json({ ok: false, code, message })
+        try {
+            if (!raidShop || !auth.authEnabled()) return fail(503, 'DISABLED', 'المتجر غير مفعّل حالياً.')
+            if (!auth.sameOrigin(req)) return fail(403, 'ORIGIN', 'طلب غير مسموح.')
+            const sess = auth.readSession(req)
+            if (!sess) return fail(401, 'AUTH', 'انتهت الجلسة — سجّل الدخول من جديد.')
+            const b = req.body || {}
+            if (!auth.verifyCsrf(sess, b.csrf)) return fail(403, 'CSRF', 'انتهت صلاحية الصفحة — حدّثها وأعد المحاولة.')
+            if (!raidRate(shopBuyHits, sess.u, 20)) return fail(429, 'RATE', 'طلبات كثيرة، انتظر دقيقة.')
+            const me = await require('./sessionCache').get(Player, sess.u)
+            if (!me || (me.sessionVersion || 0) !== sess.v) return fail(401, 'AUTH', 'انتهت الجلسة — سجّل الدخول من جديد.')
+
+            const r = await raidShop.buy(sess.u, String(b.item || ''), { name: String(b.name || '').slice(0, 80) })
+            if (!r.ok) return fail(r.code === 'SERVER' ? 500 : 400, r.code, r.message)
+            res.json(r)
+        } catch (err) {
+            console.error('raid shop buy error:', err)
             return fail(500, 'SERVER', 'خطأ بالخادم')
         }
     })
