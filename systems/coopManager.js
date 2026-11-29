@@ -8,6 +8,22 @@ const { runLocked, locked } = require('./coopLock')
 
 const Player = require('../models/Player')
 
+// 🖼️ صورة الشخصية من الكتالوج الحالي (R2) بدل النسخة القديمة المخزّنة عند اللاعب
+const _coopCatalog = require('../characters.json')
+let _coopCatIdx = null
+function catalogImageFor(c) {
+    if (!_coopCatIdx) {
+        _coopCatIdx = new Map()
+        for (const x of _coopCatalog) {
+            const k = `${x.name}|${x.rarity}|${x.form}`
+            if (!_coopCatIdx.has(k)) _coopCatIdx.set(k, x)
+        }
+    }
+    const latest = _coopCatIdx.get(`${c.name}|${c.rarity}|${c.form}`)
+    return (latest && latest.image) || ''
+}
+const goodImg = u => u && !/res\.cloudinary\.com/.test(u)
+
 // =========================
 // Helpers
 // =========================
@@ -419,7 +435,7 @@ async function _joinPlayer(userId, name) {
 
                 charIndex: index,
 
-                image: c.customImage || c.image || "",
+                image: [c.customImage, catalogImageFor(c), c.image].find(goodImg) || "",
 
                 hp: c.power,
 
