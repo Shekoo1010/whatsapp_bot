@@ -112,7 +112,9 @@ function createInfinityEvolution({ Player }) {
             await player.save()
             return {
                 ok: true, pct: roll.pct, abilities: roll.abilities,
-                character: { name: nc.name, power: EVOLVE.power }, sacrificed: sac.length
+                character: { name: nc.name, power: EVOLVE.power, rarity: nc.rarity, form: nc.form, image: nc.image, customImage: nc.customImage },
+                sacrificed: sac.length,
+                cost: { money: EVOLVE.money, shards: EVOLVE.shards, coins: EVOLVE.coins }
             }
         } catch (err) {
             console.error('infinity evolve error:', err)
