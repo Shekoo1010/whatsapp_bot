@@ -142,7 +142,7 @@ function createGiftSystem({ mongoose, Player, giftLocks, resortPlayerCharacters,
                 }
 
                 // 🌌 Ω ما تُهدى
-                if (selected.some(c => c && c.evolutionLevel === 7)) throw new GiftError('OMEGA')
+                if (selected.some(c => c && c.evolutionLevel >= 7)) throw new GiftError('OMEGA')
 
                 const cost = viaUsername ? usernameCost : 0
                 if (cost && (sender.money || 0) < cost) {

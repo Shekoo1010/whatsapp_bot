@@ -5,7 +5,7 @@
 // نفس قواعد البوت بالضبط:
 //   • العرض يسحب الشخصية من اللاعب ويضعها بـ Market بسعر ثابت
 //   • حد السعر: SSS = 10,000,000 + مليون لكل تطوير (حد أقصى 20,000,000)، غيرها 500,000
-//   • شخصية أوميقا Ω (evolutionLevel === 7) ما تُعرض أبداً
+//   • شخصية أوميقا Ω (evolutionLevel >= 7) ما تُعرض أبداً
 //   • العرض يبقى 24 ساعة ثم يرجع تلقائياً لصاحبه
 //   • شراء صاحب العرض لعرضه = استرجاع مجاني
 //   • المبلغ كاملاً للبائع بدون رسوم
@@ -193,7 +193,7 @@ function createMarketSystem({ Player, resortPlayerCharacters, charHash, locks = 
             if (idx === -1) return { ok: false, code: 'NO_CHAR' }
 
             const ch = list[idx]
-            if (Number(ch.evolutionLevel) === 7) return { ok: false, code: 'OMEGA' }
+            if (Number(ch.evolutionLevel) >= 7) return { ok: false, code: 'OMEGA' }
             const limit = priceLimit(ch)
             if (price > limit) return { ok: false, code: 'PRICE_LIMIT', limit }
 

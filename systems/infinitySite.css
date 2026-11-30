@@ -1,0 +1,147 @@
+/* =====================================================================
+   systems/infinitySite.css — صفحة زعيم ∞ (تصميم المرحلة 3: ذهبي معكوس + نسخ تدور + ∞ كبير)
+   اللون الأساسي --c يتغير لكل زعيم من data/infinityBosses.js
+   ===================================================================== */
+*{box-sizing:border-box}
+body{margin:0;background:#05010c;color:#eef1f8;font-family:'Cairo',Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px calc(30px + env(safe-area-inset-bottom,0px))}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ttl{font:800 18px 'Cairo',sans-serif;letter-spacing:.06em;color:#ffe27a;text-shadow:0 0 14px #ffe27a88}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
+.tabs button{padding:9px 2px;border-radius:12px;border:1.5px solid #2a3350;background:#0b0f1c;color:#9aa3b8;font:800 13px 'Cairo',sans-serif;cursor:pointer}
+.tabs button.on{border-color:#ffe27a;color:#ffe27a;box-shadow:0 0 14px #ffe27a44}
+.msg{min-height:0}
+.pane[hidden]{display:none}
+.coins{display:flex;gap:8px;margin-bottom:10px}
+.coins div{flex:1;text-align:center;padding:8px;border-radius:12px;background:#0f1422;border:1px solid #232b45;font:800 14px 'Cairo',sans-serif;color:#ffe27a}
+.card2{margin:0 0 12px;padding:12px;border-radius:16px;background:#0f1422;border:1px solid #232b45}
+.card2 h3{margin:0 0 8px;font:800 15px 'Cairo',sans-serif;color:#eef1f8}
+.muted{color:#8891a3;font:600 12px/1.8 'Cairo',sans-serif}
+.btn{width:100%;padding:11px;border-radius:12px;border:1.5px solid #ffe27a;background:transparent;color:#ffe27a;font:800 14px 'Cairo',sans-serif;cursor:pointer}
+.btn.gold{background:#ffe27a;color:#0a0d16}
+.btn:disabled{opacity:.4}
+select,.q{width:100%;padding:10px;margin:0 0 8px;border-radius:12px;border:1px solid #232b45;background:#0a0d16;color:#eef1f8;font:600 14px 'Cairo',sans-serif;direction:rtl}
+
+/* ───────── المسرح ───────── */
+#stage{position:relative;height:min(78vh,620px);min-height:520px;border-radius:20px;overflow:hidden;background:#030108;border:2px solid var(--c,#ffe27a);box-shadow:0 0 30px color-mix(in srgb,var(--c,#ffe27a) 45%,transparent);perspective:900px;user-select:none;--c:#ffe27a}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bgc{z-index:0}#fxc{z-index:8}
+.floor{position:absolute;left:-100%;width:300%;top:46%;height:90%;transform-origin:top;transform:rotateX(76deg);background:repeating-linear-gradient(0deg,transparent 0 38px,color-mix(in srgb,var(--c) 40%,transparent) 39px 40px),repeating-linear-gradient(90deg,transparent 0 38px,color-mix(in srgb,var(--c) 40%,transparent) 39px 40px);animation:fl 2s linear infinite;-webkit-mask:linear-gradient(transparent,#000 40%,transparent);mask:linear-gradient(transparent,#000 40%,transparent)}
+@keyframes fl{to{background-position:0 40px,0 0}}
+#world{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+#boss{position:absolute;width:190px;height:190px;left:calc(50% - 95px);top:15%;transform-style:preserve-3d;transition:scale .8s;scale:1.12}
+#boss.s1{scale:1.18}#boss.s2{scale:1.26}
+.fl{position:absolute;inset:0;transform-style:preserve-3d;animation:hov 4s ease-in-out infinite}
+#boss.s1 .fl{animation-duration:2.4s}#boss.s2 .fl{animation-duration:1.6s}
+@keyframes hov{0%,100%{transform:translateY(0) rotateY(-16deg) rotateX(5deg)}50%{transform:translateY(-14px) rotateY(16deg) rotateX(-4deg)}}
+.bcard{position:absolute;inset:0;border-radius:18px;overflow:hidden;border:3px solid var(--c);box-shadow:0 0 35px var(--c),inset 0 0 30px #000;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 40%,#000),#05010c 75%)}
+.bcard i{position:absolute;inset:0;background:var(--img,none) center/cover;filter:var(--flt,none);transform:scaleX(-1)}
+.bcard b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 90px serif;color:var(--c);text-shadow:0 0 30px var(--c)}
+.ghost{position:absolute;inset:0;border-radius:18px;background:var(--img,none) center/cover;opacity:.18;mix-blend-mode:screen;transform:translateZ(-60px) scale(1.15);filter:hue-rotate(180deg) blur(2px)}
+.ring{position:absolute;inset:-22%;border:2px dashed var(--c);border-radius:50%;animation:rg 7s linear infinite;box-shadow:0 0 18px var(--c)}
+.ring.b{inset:-34%;border-style:double;border-width:6px;opacity:.55;animation-direction:reverse;animation-duration:11s}
+@keyframes rg{from{transform:rotateX(75deg) rotateZ(0)}to{transform:rotateX(75deg) rotateZ(360deg)}}
+.inf{position:absolute;left:0;right:0;top:-95px;text-align:center;font:900 110px serif;color:var(--c);text-shadow:0 0 12px var(--c),0 0 40px var(--c);animation:inf 1.8s linear infinite}
+@keyframes inf{to{transform:rotateY(360deg)}}
+.clone{position:absolute;inset:25%;border-radius:12px;background:var(--img,none) center/cover,radial-gradient(circle,var(--c),#000);border:2px solid var(--c);box-shadow:0 0 20px var(--c);filter:var(--flt,none);animation:orb 5s linear infinite}
+@keyframes orb{from{transform:rotateY(0) translateZ(150px) rotateY(0)}to{transform:rotateY(360deg) translateZ(150px) rotateY(-360deg)}}
+
+/* المرحلة 3 (انهيار اللانهاية) — نفس تصميم infinity-boss.html: ذهبي + ألوان معكوسة + ∞ كبير يدور */
+#boss.s2{--c:#ffe27a;scale:1.2}
+#boss.s2 .bcard i,#boss.s2 .clone{filter:invert(1) hue-rotate(180deg) saturate(1.8) brightness(1.15)}
+#boss.s2 .bcard b{color:#ffe27a;text-shadow:0 0 30px #ffe27a}
+#boss.s2 .clone{border-color:#ffe27a;box-shadow:0 0 20px #ffe27a}
+#boss.s2 .inf{color:#ffe27a;font-size:110px;top:-95px;animation-duration:1.6s;text-shadow:0 0 12px #c13bff,0 0 40px #ffe27a}
+#boss.s2 .ring{border-color:#ffe27a;box-shadow:0 0 22px #ffe27a}
+
+.hpb{position:absolute;left:12px;right:12px;top:10px;z-index:9;font:800 13px 'Cairo',sans-serif;text-shadow:0 0 6px #000}
+.hpb .bar{height:13px;border:1px solid #fff6;border-radius:9px;overflow:hidden;background:#000a;margin-top:3px}
+.hpb .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff2d6f,var(--c));transition:width .5s}
+.hpb .row{display:flex;justify-content:space-between;gap:8px}
+#phs{position:absolute;left:12px;right:12px;top:52px;z-index:9;text-align:center;font:800 12px 'Cairo',sans-serif;color:var(--c);text-shadow:0 0 8px #000}
+#title{position:absolute;left:0;right:0;top:40%;text-align:center;font:900 32px 'Cairo',sans-serif;z-index:12;opacity:0;pointer-events:none;color:#fff;text-shadow:0 0 14px var(--t,#ffe27a),0 0 40px var(--t,#ffe27a)}
+#title.on{animation:tt 1.4s forwards}
+@keyframes tt{0%{opacity:0;transform:scale(3);letter-spacing:8px}20%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
+#flash{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0}
+.dmg{position:absolute;z-index:11;font:900 26px 'Cairo',sans-serif;transform:translate(-50%,-50%);animation:dm 1s forwards;-webkit-text-stroke:1px #000;pointer-events:none;white-space:nowrap}
+.dmg.big{font-size:38px}
+@keyframes dm{30%{scale:1.4}to{translate:0 -80px;opacity:0}}
+
+/* فريقي — 5 بطاقات */
+#team{position:absolute;left:6px;right:6px;bottom:62px;z-index:9;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.m{position:relative;border-radius:10px;overflow:hidden;border:1.5px solid #26e0ff;background:#071524;box-shadow:0 0 10px #26e0ff66;transition:transform .25s}
+.m.sup{border-color:#ffd24a;box-shadow:0 0 10px #ffd24a66}
+.m .im{height:62px;background:var(--img,none) center/cover,#0a1626}
+.m .nm{font:700 9px 'Cairo',sans-serif;text-align:center;padding:2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m .hb{height:5px;background:#000a}.m .hb i{display:block;height:100%;background:#3bf07a;transition:width .4s}
+.m .sh{height:3px;background:#000a}.m .sh i{display:block;height:100%;background:#7ff6ff}
+.m .rl{position:absolute;top:2px;right:2px;font-size:11px;text-shadow:0 0 4px #000}
+.m.dead{filter:grayscale(1) brightness(.5)}.m.dead .im::after{content:'☠';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;filter:none}
+.m.lunge{transform:translateY(-60px) scale(1.12);z-index:3}
+.m.hurt{animation:hurt .4s}@keyframes hurt{25%{transform:translateX(-6px);filter:brightness(2) saturate(2)}60%{transform:translateX(6px)}}
+.m button{position:absolute;inset:auto 2px 2px 2px;font:800 10px 'Cairo',sans-serif;padding:2px;border-radius:6px;border:1px solid #ff6b8a;background:#200a14cc;color:#fff}
+
+#bt{position:absolute;left:8px;right:8px;bottom:8px;z-index:9;display:flex;gap:6px}
+#bt button{flex:1;padding:11px 4px;border-radius:14px;border:2px solid var(--c);background:#0b0a14dd;color:#fff;font:800 14px 'Cairo',sans-serif;box-shadow:0 0 14px color-mix(in srgb,var(--c) 55%,transparent);position:relative;overflow:hidden}
+#bt button.sm{flex:0 0 74px;font-size:11px;border-color:#7ff6ff}
+#bt button:disabled{opacity:.45}
+#bt .cd{position:absolute;left:0;top:0;bottom:0;background:#ffffff22;width:0}
+
+.lb{margin-top:12px}.lb .r{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:#0a0d16;border:1px solid #232b45;margin-bottom:5px;font:700 13px 'Cairo',sans-serif}
+.lb .r.me{border-color:#ffe27a;background:#1a1606}.lb .r b{width:22px;color:#ffe27a}.lb .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb .r em{font:normal 600 12px 'Oswald',sans-serif;color:#9aa3b8;direction:ltr}
+.idle{text-align:center;padding:26px 14px}.idle .big{font:900 64px serif;color:#ffe27a;text-shadow:0 0 30px #ffe27a}
+.ab{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ab span{padding:3px 10px;border-radius:20px;border:1px solid #2a3350;font:700 12px 'Cairo',sans-serif;color:#cdd3e4}
+
+/* قوائم التطوير / الفريق / المتجر */
+.rq{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#0a0d16;border:1px solid #232b45;margin-bottom:5px;font:700 13px 'Cairo',sans-serif}
+.rq.ok{border-color:#3bf07a}.rq.no{border-color:#ff6b6b}
+.cl{max-height:200px;overflow:auto;display:grid;gap:5px;margin-bottom:8px}
+.cl label{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#0a0d16;border:1px solid #232b45;font:700 13px 'Cairo',sans-serif}
+.cl label.on{border-color:#ffe27a}
+.cl em{margin-inline-start:auto;font:normal 600 12px 'Oswald',sans-serif;color:#9aa3b8;direction:ltr}
+.item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#0a0d16;border:1px solid #232b45;margin-bottom:8px}
+.item .t{flex:1}.item .t b{display:block;font:800 14px 'Cairo',sans-serif}.item .t small{color:#8891a3;font:600 11px 'Cairo',sans-serif}
+.item button{padding:8px 12px;border-radius:10px;border:1.5px solid #ffe27a;background:transparent;color:#ffe27a;font:800 13px 'Cairo',sans-serif}
+.item button:disabled{opacity:.4}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;background:#151b2e;border:1px solid #ffe27a;border-radius:14px;padding:11px 16px;font:700 14px 'Cairo',sans-serif;color:#eef1f8;transition:.3s;z-index:99;max-width:92%;text-align:center}
+.toast.on{transform:translate(-50%,0);opacity:1}.toast.bad{border-color:#ff6b6b;color:#ff9aa6}.toast.good{border-color:#4fe08a}
+
+/* ───────── فريق: شخصية هجوم 3D + داعمان (مقاتل واحد) ───────── */
+#team{position:absolute;left:0;right:0;bottom:66px;height:215px;display:block;grid-template-columns:none;perspective:700px;pointer-events:none;z-index:9}
+#team .fg{position:absolute;left:calc(50% - 56px);bottom:52px;width:112px;height:112px;transform-style:preserve-3d;pointer-events:auto;--c:#26e0ff}
+#team .fg .fl{animation-delay:-2s}
+#team .fg .card{position:absolute;inset:0;border-radius:18px;background:var(--img,none) center/cover;border:3px solid var(--c);box-shadow:0 0 35px var(--c),inset 0 0 30px #000}
+#team .fg .nm,#team .sp .nm{font:700 10px 'Cairo',sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px #000}
+#team .fg .nm{position:absolute;left:-20px;right:-20px;top:calc(100% + 8px)}
+#team .fg .hb,#team .fg .sh{position:absolute;left:-6px;right:-6px;background:#000a;border-radius:6px;overflow:hidden}
+#team .fg .hb{top:calc(100% + 26px);height:8px}#team .fg .sh{top:calc(100% + 36px);height:4px}
+#team .hb i,#team .sh i{display:block;height:100%;transition:width .4s}
+#team .hb i{background:#3bf07a}#team .sh i{background:#7ff6ff}
+#team .sp{position:absolute;bottom:52px;width:78px;border-radius:12px;overflow:hidden;border:1.5px solid #ffd24a;background:#0b0a14;box-shadow:0 0 12px #ffd24a77;pointer-events:auto}
+#team .sp.defender{left:calc(50% + 72px);border-color:#7ff6ff;box-shadow:0 0 12px #7ff6ff88;animation:inR .9s cubic-bezier(.2,.9,.25,1.1) .5s both}
+#team .sp.sport{right:calc(50% + 72px);animation:inL .9s cubic-bezier(.2,.9,.25,1.1) .9s both}
+#team .sp .im{height:78px;background:var(--img,none) center/cover,#0a1626}
+#team .sp .rl{position:absolute;top:2px;right:3px;font-size:12px;text-shadow:0 0 4px #000}
+#team .sp .bf{font:700 8px/1.35 'Cairo',sans-serif;color:#ffe27a;text-align:center;padding:2px 2px 3px;min-height:22px}
+#team .sp .hb{height:5px;background:#000a}#team .sp .sh{height:3px;background:#000a}
+#team .dead{filter:grayscale(1) brightness(.5)}
+#team .fg.hurt .card,#team .sp.hurt{animation:hurt .4s}
+#team .sp.pop{animation:pop .7s}
+#team button{position:absolute;left:4px;right:4px;bottom:4px;font:800 10px 'Cairo',sans-serif;padding:2px;border-radius:6px;border:1px solid #ff6b8a;background:#200a14cc;color:#fff;z-index:4}
+#team button[hidden]{display:none}
+@keyframes inR{0%{transform:translateX(260px) rotate(10deg) scale(.55);opacity:0;filter:brightness(3)}55%{opacity:1}to{transform:none;filter:none}}
+@keyframes inL{0%{transform:translateX(-260px) rotate(-10deg) scale(.55);opacity:0;filter:brightness(3)}55%{opacity:1}to{transform:none;filter:none}}
+@keyframes pop{30%{transform:translateY(-18px) scale(1.15);box-shadow:0 0 30px #ffd24a}to{transform:none}}
+/* آخر تحول: هالة شفرات نور تدور (بدل الصور الدائرة) */
+#boss.s2 .clone{display:none}
+.aura{position:absolute;inset:0;transform-style:preserve-3d;animation:auraSpin 7s linear infinite;pointer-events:none}
+.aura u{position:absolute;left:50%;top:50%;width:8px;height:90px;margin:-45px -4px;border-radius:8px;background:linear-gradient(#fff,#ffe27a 45%,transparent);box-shadow:0 0 16px #ffe27a;transform:rotate(calc(var(--i)*30deg)) translateY(-150px);animation:blade 1.4s ease-in-out infinite;animation-delay:calc(var(--i)*-.12s)}
+@keyframes auraSpin{from{transform:rotateX(72deg) rotateZ(0)}to{transform:rotateX(72deg) rotateZ(360deg)}}
+@keyframes blade{50%{opacity:.35;scale:1 1.6}}
+
+/* الداعمان مخفيان — يظهران لحظة إعطاء البف (المدافع من اليمين · السبورت من اليسار) ثم يختفيان */
+#team .sp.defender,#team .sp.sport{animation:none;opacity:0;pointer-events:none}
+#team .sp.defender.show{animation:buffR 1.9s cubic-bezier(.2,.9,.25,1.1) both}
+#team .sp.sport.show{animation:buffL 1.9s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes buffR{0%{transform:translateX(280px) rotate(12deg) scale(.5);opacity:0;filter:brightness(3)}22%{transform:translateX(-14px) rotate(-2deg) scale(1.08);opacity:1;filter:brightness(1.4)}32%,72%{transform:none;opacity:1;filter:none}100%{transform:translateX(280px) rotate(10deg) scale(.5);opacity:0;filter:brightness(3)}}
+@keyframes buffL{0%{transform:translateX(-280px) rotate(-12deg) scale(.5);opacity:0;filter:brightness(3)}22%{transform:translateX(14px) rotate(2deg) scale(1.08);opacity:1;filter:brightness(1.4)}32%,72%{transform:none;opacity:1;filter:none}100%{transform:translateX(-280px) rotate(-10deg) scale(.5);opacity:0;filter:brightness(3)}}

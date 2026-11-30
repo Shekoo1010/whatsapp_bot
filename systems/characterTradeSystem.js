@@ -72,7 +72,7 @@ function createCharacterTradeSystem({
                 }
 
                 // 🌌 حماية: شخصية أوميقا Ω ما تُباع أبداً
-                if (picked.some(i => player.characters[i].evolutionLevel === 7)) {
+                if (picked.some(i => player.characters[i].evolutionLevel >= 7)) {
                     return { ok: false, code: 'OMEGA' }
                 }
 

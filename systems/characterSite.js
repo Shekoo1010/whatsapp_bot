@@ -118,14 +118,17 @@ const TIER_ORDER = [
     { key: 'UR III',  lang: 'en', stars: 9,  color: '#4d7cff' },
     { key: 'EX',      lang: 'en', stars: 10, color: '#00e5ff' },
     { key: 'Ω OMEGA', lang: 'en', stars: 11, color: '#ffc933' },
+    { key: '∞ INFINITY', lang: 'en', stars: 12, color: '#c13bff' },
 ]
 const TIERS = Object.fromEntries(TIER_ORDER.map((t, i) => [t.key, { ...t, idx: i }]))
 const FIRST_IMAGE_TIER = TIERS['SSS'].idx // من SSS وفوق تظهر الصورة
 
+const isOmegaKey = k => isOmegaKey(k) || k === '∞ INFINITY'
+
 function resolveTierKey(rarity, evolutionLevel = 0) {
     if (rarity !== 'SSS' || !evolutionLevel) return rarity
-    const evoMap = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω OMEGA']
-    return evoMap[evolutionLevel] || 'Ω OMEGA'
+    const evoMap = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω OMEGA', '∞ INFINITY']
+    return evoMap[evolutionLevel] || '∞ INFINITY'
 }
 
 function esc(s) {
@@ -553,15 +556,15 @@ function imagePaneHTML(char) {
 function detailHTML(char, isOwner) {
     const tierKey = resolveTierKey(char.rarity, char.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['SSS']
-    const isOmega = tierKey === 'Ω OMEGA'
+    const isOmega = isOmegaKey(tierKey)
     const evo = Number(char.evolutionLevel) || 0
     const filled = Math.max(0, Math.min(evo, 7))
     const evoHTML = isOmega
         ? `<span class="sh-stars">${'★'.repeat(7)}</span> <b>(7/7) Ω</b>`
         : `<span class="sh-stars">${'★'.repeat(filled)}${'☆'.repeat(7 - filled)}</span> <b>(${filled}/7)</b>`
-    const badge = tierKey === 'Ω OMEGA' ? 'Ω' : tierKey
+    const badge = (tierKey === '∞ INFINITY' ? '∞' : tierKey === 'Ω OMEGA' ? 'Ω' : tierKey)
 
-    return `<template id="d-${char.__num}"><div data-tier="${t.color}" data-omega="${isOmega ? 1 : 0}">
+    return `<template id="d-${char.__num}"><div data-tier="${t.color}" data-omega="${isOmega ? 1 : 0}" data-inf="${tierKey === '∞ INFINITY' ? 1 : 0}">
       <div class="sh-head">
         <button class="close" type="button" data-close aria-label="إغلاق">✕</button>
         <div class="sh-badge">${esc(badge)} · DETAILS</div>
@@ -591,7 +594,7 @@ function detailHTML(char, isOwner) {
 function cardHTML(char) {
     const tierKey = resolveTierKey(char.rarity, char.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['SSS']
-    const isOmega = tierKey === 'Ω OMEGA'
+    const isOmega = isOmegaKey(tierKey)
     const src = safeImageUrl(char.image)
     const artStyle = src
         ? `background-image:url('${esc(src)}')`
@@ -599,7 +602,7 @@ function cardHTML(char) {
     const power = Number(char.power || 0).toLocaleString('en-US')
 
     return `
-    <div class="card ${isOmega ? 'omega' : (t.idx >= FIRST_IMAGE_TIER ? 'top' : '')}" style="--tier:${t.color}" data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}">
+    <div class="card ${isOmega ? 'omega' : (t.idx >= FIRST_IMAGE_TIER ? 'top' : '')}${tierKey === '∞ INFINITY' ? ' inf' : ''}" style="--tier:${t.color}" data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}">
       <div class="tier-tag"><span class="tier-name ${t.lang}">${esc(tierKey)}</span><span class="pwr-badge">${power} PWR</span></div>
       <div class="stars">${'★'.repeat(t.stars)}</div>
       <div class="art" style="${artStyle}"><span class="num">${char.__num}</span><div class="fade"></div></div>
@@ -866,6 +869,11 @@ ${TITLES.HEAD}${PWA.HEAD}${NOTIFY.HEAD}${PTR.HEAD}
 .card{transition:transform .2s}.card:hover{transform:translateY(-4px)}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes rot{to{--a:360deg}}
+.card.inf{border-width:3px;background:linear-gradient(#0a0414,#0a0414) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 34px rgba(193,59,255,.55),0 0 64px rgba(255,226,122,.28)}
+.card.inf::after{content:"∞";position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:900 30px/1 serif;color:#ffe27a;text-shadow:0 0 10px #c13bff,0 0 24px #c13bff;z-index:3;pointer-events:none}
+.sheet.inf{border-width:3px;background:linear-gradient(180deg,#0f0820,#07030f) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 0 48px rgba(193,59,255,.45),0 20px 60px rgba(0,0,0,.6)}
+.card.inf .stars,.sheet.inf .sh-stars{color:#ffe27a;text-shadow:0 0 10px rgba(193,59,255,.8)}
+.card.inf .tier-name{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 @keyframes sw{55%,100%{transform:translateX(130%)}}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 320px at 15% 8%,rgba(62,168,255,.15),transparent 70%),radial-gradient(520px 320px at 90% 25%,rgba(192,74,255,.13),transparent 70%)}
 body{padding-bottom:96px}
@@ -1096,6 +1104,7 @@ function navDrawerHTML(code, csrf, current, name) {
         ['market', '🛍️', 'السوق (المزاد)', `/u/${c}/market`],
         ['boss', '👑', 'هجوم الزعيم', `/u/${c}/boss`],
         ['coop', '🤝', 'الكو اوب', `/u/${c}/coop`],
+        ['infinity', '♾️', 'زعيم انفينتي', `/u/${c}/infinity`],
         ['contrib', '💥', 'مساهمات الزعيم', `/u/${c}/contrib`],
         ['challenge', '⚔️', 'التحدي (PvP)', `/u/${c}/challenge`],
         ['arena', '🏟️', 'الأرينا PvP', `/u/${c}/pvp`],
@@ -1617,11 +1626,11 @@ function prepareGifts(inbox, catIdx) {
                 from: String(g.fromName || 'لاعب'),
                 name: String(g.name || ''),
                 anime: String((latest && latest.anime) || g.anime || ''),
-                tier: tierKey === 'Ω OMEGA' ? 'Ω OMEGA' : tierKey,
+                tier: tierKey,
                 color: t.color,
                 power: Number(g.power) || 0,
-                evo: tierKey === 'Ω OMEGA' ? 7 : Math.min(evo, 6),
-                omega: tierKey === 'Ω OMEGA',
+                evo: tierKey === '∞ INFINITY' ? 8 : isOmegaKey(tierKey) ? 7 : Math.min(evo, 6),
+                omega: isOmegaKey(tierKey),
                 img: safeImageUrl(g.image || (latest && latest.image)),
                 at: Number(g.at) || Date.now()
             }
@@ -1813,7 +1822,7 @@ function cdCardHTML(c, { locked, data, gs }) {
     const tierKey = resolveTierKey(c.rarity, c.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['عادي']
     const top = t.idx >= FIRST_IMAGE_TIER
-    const isOmegaTier = tierKey === 'Ω OMEGA'
+    const isOmegaTier = isOmegaKey(tierKey)
     const evo = Number(c.evolutionLevel) || 0
     // نفس منطق بطاقة الصفحة الرئيسية (homeCardHTML): الصورة الكاملة + الرقم الحقيقي بقائمتك
     const src = top ? safeImageUrl(c.image) : (safeImageUrl(c.image) || localCharImageUrl(c.image))
@@ -1826,7 +1835,7 @@ function cdCardHTML(c, { locked, data, gs }) {
     const power = Number(c.power || 0).toLocaleString('en-US')
     return `<div class="cd ${cls}${isOmegaTier ? ' om' : ''}${locked ? ' locked' : ''}" style="--t:${t.color}" ${data} role="button" tabindex="0" aria-label="${esc(c.name)}">
       <div class="ar"${artStyle}>${src ? '' : letter}</div>
-      <span class="rt">${esc(isOmegaTier ? 'Ω OMEGA' : tierKey)}</span>
+      <span class="rt">${esc(tierKey)}</span>
       <span class="pw">${power}</span>
       <span class="no">#${c.__num}</span>${(top && c.__custom) ? '<span class="mine">🖼️ مخصصة</span>' : ''}
       <span class="gs">${esc(gs)}</span>
@@ -1836,7 +1845,7 @@ function cdCardHTML(c, { locked, data, gs }) {
 
 function giftCardHTML(c) {
     const tierKey = resolveTierKey(c.rarity, c.evolutionLevel)
-    const locked = tierKey === 'Ω OMEGA' || Number(c.evolutionLevel) >= 7 // Ω لا تُهدى
+    const locked = isOmegaKey(tierKey) || Number(c.evolutionLevel) >= 7 // Ω لا تُهدى
     return cdCardHTML(c, {
         locked,
         data: locked ? '' : `data-k="${c.__key}" data-n="${esc(c.name)}"`,
@@ -1976,7 +1985,7 @@ function giftPageHTML({ title, viewer, items, page, pages, code, costText }) {
 function sellCardHTML(c) {
     const tierKey = resolveTierKey(c.rarity, c.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['عادي']
-    const omega = tierKey === 'Ω OMEGA' || Number(c.evolutionLevel) >= 7
+    const omega = isOmegaKey(tierKey) || Number(c.evolutionLevel) >= 7
     const price = Math.max(100, Math.floor((Number(c.power) || 0) / 2))
     const important = t.idx >= TIERS['SSS'].idx || Number(c.evolutionLevel) > 0
     const label = omega ? 'لا تُباع' : '💰 ' + price.toLocaleString('en-US')
@@ -2910,7 +2919,7 @@ function marketItemOut(d, catIdx) {
         color: t.color,
         stars: t.stars,
         en: t.lang === 'en',
-        omega: Number(c.evolutionLevel) === 7
+        omega: Number(c.evolutionLevel) >= 7
     }
 }
 
@@ -3490,6 +3499,7 @@ const HOME_FILTERS = [
     { k: 'all',   label: 'الكل',          test: () => true },
     { k: 'evo',   label: '⭐ المطوّرة',    test: c => (Number(c.evolutionLevel) || 0) > 0 },
     { k: 'omega', label: 'Ω أوميقا',      test: c => HOME_TIER_KEY(c) === 'Ω OMEGA' },
+    { k: 'inf',   label: '∞ انفينتي',      test: c => HOME_TIER_KEY(c) === '∞ INFINITY' },
     { k: 'ex',    label: 'EX',            test: c => HOME_TIER_KEY(c) === 'EX' },
     { k: 'ur',    label: 'UR',            test: c => /^UR /.test(HOME_TIER_KEY(c)) },
     { k: 'sssp',  label: 'SSS+ / SSS++',  test: c => ['SSS+', 'SSS++'].includes(HOME_TIER_KEY(c)) },
@@ -3513,6 +3523,11 @@ html,body{background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;
 .hero{position:relative;border-radius:20px;padding:3px;background:conic-gradient(from var(--a,0deg),#ff3860,#f0c04a,#3ea8ff,#c04aff,#ff3860);animation:rot 6s linear infinite}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes rot{to{--a:360deg}}
+.card.inf{border-width:3px;background:linear-gradient(#0a0414,#0a0414) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 34px rgba(193,59,255,.55),0 0 64px rgba(255,226,122,.28)}
+.card.inf::after{content:"∞";position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:900 30px/1 serif;color:#ffe27a;text-shadow:0 0 10px #c13bff,0 0 24px #c13bff;z-index:3;pointer-events:none}
+.sheet.inf{border-width:3px;background:linear-gradient(180deg,#0f0820,#07030f) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 0 48px rgba(193,59,255,.45),0 20px 60px rgba(0,0,0,.6)}
+.card.inf .stars,.sheet.inf .sh-stars{color:#ffe27a;text-shadow:0 0 10px rgba(193,59,255,.8)}
+.card.inf .tier-name{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero-in{border-radius:17px;background:linear-gradient(160deg,#18204a,#0d1224 65%);padding:18px;display:flex;gap:14px;align-items:center;overflow:hidden;position:relative}
 .hero-in::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);transform:translateX(-130%);animation:sw 5s ease-in-out infinite 1s}
 @keyframes sw{55%,100%{transform:translateX(130%)}}
@@ -3784,7 +3799,7 @@ function homeCardHTML(char, isOwner) {
     const tierKey = resolveTierKey(char.rarity, char.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['عادي']
     const top = t.idx >= FIRST_IMAGE_TIER
-    const isOmega = tierKey === 'Ω OMEGA'
+    const isOmega = isOmegaKey(tierKey)
     const evo = Number(char.evolutionLevel) || 0
     const src = top ? safeImageUrl(char.image) : (safeImageUrl(char.image) || localCharImageUrl(char.image))
     const letter = esc((Array.from(String(char.name || '?'))[0] || '?').toUpperCase())
@@ -3799,7 +3814,7 @@ function homeCardHTML(char, isOwner) {
     const power = Number(char.power || 0).toLocaleString('en-US')
     return `<div class="cd ${cls}${isOmega ? ' om' : ''}"${inlineT}${isOwner ? ` data-no="${char.__num}" data-rk="${esc(tierKey)}"` : ''}${top ? ` data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}"` : ''}>
       <div class="ar"${artStyle}>${src ? '' : letter}</div>
-      <span class="rt">${esc(isOmega ? 'Ω OMEGA' : tierKey)}</span>
+      <span class="rt">${esc(tierKey)}</span>
       <span class="pw">${power}</span>
       <span class="no">#${char.__num}</span>${(isOwner && top && char.__custom) ? '<span class="mine">🖼️ مخصصة</span>' : ''}
       <div class="pl"><div class="n">${esc(char.name)}</div><div class="a">${esc(char.anime || '')}</div>${pips}</div>
@@ -4036,7 +4051,7 @@ tick();
     var root=t.content.firstElementChild; if(!root) return;
     sheet.innerHTML=root.innerHTML;
     ov.style.setProperty('--tier', root.getAttribute('data-tier')||'#ff3860');
-    sheet.className='sheet'+(root.getAttribute('data-omega')==='1'?' omega':'');
+    sheet.className='sheet'+(root.getAttribute('data-omega')==='1'?' omega':'')+(root.getAttribute('data-inf')==='1'?' inf':'');
     ov.hidden=false; document.body.style.overflow='hidden';
     var b=sheet.querySelector('.body'); if(b) b.scrollTop=0;
     if(tab) showTab(tab);
@@ -7916,7 +7931,7 @@ function registerCharacterSite(app, Player, opts = {}) {
                 out.push({
                     k: `${h}:${n}`, n: String(d.name || ''), a: String(d.anime || ''), t: tk, c: tr.color,
                     p: Number(d.power) || 0, u: i + 1, i: img || '',
-                    l: tk === 'Ω OMEGA' || Number(d.evolutionLevel) >= 7
+                    l: isOmegaKey(tk) || Number(d.evolutionLevel) >= 7
                 })
             }
             res.json({ ok: true, items: out })
@@ -9888,6 +9903,18 @@ function registerCharacterSite(app, Player, opts = {}) {
         })
     }
 
+    // ─────────────── زعيم انفينتي ∞ (systems/infinitySite.js) ───────────────
+    require('./infinitySite').registerInfinitySite(app, {
+        Player, auth, jsonBody, esc, securityHeaders, html404, CODE_RE,
+        ownerSession, bossSession, safeImageUrl,
+        shell: {
+            head: `${TITLES.HEAD}${PWA.HEAD}${NOTIFY.HEAD}${PTR.HEAD}`,
+            navBtn: NAV_BTN,
+            navDrawer: navDrawerHTML,
+            jsonForScript
+        }
+    })
+
     // ─────────────── غزو المملكة (نفس منطق .غزو بالبوت) ───────────────
     const { kingdomPageHTML } = require('./kingdomPage')
     const kingdomHits = new Map()
@@ -10721,7 +10748,7 @@ function registerCharacterSite(app, Player, opts = {}) {
                         const d = resolveDisplayChar(r.top, catIdx)
                         const k = resolveTierKey(d.rarity, d.evolutionLevel)
                         const t = TIERS[k] || TIERS['عادي']
-                        top = { name: String(d.name || '—'), tier: k === 'Ω OMEGA' ? 'Ω' : String(k), color: String(t.color) }
+                        top = { name: String(d.name || '—'), tier: (k === '∞ INFINITY' ? '∞' : k === 'Ω OMEGA' ? 'Ω' : String(k)), color: String(t.color) }
                     }
                     let av = null
                     if (r.first && r.first.name) av = safeImageUrl(resolveDisplayChar(r.first, catIdx).image)
@@ -10933,7 +10960,7 @@ function registerCharacterSite(app, Player, opts = {}) {
             const cs = getGalleryCharacters(p).map(ch => {
                 const tierKey = resolveTierKey(ch.rarity, ch.evolutionLevel)
                 const t = TIERS[tierKey] || TIERS['عادي']
-                const om = tierKey === 'Ω OMEGA'
+                const om = isOmegaKey(tierKey)
                 return {
                     n: String(ch.name || '?'),
                     a: String(ch.anime || ''),
@@ -11067,7 +11094,7 @@ function registerCharacterSite(app, Player, opts = {}) {
     function galCardData(ch) {
         const tierKey = resolveTierKey(ch.rarity, ch.evolutionLevel)
         const t = TIERS[tierKey] || TIERS['عادي']
-        const om = tierKey === 'Ω OMEGA'
+        const om = isOmegaKey(tierKey)
         return {
             k: String(ch._id),
             n: String(ch.name || '?'),

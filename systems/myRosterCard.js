@@ -57,6 +57,7 @@ const TIER_ORDER = [
     { key: 'UR III',  lang: 'en', stars: 9,  color: '#4d7cff' },
     { key: 'EX',      lang: 'en', stars: 10, color: '#00e5ff' },
     { key: 'Ω OMEGA', lang: 'en', stars: 11, color: '#c04aff' },
+    { key: '∞ INFINITY', lang: 'en', stars: 12, color: '#ffe27a' },
 ]
 const TIERS = Object.fromEntries(TIER_ORDER.map(t => [t.key, t]))
 
@@ -64,8 +65,8 @@ const TIERS = Object.fromEntries(TIER_ORDER.map(t => [t.key, t]))
 // هذي الدالة تحول (rarity الأصلية + evolutionLevel) إلى مفتاح TIERS الصحيح
 function resolveTierKey(rarity, evolutionLevel = 0) {
     if (rarity !== 'SSS' || !evolutionLevel) return rarity
-    const evoMap = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω OMEGA']
-    return evoMap[evolutionLevel] || 'Ω OMEGA'
+    const evoMap = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω OMEGA', '∞ INFINITY']
+    return evoMap[evolutionLevel] || '∞ INFINITY'
 }
 
 // ---------------------------------------------------------------
