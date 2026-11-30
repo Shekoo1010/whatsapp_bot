@@ -77,7 +77,20 @@ function createShardSystem(d) {
             return fail('BUSY', '⏳ عملية أخرى جارية على حسابك، انتظر ثواني وأعد المحاولة.')
         }
         busy.add(userId)
-        try { return await fn() } catch (err) {
+        try {
+            // 🔁 VersionError = حفظ آخر لنفس اللاعب سبقنا (موقع/بوت/هوكات) → نعيد القراءة والتنفيذ من جديد (كل fn تعيد findOne)
+            for (let attempt = 1; ; attempt++) {
+                try {
+                    return await fn()
+                } catch (err) {
+                    if (err && err.name === 'VersionError' && attempt < 4) {
+                        await new Promise(r => setTimeout(r, 60 * attempt + Math.random() * 60))
+                        continue
+                    }
+                    throw err
+                }
+            }
+        } catch (err) {
             console.error('shard system error:', err)
             return fail('SERVER', '❌ حدث خطأ بالخادم، حاول مرة ثانية.')
         } finally { busy.delete(userId) }
@@ -110,6 +123,20 @@ function createShardSystem(d) {
             return { n: i + 1, key, name, amount, target: omega ? omegaReq(p.omegaEvolutions).shards : 2, omega, owned, cat }
         })
 
+        // ⚡ فهارس تُحسب مرة واحدة (بدل filter/some لكل شخصية = O(n²) كان يبطّئ السيرفر)
+        const evolvedByName = new Map()   // اسم → عدد النسخ المطورة
+        const evolvedByNameForm = new Set() // اسم|فورم لأي نسخة مطورة
+        const normalCount = new Map()     // اسم|فورم|قوة → عدد نسخ SSS غير المطورة
+        for (const c of chars) {
+            if ((c.evolutionLevel || 0) > 0) {
+                evolvedByName.set(c.name, (evolvedByName.get(c.name) || 0) + 1)
+                evolvedByNameForm.add(`${c.name}|${c.form || ''}`)
+            } else if (c.rarity === 'SSS') {
+                const k = `${c.name}|${c.form || ''}|${c.power}`
+                normalCount.set(k, (normalCount.get(k) || 0) + 1)
+            }
+        }
+
         const evo = []
         chars.forEach((c, index) => {
             if (c.rarity !== 'SSS' || (c.evolutionLevel || 0) >= 7) return
@@ -121,15 +148,18 @@ function createShardSystem(d) {
                 need: level === 6 ? omegaReq(p.omegaEvolutions).shards : 2,
                 cost: level === 6 ? omegaReq(p.omegaEvolutions).cost : COSTS[level],
                 nextPower: level === 6 ? OMEGA.power : (type === 'fixed' ? POWERS[level + 1] : c.power + (type === 'medium' ? 2500 : 2000)),
-                blocked: chars.some(x => x !== c && x.name === c.name && (x.evolutionLevel || 0) > 0),
+                blocked: ((evolvedByName.get(c.name) || 0) - (level > 0 ? 1 : 0)) > 0,
                 omegaLimit: level === 6 && (p.omegaEvolutions || 0) >= MAX_OMEGA
             })
         })
         // 🔄 الشخصيات القابلة للتحويل (نفس شروط .حول رقم) + معاينة .حول الكل
+        // نفس شروط checkConvertOne بالضبط لكن بمرور واحد
         const conv = []
         chars.forEach((c, index) => {
-            const r = checkConvertOne(chars, index)
-            if (r.ok) conv.push({ index, char: c, copies: r.copies })
+            if (c.rarity !== 'SSS' || (c.evolutionLevel || 0) > 0) return
+            const fk = `${c.name}|${c.form || ''}`
+            const copies = normalCount.get(`${fk}|${c.power}`) || 0
+            if (evolvedByNameForm.has(fk) || copies > 1) conv.push({ index, char: c, copies })
         })
         const convAll = planConvertAll(chars).convert
         return {
