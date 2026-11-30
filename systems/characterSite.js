@@ -123,7 +123,7 @@ const TIER_ORDER = [
 const TIERS = Object.fromEntries(TIER_ORDER.map((t, i) => [t.key, { ...t, idx: i }]))
 const FIRST_IMAGE_TIER = TIERS['SSS'].idx // من SSS وفوق تظهر الصورة
 
-const isOmegaKey = k => isOmegaKey(k) || k === '∞ INFINITY'
+const isOmegaKey = k => k === 'Ω OMEGA' || k === '∞ INFINITY'
 
 function resolveTierKey(rarity, evolutionLevel = 0) {
     if (rarity !== 'SSS' || !evolutionLevel) return rarity
