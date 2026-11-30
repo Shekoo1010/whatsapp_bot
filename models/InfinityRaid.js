@@ -33,6 +33,7 @@ const InfinityRaidSchema = new mongoose.Schema({
     // دورة الزعماء (كل زعيم مرة قبل أن يتكرر)
     bossCycle: { type: [String], default: [] },
     lastAnnounceDay: { type: String, default: '' },
+    lastWarnDay: { type: String, default: '' },     // آخر يوم أُرسل فيه تنبيه "الزعيم بعد دقيقتين"
     // آخر نتيجة (للعرض بعد الانتهاء)
     lastResult: { type: Object, default: null }
 }, { minimize: false })
