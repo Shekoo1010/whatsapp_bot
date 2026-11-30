@@ -15221,6 +15221,114 @@ if (!char) {
         }
     )
 }
+// =========================
+// ♾️ تطوير انفينتي ∞ (أوميقا Ω → ∞) — .تطوير <رقم الأوميقا> <3 أرقام EX>
+// نفس منطق الموقع (systems/infinityEvolution.js) والأرقام من data/infinityConfig.js
+// =========================
+if ((char.evolutionLevel || 0) === 7) {
+
+    const { EVOLVE: INF } = require('./data/infinityConfig')
+    global.__infEvo = global.__infEvo || require('./systems/infinityEvolution').createInfinityEvolution({ Player })
+
+    const infSacrifice = args.slice(2)
+        .map(n => parseInt(n) - 1)
+        .filter(n => !isNaN(n))
+
+    if (infSacrifice.length !== INF.sacrifice) {
+
+        const exList = player.characters
+            .map((c, i) => ({ c, i }))
+            .filter(x => x.c.evolutionLevel === 6)
+            .map(x => `▸ ${x.i + 1} ⟫ ${x.c.name}`)
+            .join('\n') || '▸ لا تملك شخصيات EX'
+
+        return safeSend(
+            msg.key.remoteJid,
+            {
+                text:
+`▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜
+  ♾️  𝗧𝗛𝗘 𝗟𝗔𝗦𝗧 𝗚𝗔𝗧𝗘  ♾️
+▙▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▟
+
+⌬ ${char.name} جاهزة للبوابة الأخيرة
+
+▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+⚔️ ➵ القوة: ${INF.power.toLocaleString()}
+💰 ➵ التكلفة: ${INF.money.toLocaleString()}
+🧩 ➵ الشظايا: ${INF.shards}
+♾️ ➵ عملة انفينتي: ${INF.coins}
+🥀 ➵ الضحايا: ${INF.sacrifice} شخصيات EX
+
+▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+⌬ الاستخدام
+.تطوير ${index + 1} رقم1 رقم2 رقم3
+
+⌬ شخصيات EX عندك
+${exList}`
+            }
+        )
+    }
+
+    const infRes = await global.__infEvo.evolve(userId, {
+        target: index,
+        sacrifice: infSacrifice
+    })
+
+    if (!infRes.ok) {
+        return safeSend(msg.key.remoteJid, { text: infRes.message })
+    }
+
+    const infAbility = (infRes.abilities && infRes.abilities[0]) || { name: '—', description: '—' }
+
+    const infCatalog = characters.find(
+        c => c.name === infRes.character.name && c.rarity === 'SSS'
+    )
+    const infShown = {
+        ...infRes.character,
+        image: (infCatalog && infCatalog.image) || infRes.character.image
+    }
+    const infDisplayImage = applyCustomImage(infRes.character, infShown).image
+    const infImg = await resolveCharacterImageForSend(infDisplayImage)
+
+    const infCaption =
+`▛▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▜
+  ♾️  𝗧𝗛𝗘 𝗟𝗔𝗦𝗧 𝗚𝗔𝗧𝗘  ♾️
+▙▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▟
+
+⌬ 『 انفتح الباب الأخير 』
+تجاوزت أوميقا نفسها…
+و 👑 ${infRes.character.name} دخلت اللانهاية ⌬
+
+▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+⚔️ ➵ القوة: ${infRes.character.power.toLocaleString()}
+💰 ➵ التكلفة: ${infRes.cost.money.toLocaleString()}
+🧩 ➵ الشظايا: ${infRes.cost.shards}
+♾️ ➵ عملة انفينتي: ${infRes.cost.coins}
+🥀 ➵ الضحايا: ${infRes.sacrificed} شخصيات EX
+
+▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+⌬ قدرة انفينتي
+⌬ ${infAbility.name}
+⌬ 📈 ${infAbility.description}
+
+▱▱ 🏆 1/1 تطوير مدى الحياة ▱▱
+
+▛▀▀▀ ⟡ نخبة اللانهاية ⟡ ▀▀▀▜`
+
+    if (infImg) {
+        return sock.sendMessage(msg.key.remoteJid, {
+            image: infImg,
+            caption: infCaption
+        })
+    }
+
+    return safeSend(msg.key.remoteJid, { text: infCaption })
+}
+
 const alreadyEvolved =
     player.characters.find(
         c =>
