@@ -8910,7 +8910,7 @@ if (!global.bossSpawnInterval) {
         // 🛡️ مفتاح الساعة عام (global) — قبل كان lastBossHour محلي ويتصفّر مع كل إعادة اتصال
         const _spawnHourKey = Math.floor(Date.now() / 3600000)
 
-        // ⏰ تنبيه قبل رأس الساعة بدقيقتين (الدقيقة 58): منشن خفي للجميع + اسم الزعيم القادم
+        // ⏰ تنبيه قبل رأس الساعة بدقيقتين (الدقيقة 58): اسم الزعيم القادم (بدون منشن)
         // الزعيم القادم دائماً التالي بالترتيب (نفس معادلة السباون أدناه)، مرة وحدة لكل ساعة
         if (
             now.getMinutes() === 58 &&
@@ -8928,11 +8928,10 @@ if (!global.bossSpawnInterval) {
 ⏳ سيظهر بعد دقيقتين — تجهّزوا!
 
 🌐 الهجوم من الموقع فقط`
-                const { playerMentionIds } = require('./systems/groupMention')
+                // 🔕 بدون منشن للجميع (تم إلغاء المنشن الخفي لتنبيه الزعيم)
                 for (const g of (require('./systems/coopManager').CONFIG.groups || [])) {
                     try {
-                        const mentions = await playerMentionIds(_warnSock, g)
-                        await _warnSock.sendMessage(g, mentions.length ? { text: _warnText, mentions } : { text: _warnText })
+                        await _warnSock.sendMessage(g, { text: _warnText })
                     } catch (e) { console.log('Boss warn send error:', e?.message || e) }
                 }
             } catch (e) { console.log('Boss warn error:', e?.message || e) }
