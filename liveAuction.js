@@ -28,7 +28,7 @@ const MAX_PRICE = 1e15
 const BID_RE = /^[0-9\u0660-\u0669]{1,15}$/
 const START_RE = /^\.مزاد[ _]حي(?:\s+(.*))?$/
 
-const EVOLUTION_RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω']
+const EVOLUTION_RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω', '∞']
 
 // groupId -> auction
 const auctions = new Map()
@@ -385,7 +385,7 @@ async function startAuction(ctx, argsText) {
     }
 
     // 🌌 نفس حماية .مزاد و.بيع و.اهداء: أوميقا Ω ما تنباع
-    if (character.evolutionLevel === 7) {
+    if (character.evolutionLevel >= 7) {
         return safeSend(groupId, {
             text: `🌌 شخصية ${character.name} وصلت رتبة أوميقا Ω، ما تقدر تعرضها بالمزاد أبداً.`
         })

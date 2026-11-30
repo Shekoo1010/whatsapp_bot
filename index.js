@@ -239,6 +239,7 @@ function bossCdCache() {
 
 const CoOp = require('./models/CoOp')
 const coopManager = require('./systems/coopManager')
+const infinityBoss = require('./systems/infinityBoss') // ♾️ زعيم انفينتي (إعلان يومي 5 عصراً)
 
 const coopBattle = require('./systems/coopBattle')
 // 📵 أوامر الكو اوب بالواتس معطلة — الكو اوب يُلعب من الموقع فقط (غيّرها true لإرجاعها)
@@ -8591,6 +8592,17 @@ if (!global.coopStarted) {
 
     console.log(
         '✅ Co-Op System Started'
+    )
+
+}
+if (!global.infinityStarted) {
+
+    global.infinityStarted = true
+
+    runWithNightPause('زعيم انفينتي', () => infinityBoss.startLoop(liveSockProxy))
+
+    console.log(
+        '✅ Infinity Boss System Started'
     )
 
 }
@@ -22771,7 +22783,7 @@ try {
         continue
 
     // 🌌 حماية: شخصية أوميقا Ω ما تُباع أبداً
-    if (character.evolutionLevel === 7) {
+    if (character.evolutionLevel >= 7) {
 
         return safeSend(msg.key.remoteJid, {
             text:
@@ -23358,7 +23370,7 @@ const charName = args.slice(1).join(' ')
             player.characters[charIndex]
 
         // 🌌 حماية: شخصية أوميقا Ω ما تُعرض بالمزاد أبداً
-        if (character.evolutionLevel === 7) {
+        if (character.evolutionLevel >= 7) {
 
             return safeSend(msg.key.remoteJid, {
                 text:
@@ -27005,7 +27017,7 @@ const wanted =
     // 🌌 حماية: شخصية أوميقا Ω ما تُعرض للتبديل أبداً
     // =========================
 
-    if (character.evolutionLevel === 7) {
+    if (character.evolutionLevel >= 7) {
 
         return safeSend(
             msg.key.remoteJid,
@@ -27423,7 +27435,7 @@ if (text.startsWith('.قبول_انتقال')) {
     }
 
     // 🌌 حماية: شخصية أوميقا Ω ما تُبدّل أبداً
-    if (myCharacter.evolutionLevel === 7) {
+    if (myCharacter.evolutionLevel >= 7) {
 
         return safeSend(
             msg.key.remoteJid,
@@ -33112,22 +33124,29 @@ ${["①","②","③","④","⑤","⑥"][i] || `${i+1}.`} ${ability.name}
 
     })
 
+    const isInfinityChar =
+        character.evolutionLevel >= 8
+
     const isOmegaChar =
-        character.evolutionLevel === 7
+        character.evolutionLevel >= 7
 
     const stars =
-        isOmegaChar
+        isInfinityChar
+            ? "♾️".repeat(3)
+            : isOmegaChar
             ? "🌌".repeat(7)
             : "★".repeat(character.evolutionLevel) +
               "☆".repeat(6 - character.evolutionLevel)
 
     const evolutionLine =
-        isOmegaChar
+        isInfinityChar
+            ? `${stars} ∞ (انفينتي)`
+            : isOmegaChar
             ? `${stars} Ω (أقصى رتبة)`
             : `${stars} (${character.evolutionLevel}/6)`
 
     const caption =
-`╔═══════〔 ${isOmegaChar ? "قدرات أوميقا Ω" : "قدرات EX"} 〕═══════╗
+`╔═══════〔 ${isInfinityChar ? "قدرات انفينتي ∞" : isOmegaChar ? "قدرات أوميقا Ω" : "قدرات EX"} 〕═══════╗
 
 🧿 الشخصية
 ${character.name}
@@ -38796,8 +38815,8 @@ ${hpList}
 
     // 🌌 حماية: شخصيات أوميقا Ω ما تقدر تتبدل أبداً
     if (
-        myChar.evolutionLevel === 7 ||
-        hisChar.evolutionLevel === 7
+        myChar.evolutionLevel >= 7 ||
+        hisChar.evolutionLevel >= 7
     ) {
         return sock.sendMessage(
             msg.key.remoteJid,
