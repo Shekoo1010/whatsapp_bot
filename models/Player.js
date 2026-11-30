@@ -1095,6 +1095,30 @@ coopShopBought: {
 },
 
 // =========================
+// ♾️ INFINITY BOSS (زعيم انفينتي + متجره + تطوير ∞)
+// =========================
+
+// عملات المتجر (تُكسب من زعيم انفينتي وتُصرف بمتجره)
+infinityCoins: { type: Number, default: 0 },
+
+// "عملة انفينتي" المشتراة من المتجر بـ 1000 — تُستهلك عند التطوير
+infinityCoinStock: { type: Number, default: 0 },
+
+// اسم الشخصية التي طُوّرت إلى ∞ (تطوير واحد فقط لكل حساب)
+infinityEvolved: { type: String, default: '' },
+
+// فريق المعركة المحفوظ: { fighters:[أسماء≤3], supports:[أسماء≤2] }
+infinityTeam: { type: mongoose.Schema.Types.Mixed, default: {} },
+
+// رموز المتجر: { revive, rush }
+infinityTokens: { type: mongoose.Schema.Types.Mixed, default: {} },
+
+// مشتريات المتجر هذا الأسبوع: { week, items:{ id: count } }
+infinityShopBought: { type: mongoose.Schema.Types.Mixed, default: {} },
+
+infinityBadge: { type: Boolean, default: false },
+
+// =========================
 // 🌌 OMEGA EVOLUTION SYSTEM (تطوير أوميقا Ω)
 // =========================
 
