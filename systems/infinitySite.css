@@ -145,3 +145,7 @@ select,.q{width:100%;padding:10px;margin:0 0 8px;border-radius:12px;border:1px s
 #team .sp.sport.show{animation:buffL 1.9s cubic-bezier(.2,.9,.25,1.1) both}
 @keyframes buffR{0%{transform:translateX(280px) rotate(12deg) scale(.5);opacity:0;filter:brightness(3)}22%{transform:translateX(-14px) rotate(-2deg) scale(1.08);opacity:1;filter:brightness(1.4)}32%,72%{transform:none;opacity:1;filter:none}100%{transform:translateX(280px) rotate(10deg) scale(.5);opacity:0;filter:brightness(3)}}
 @keyframes buffL{0%{transform:translateX(-280px) rotate(-12deg) scale(.5);opacity:0;filter:brightness(3)}22%{transform:translateX(14px) rotate(2deg) scale(1.08);opacity:1;filter:brightness(1.4)}32%,72%{transform:none;opacity:1;filter:none}100%{transform:translateX(-280px) rotate(-10deg) scale(.5);opacity:0;filter:brightness(3)}}
+
+/* زر الرجوع للقائمة */
+.topbar .back{margin-inline-start:auto;padding:8px 14px;border-radius:12px;border:1.5px solid #ffe27a;background:#0b0f1c;color:#ffe27a;font:800 13px 'Cairo',sans-serif;text-decoration:none;box-shadow:0 0 12px #ffe27a33;-webkit-tap-highlight-color:transparent}
+.topbar .back:active{transform:scale(.96)}

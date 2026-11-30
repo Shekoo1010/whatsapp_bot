@@ -82,9 +82,9 @@ function registerInfinitySite(app, ctx) {
             const [{ state, tokens }, shopData] = await Promise.all([stateOut(player.userId), shop.getShop(player.userId)])
             const data = { me: player.userId, state, tokens, shop: shopData, evolve: evolution.preview(player), team: teamPayload(player) }
             const js = CLIENT
-                .replace('__CODE__', () => shell.jsonForScript(code))
-                .replace('__CSRF__', () => shell.jsonForScript(auth.csrfForSession(sess)))
-                .replace('__DATA__', () => shell.jsonForScript(data))
+                .split('__CODE__').join(shell.jsonForScript(code))
+                .split('__CSRF__').join(shell.jsonForScript(auth.csrfForSession(sess)))
+                .split('__DATA__').join(shell.jsonForScript(data))
             res.send(`<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -99,7 +99,7 @@ ${shell.head}
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar">${shell.navBtn}<span class="ttl">∞ INFINITY</span></div>
+  <div class="topbar">${shell.navBtn}<span class="ttl">∞ INFINITY</span><a class="back" href="/u/${code}">↩ القائمة</a></div>
   ${shell.navDrawer(code, auth.csrfForSession(sess), 'infinity', player.name || player.username || 'لاعب')}
   <div class="tabs"><button type="button" id="tb" class="on">⚔ القتال</button><button type="button" id="tt">🎯 الفريق</button><button type="button" id="te">♾️ التطوير</button><button type="button" id="ts">🪙 المتجر</button></div>
   <section class="pane" id="pb"><div id="stagehost"></div><div id="binfo"></div></section>
