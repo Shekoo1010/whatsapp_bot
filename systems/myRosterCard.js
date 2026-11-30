@@ -57,7 +57,7 @@ const TIER_ORDER = [
     { key: 'UR III',  lang: 'en', stars: 9,  color: '#4d7cff' },
     { key: 'EX',      lang: 'en', stars: 10, color: '#00e5ff' },
     { key: 'Ω OMEGA', lang: 'en', stars: 11, color: '#c04aff' },
-    { key: '∞ INFINITY', lang: 'en', stars: 12, color: '#ffe27a' },
+    { key: '∞ INFINITY', lang: 'en', stars: 12, color: '#c13bff' },
 ]
 const TIERS = Object.fromEntries(TIER_ORDER.map(t => [t.key, t]))
 
@@ -88,6 +88,56 @@ function hexToRgba(hex, alpha) {
     return `rgba(${r},${g},${b},${alpha})`
 }
 
+
+// ---------------------------------------------------------------
+// ♾️ إطار ∞ INFINITY — نفس تصميم الموقع (infinity-frame.html) لكن ثابت (صورة PNG بلا حركة)
+//   k = مقياس الحجم (1 للكرت الصغير بالمعرض، ~1.8 للكرت الكبير)
+// ---------------------------------------------------------------
+function infCardCss(k = 1) {
+    const px = n => Math.round(n * k) + 'px'
+    return `
+  .card.inf{border-color:transparent; border-image:none; background:linear-gradient(#0a0414,#0a0414) padding-box, conic-gradient(from 35deg,#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box; box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 34px rgba(193,59,255,.55),0 0 64px rgba(255,226,122,.28);}
+  .card.inf::after{display:none;}
+  .card.inf .tier-name{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .card.inf .pwr-badge{background:linear-gradient(90deg,#ffe27a,#fff); box-shadow:0 0 14px rgba(255,226,122,.6);}
+  .card.inf .stars{color:#ffe27a; text-shadow:0 0 10px rgba(193,59,255,.8);}
+  .card.inf .anime-chip{border-color:#ffe27a99; color:#ffe27a;}
+  .card.inf .art::before{content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(circle at 50% 38%,transparent 45%,rgba(193,59,255,.22) 100%),linear-gradient(115deg,transparent 42%,rgba(255,255,255,.16) 50%,transparent 58%);}
+  .iwm{position:absolute; z-index:1; inset:auto 0 18% 0; text-align:center; font:900 ${px(120)}/1 serif; color:#ffe27a; opacity:.16; mix-blend-mode:screen; pointer-events:none;}
+  .icorner{position:absolute; z-index:3; width:${px(26)}; height:${px(26)}; border:${px(3)} solid #ffe27a; filter:drop-shadow(0 0 6px #c13bff); pointer-events:none;}
+  .icorner.tl{top:${px(8)}; right:${px(8)}; border-left:0; border-bottom:0; border-radius:0 ${px(10)} 0 0;}
+  .icorner.tr{top:${px(8)}; left:${px(8)}; border-right:0; border-bottom:0; border-radius:${px(10)} 0 0 0;}
+  .icorner.bl{bottom:${px(8)}; right:${px(8)}; border-left:0; border-top:0; border-radius:0 0 ${px(10)} 0;}
+  .icorner.br{bottom:${px(8)}; left:${px(8)}; border-right:0; border-top:0; border-radius:0 0 0 ${px(10)};}
+  .ispark{position:absolute; z-index:3; width:${px(4)}; height:${px(4)}; border-radius:50%; background:#ffe27a; box-shadow:0 0 ${px(8)} #ffe27a; opacity:.9;}`
+}
+
+
+// ---------------------------------------------------------------
+// 👑 إطار Ω OMEGA — الزوايا الملكية (نسخة ثابتة للصورة): حد ذهبي + تاج + 4 زوايا بألوان الأوميقا
+//   نفس تصميم الموقع (characterSite.js → OMEGA_FRAME_CSS) بدون حركة. k = مقياس الحجم.
+// ---------------------------------------------------------------
+const OMEGA_DECOR = ['tl|#ff3860', 'tr|#f0c04a', 'br|#3ea8ff', 'bl|#c04aff'].map(x => { const p = x.split('|'); return `<i class="ocn ${p[0]}" style="--c:${p[1]}"></i>` }).join('')
+function omegaCardCss(k = 1) {
+    const px = n => Math.round(n * k) + 'px'
+    const o = px(7), r = px(16)
+    return `
+  .card.omega.oc{overflow:visible; border-image:none; border-color:#9a7a2c; background:#0f1422;}
+  .card.oc .art{overflow:hidden;}
+  .card.oc .plate{border-radius:0 0 ${px(12)} ${px(12)};}
+  .card.omega.oc .tier-name{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .ocn{position:absolute; z-index:6; width:${px(30)}; height:${px(30)}; border:${px(3)} solid var(--c); filter:drop-shadow(0 0 ${px(7)} var(--c)); pointer-events:none;}
+  .ocn::after{content:""; position:absolute; width:${px(8)}; height:${px(8)}; background:var(--c); transform:rotate(45deg); box-shadow:0 0 ${px(8)} var(--c);}
+  .ocn.tl{top:-${o}; left:-${o}; border-right:0; border-bottom:0; border-radius:${r} 0 0 0;} .ocn.tl::after{top:-${px(5)}; left:-${px(5)};}
+  .ocn.tr{top:-${o}; right:-${o}; border-left:0; border-bottom:0; border-radius:0 ${r} 0 0;} .ocn.tr::after{top:-${px(5)}; right:-${px(5)};}
+  .ocn.bl{bottom:-${o}; left:-${o}; border-right:0; border-top:0; border-radius:0 0 0 ${r};} .ocn.bl::after{bottom:-${px(5)}; left:-${px(5)};}
+  .ocn.br{bottom:-${o}; right:-${o}; border-left:0; border-top:0; border-radius:0 0 ${r} 0;} .ocn.br::after{bottom:-${px(5)}; right:-${px(5)};}
+  .card.oc::before{content:""; position:absolute; z-index:7; top:-${px(24)}; left:50%; width:${px(58)}; height:${px(32)}; margin-left:-${px(29)}; pointer-events:none; filter:drop-shadow(0 0 ${px(8)} rgba(255,201,51,.85)); background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff0a8'/><stop offset='1' stop-color='%23c8901a'/></linearGradient></defs><path fill='url(%23g)' stroke='%238a6d24' stroke-width='2' stroke-linejoin='round' d='M8 58L2 14L32 34L58 4L84 34L114 14L108 58Z'/><rect x='8' y='50' width='100' height='8' fill='%23b8860b' opacity='.55'/><circle cx='2' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='3' r='4.5' fill='%23fff0a8'/><circle cx='114' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='32' r='6' fill='%23ff3860'/><circle cx='30' cy='45' r='4.5' fill='%233ea8ff'/><circle cx='86' cy='45' r='4.5' fill='%23c04aff'/></svg>") center/contain no-repeat;}`
+}
+
+const INF_ART_DECOR =
+    [[18, 30], [36, 18], [62, 38], [80, 24]].map(([l, b]) => `<i class="ispark" style="left:${l}%;bottom:${b}%"></i>`).join('')
+
 function singleCardGlow(tierKey, color) {
     if (tierKey === 'Ω OMEGA') {
         // نفس ترتيب ألوان إطار الأوميقا الفعلي (border-image gradient تحت)
@@ -104,6 +154,16 @@ function singleCardGlow(tierKey, color) {
             `0 0 200px 60px ${hexToRgba(c4, .32)}`,
             `0 0 340px 120px rgba(160,90,220,.2)`,
             `0 0 480px 180px rgba(160,90,220,.1)`
+        ].join(', ')
+    }
+
+    if (tierKey === '∞ INFINITY') {
+        return [
+            `0 0 16px 2px rgba(255,226,122,.45)`,
+            `0 0 50px 8px rgba(193,59,255,.6)`,
+            `0 0 120px 30px rgba(193,59,255,.38)`,
+            `0 0 220px 70px rgba(255,226,122,.22)`,
+            `0 0 340px 120px rgba(38,224,255,.12)`
         ].join(', ')
     }
 
@@ -168,6 +228,7 @@ function cardHTML(char) {
     const tierKey = resolveTierKey(char.rarity, char.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['SSS']
     const isOmega = tierKey === 'Ω OMEGA'
+    const isInf = tierKey === '∞ INFINITY'
     // 🖼️ نفس منطق singleCardHTML بالضبط: char.image ممكن يكون رابط
     // خارجي (يمشي كما هو) أو مسار ملف محلي نسبي (زي custom_images/xxx.jpg
     // اللي يحطه .استبدال) — لازم يتحول base64 عبر resolveImageSrc، وإلا
@@ -184,14 +245,15 @@ function cardHTML(char) {
     const power = Number(char.power || 0).toLocaleString('en-US')
 
     return `
-    <div class="card ${isOmega ? 'omega' : ''}" style="--tier:${t.color}">
+    <div class="card ${isOmega ? 'omega oc' : ''}${isInf ? ' inf' : ''}" style="--tier:${t.color}">
       <div class="tier-tag">${tierLabelHTML(tierKey)}<span class="pwr-badge">${power} PWR</span></div>
       <div class="stars">${starGlyphs(t.stars)}</div>
-      <div class="art" style="${artStyle}"><div class="fade"></div></div>
+      <div class="art" style="${artStyle}">${isInf ? INF_ART_DECOR : ''}<div class="fade"></div></div>
       <div class="plate">
         <div class="name-en">${char.name}</div>
         <div class="anime-chip">${char.anime}</div>
       </div>
+      ${isOmega ? OMEGA_DECOR : ''}
     </div>`
 }
 
@@ -241,6 +303,8 @@ function fullPageHTML(characters, title = 'شخصياتي', subtitle = 'MY CHARA
     box-shadow:0 14px 34px rgba(0,0,0,.45), 0 0 26px color-mix(in srgb, var(--tier) 35%, transparent);
   }
   .card.omega{border-image:linear-gradient(135deg,#ff3860,#f0c04a,#3ea8ff,#c04aff,#ff3860) 1;}
+  ${infCardCss(1)}
+  ${omegaCardCss(1)}
   .tier-tag{display:flex; align-items:center; justify-content:space-between; padding:13px 18px 7px;}
   .tier-name{font-size:20px; font-weight:700; color:var(--tier);}
   .tier-name.en{font-family:'Oswald',sans-serif; letter-spacing:.14em; text-transform:uppercase; font-size:18px; direction:ltr;}
@@ -277,6 +341,7 @@ function singleCardHTML(char) {
     const tierKey = resolveTierKey(char.rarity, char.evolutionLevel)
     const t = TIERS[tierKey] || TIERS['SSS']
     const isOmega = tierKey === 'Ω OMEGA'
+    const isInf = tierKey === '∞ INFINITY'
     // ⚡ نفس التعليق أعلاه بـ cardHTML — imgSrc محلولة سلفًا الآن
     const imgSrc = char.__imgSrc ?? null
     const artStyle = imgSrc
@@ -305,6 +370,8 @@ function singleCardHTML(char) {
     box-shadow:${glow};
   }
   .card.omega{border-image:linear-gradient(135deg,#ff3860,#f0c04a,#3ea8ff,#c04aff,#ff3860) 1;}
+  ${infCardCss(1.8)}
+  ${omegaCardCss(1.8)}
   .tier-tag{display:flex; align-items:center; justify-content:space-between; padding:20px 24px 9px;}
   .tier-name{font-size:25px; font-weight:700; color:${t.color};}
   .tier-name.en{font-family:'Oswald',sans-serif; letter-spacing:.16em; text-transform:uppercase; font-size:21px; direction:ltr;}
@@ -320,14 +387,15 @@ function singleCardHTML(char) {
 </head>
 <body>
   <div class="stage" id="capture">
-    <div class="card ${isOmega ? 'omega' : ''}">
+    <div class="card ${isOmega ? 'omega oc' : ''}${isInf ? ' inf' : ''}">
       <div class="tier-tag">${tierLabelHTML(tierKey)}<span class="pwr-badge">${power} PWR</span></div>
       <div class="stars">${starGlyphs(t.stars)}</div>
-      <div class="art" style="${artStyle}"><div class="fade"></div></div>
+      <div class="art" style="${artStyle}">${isInf ? INF_ART_DECOR : ''}<div class="fade"></div></div>
       <div class="plate">
         <div class="name-en">${char.name}</div>
         <div class="anime-chip">${char.anime}</div>
       </div>
+      ${isOmega ? OMEGA_DECOR : ''}
     </div>
   </div>
 </body>

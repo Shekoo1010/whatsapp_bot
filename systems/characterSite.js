@@ -602,15 +602,16 @@ function cardHTML(char) {
     const power = Number(char.power || 0).toLocaleString('en-US')
 
     return `
-    <div class="card ${isOmega ? 'omega' : (t.idx >= FIRST_IMAGE_TIER ? 'top' : '')}${tierKey === '∞ INFINITY' ? ' inf' : ''}" style="--tier:${t.color}" data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}">
+    <div class="card ${isOmega ? 'omega' : (t.idx >= FIRST_IMAGE_TIER ? 'top' : '')}${tierKey === '∞ INFINITY' ? ' inf' : ''}${tierKey === 'Ω OMEGA' ? ' oc' : ''}" style="--tier:${t.color}" data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}">
       <div class="tier-tag"><span class="tier-name ${t.lang}">${esc(tierKey)}</span><span class="pwr-badge">${power} PWR</span></div>
       <div class="stars">${'★'.repeat(t.stars)}</div>
-      <div class="art" style="${artStyle}"><span class="num">${char.__num}</span><div class="fade"></div></div>
+      <div class="art" style="${artStyle}"><span class="num">${char.__num}</span><div class="fade"></div>${tierKey === '∞ INFINITY' ? INF_DECOR : ''}</div>
       <div class="plate">
         <div class="name-en">${esc(char.name)}</div>
         <div class="anime-chip">${esc(char.anime)}</div>
         <span class="more">تفاصيل ▸</span>
       </div>
+      ${tierKey === 'Ω OMEGA' ? OMEGA_DECOR : ''}
     </div>`
 }
 
@@ -870,7 +871,7 @@ ${TITLES.HEAD}${PWA.HEAD}${NOTIFY.HEAD}${PTR.HEAD}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes rot{to{--a:360deg}}
 .card.inf{border-width:3px;background:linear-gradient(#0a0414,#0a0414) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 34px rgba(193,59,255,.55),0 0 64px rgba(255,226,122,.28)}
-.card.inf::after{content:"∞";position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:900 30px/1 serif;color:#ffe27a;text-shadow:0 0 10px #c13bff,0 0 24px #c13bff;z-index:3;pointer-events:none}
+.card.inf::after{display:none}
 .sheet.inf{border-width:3px;background:linear-gradient(180deg,#0f0820,#07030f) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 0 48px rgba(193,59,255,.45),0 20px 60px rgba(0,0,0,.6)}
 .card.inf .stars,.sheet.inf .sh-stars{color:#ffe27a;text-shadow:0 0 10px rgba(193,59,255,.8)}
 .card.inf .tier-name{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -881,7 +882,7 @@ body{padding-bottom:96px}
 .bnav a{font:800 12px 'Cairo',sans-serif;color:var(--text-dim);text-align:center;text-decoration:none;padding:4px 8px}
 .bnav a.on{color:var(--gold)}.bnav i{display:block;font-style:normal;font-size:20px}
 @media (prefers-reduced-motion:reduce){.card,.sheet{animation:none!important}.card .art::after{animation:none!important}}
-</style>
+${INF_CD_CSS}</style>
 <script>(function(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;addEventListener('DOMContentLoaded',function(){var c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';document.body.appendChild(c);var x=c.getContext('2d'),W,H,P=[];function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener('resize',rs);for(var i=0;i<50;i++)P.push({x:Math.random(),y:Math.random(),r:Math.random()*1.7+.4,s:Math.random()*.0004+.0001,t:Math.random()*6});(function tk(){x.clearRect(0,0,W,H);for(var i=0;i<P.length;i++){var p=P[i];p.y-=p.s;p.t+=.03;if(p.y<0)p.y=1;x.globalAlpha=.3+.3*Math.sin(p.t);x.fillStyle=i%5?'#fff':'#f0c04a';x.beginPath();x.arc(p.x*W,p.y*H,p.r,0,6.3);x.fill()}requestAnimationFrame(tk)})()})})();</script>
 </head>`
 }
@@ -1754,6 +1755,93 @@ function inboxPopupHTML(viewer) {
 }
 
 // 3) وضع الإهداء
+const INF_CORNERS = '<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>'
+const INF_SPARKS = [[18,20,0],[36,12,.8],[62,24,1.5],[80,14,2.2]].map(x => `<i class="spark" style="left:${x[0]}%;bottom:${x[1]}%;animation-delay:${x[2]}s"></i>`).join('')
+const INF_DECOR = INF_SPARKS // بدون زوايا (الزوايا صارت للأوميقا فقط)
+const OMEGA_DECOR = ['tl|#ff3860','tr|#f0c04a','br|#3ea8ff','bl|#c04aff'].map(x => { const p = x.split('|'); return `<i class="ocn ${p[0]}" style="--c:${p[1]}"></i>` }).join('')
+const OMEGA_FRAME_CSS = `
+/* ===== Ω OMEGA — إطار الزوايا الملكية (تاج + زوايا بالألوان الأربعة + شريط ضوء يسري) ===== */
+@keyframes ocPulse{0%{opacity:1;filter:drop-shadow(0 0 13px var(--c))}12%{opacity:1;filter:drop-shadow(0 0 11px var(--c))}32%,100%{opacity:.6;filter:drop-shadow(0 0 2px var(--c))}}
+@keyframes ocCrown{0%,100%{filter:drop-shadow(0 0 4px rgba(255,201,51,.7))}50%{filter:drop-shadow(0 0 13px rgba(255,201,51,1)) drop-shadow(0 0 3px #fff)}}
+@keyframes ocFlow{0%{background-position:100% -62%,162% 100%,0 162%,-62% 0}25%{background-position:100% 162%,162% 100%,0 162%,-62% 0}50%{background-position:100% 162%,-62% 100%,0 162%,-62% 0}75%{background-position:100% 162%,-62% 100%,0 -62%,-62% 0}100%{background-position:100% 162%,-62% 100%,0 -62%,162% 0}}
+@keyframes ocFlowBig{0%{background-position:100% -40%,140% 100%,0 140%,-40% 0}25%{background-position:100% 140%,140% 100%,0 140%,-40% 0}50%{background-position:100% 140%,-40% 100%,0 140%,-40% 0}75%{background-position:100% 140%,-40% 100%,0 -40%,-40% 0}100%{background-position:100% 140%,-40% 100%,0 -40%,140% 0}}
+.ocn{position:absolute;z-index:6;width:30px;height:30px;border:3px solid var(--c);pointer-events:none;animation:ocPulse 6.4s ease-in-out infinite}
+.ocn.tr{animation-delay:0s}.ocn.br{animation-delay:1.6s}.ocn.bl{animation-delay:3.2s}.ocn.tl{animation-delay:4.8s}
+.ocn::after{content:"";position:absolute;width:8px;height:8px;background:var(--c);transform:rotate(45deg);box-shadow:0 0 8px var(--c)}
+.ocn.tl{top:-7px;left:-7px;border-right:0;border-bottom:0;border-radius:16px 0 0 0}.ocn.tl::after{top:-5px;left:-5px}
+.ocn.tr{top:-7px;right:-7px;border-left:0;border-bottom:0;border-radius:0 16px 0 0}.ocn.tr::after{top:-5px;right:-5px}
+.ocn.bl{bottom:-7px;left:-7px;border-right:0;border-top:0;border-radius:0 0 0 16px}.ocn.bl::after{bottom:-5px;left:-5px}
+.ocn.br{bottom:-7px;right:-7px;border-left:0;border-top:0;border-radius:0 0 16px 0}.ocn.br::after{bottom:-5px;right:-5px}
+.cd.sss.om.oc{--t:#ffc933;overflow:visible;border-color:#9a7a2c;animation:none;background:#0f1422;box-shadow:0 8px 18px rgba(0,0,0,.45),0 0 20px rgba(240,192,74,.25),inset 0 0 0 1px rgba(255,226,140,.16)}
+.cd.oc .ar,.cd.oc.sss .ar{border-radius:14px}
+.cd.oc .pl{border-radius:0 0 14px 14px}
+.cd.oc .rt{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff);color:#0a0d16;font-weight:700}
+.cd.oc .a,.cd.oc .no,.cd.oc .pw{border-color:#ffc933}
+.cd.oc .a{color:#ffc933}
+.cd.oc::before{content:"";position:absolute;z-index:7;top:-24px;left:50%;width:58px;height:32px;margin-left:-29px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff0a8'/><stop offset='1' stop-color='%23c8901a'/></linearGradient></defs><path fill='url(%23g)' stroke='%238a6d24' stroke-width='2' stroke-linejoin='round' d='M8 58L2 14L32 34L58 4L84 34L114 14L108 58Z'/><rect x='8' y='50' width='100' height='8' fill='%23b8860b' opacity='.55'/><circle cx='2' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='3' r='4.5' fill='%23fff0a8'/><circle cx='114' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='32' r='6' fill='%23ff3860'/><circle cx='30' cy='45' r='4.5' fill='%233ea8ff'/><circle cx='86' cy='45' r='4.5' fill='%23c04aff'/></svg>") center/contain no-repeat;animation:ocCrown 2.8s ease-in-out infinite}
+.cd.oc::after{content:"";position:absolute;inset:-3px;border-radius:18px;z-index:6;pointer-events:none;background-image:linear-gradient(180deg,rgba(255,201,51,0),#ffc933 75%,#fff6c8),linear-gradient(270deg,rgba(62,168,255,0),#3ea8ff 75%,#d6eeff),linear-gradient(0deg,rgba(192,74,255,0),#c04aff 75%,#f0d6ff),linear-gradient(90deg,rgba(255,56,96,0),#ff3860 75%,#ffd0d9);background-size:4px 38%,38% 4px,4px 38%,38% 4px;background-repeat:no-repeat;background-position:100% -62%,162% 100%,0 162%,-62% 0;animation:ocFlow 6.4s linear infinite;filter:drop-shadow(0 0 4px rgba(255,255,255,.55))}
+.ggrid .cd.oc,.ggrid.eq .cd.oc,.ggrid.eqw .cd.oc{content-visibility:visible!important;contain:none!important}
+.grid:has(.cd.oc),.ggrid:has(.cd.oc){row-gap:32px;padding-top:12px}
+.card.omega.oc{overflow:visible;border-color:#9a7a2c;animation:none;background:#0f1422;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 26px rgba(240,192,74,.22),inset 0 0 0 1px rgba(255,226,140,.16)}
+.card.oc .art{overflow:hidden}
+.card.oc .plate{border-radius:0 0 12px 12px}
+.card.omega.oc .tier-name{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card.oc .ocn{width:42px;height:42px;border-width:3.5px}
+.card.oc .ocn.tl{top:-9px;left:-9px}.card.oc .ocn.tr{top:-9px;right:-9px}.card.oc .ocn.bl{bottom:-9px;left:-9px}.card.oc .ocn.br{bottom:-9px;right:-9px}
+.card.oc::before{content:"";position:absolute;z-index:7;top:-34px;left:50%;width:84px;height:46px;margin-left:-42px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff0a8'/><stop offset='1' stop-color='%23c8901a'/></linearGradient></defs><path fill='url(%23g)' stroke='%238a6d24' stroke-width='2' stroke-linejoin='round' d='M8 58L2 14L32 34L58 4L84 34L114 14L108 58Z'/><rect x='8' y='50' width='100' height='8' fill='%23b8860b' opacity='.55'/><circle cx='2' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='3' r='4.5' fill='%23fff0a8'/><circle cx='114' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='32' r='6' fill='%23ff3860'/><circle cx='30' cy='45' r='4.5' fill='%233ea8ff'/><circle cx='86' cy='45' r='4.5' fill='%23c04aff'/></svg>") center/contain no-repeat;animation:ocCrown 2.8s ease-in-out infinite}
+.card.oc::after{content:"";position:absolute;inset:-3px;border-radius:18px;z-index:6;pointer-events:none;background-image:linear-gradient(180deg,rgba(255,201,51,0),#ffc933 75%,#fff6c8),linear-gradient(270deg,rgba(62,168,255,0),#3ea8ff 75%,#d6eeff),linear-gradient(0deg,rgba(192,74,255,0),#c04aff 75%,#f0d6ff),linear-gradient(90deg,rgba(255,56,96,0),#ff3860 75%,#ffd0d9);background-size:4px 26%,26% 4px,4px 26%,26% 4px;background-repeat:no-repeat;background-position:100% -40%,140% 100%,0 140%,-40% 0;animation:ocFlowBig 6.4s linear infinite;filter:drop-shadow(0 0 4px rgba(255,255,255,.55))}
+@media (prefers-reduced-motion:reduce){.ocn,.cd.oc::before,.cd.oc::after,.card.oc::before,.card.oc::after{animation:none!important}}
+`
+
+
+const INF_CD_CSS = `
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes rot{to{--a:360deg}}
+/* ===== ∞ INFINITY — بطاقة كبيرة (نفس infinity-frame.html) ===== */
+.card.inf{border-width:3px;border-color:transparent;animation:rot 4s linear infinite;background:linear-gradient(#0a0414,#0a0414) padding-box,conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 34px rgba(193,59,255,.55),0 0 64px rgba(255,226,122,.28)}
+.card.inf::after{z-index:5}
+.card.inf .pwr-badge{background:linear-gradient(90deg,#ffe27a,#fff);box-shadow:0 0 14px rgba(255,226,122,.6)}
+.card.inf .more{background:linear-gradient(90deg,#c13bff,#ffe27a)}
+.card.inf .anime-chip{border-color:#ffe27a99;color:#ffe27a}
+.card.inf .art::after{display:none}
+.card.inf .art::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,transparent 45%,rgba(193,59,255,.22) 100%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);background-size:100% 100%,250% 100%;animation:sheen 3.6s ease-in-out infinite}
+@keyframes sheen{0%{background-position:0 0,150% 0}60%,100%{background-position:0 0,-50% 0}}
+.wm{position:absolute;z-index:1;inset:auto 0 18% 0;text-align:center;font:900 120px/1 serif;color:#ffe27a;opacity:.12;mix-blend-mode:screen;pointer-events:none;animation:wm 6s ease-in-out infinite}
+@keyframes wm{50%{opacity:.26;transform:scale(1.08)}}
+.corner{position:absolute;z-index:3;width:26px;height:26px;border:3px solid #ffe27a;filter:drop-shadow(0 0 6px #c13bff);pointer-events:none}
+.corner.tl{top:8px;right:8px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.corner.tr{top:8px;left:8px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.corner.bl{bottom:8px;right:8px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.corner.br{bottom:8px;left:8px;border-right:0;border-top:0;border-radius:0 0 0 10px}
+.spark{position:absolute;z-index:3;width:4px;height:4px;border-radius:50%;background:#ffe27a;box-shadow:0 0 8px #ffe27a;opacity:0;animation:sp 3.2s ease-in infinite}
+@keyframes sp{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-120px);opacity:0}}
+/* ===== لوحة التفاصيل ∞ ===== */
+.sheet.inf{border-color:transparent;animation:rot 4s linear infinite}
+.sheet.inf .sh-badge{color:#ffe27a;border-color:#ffe27a88;background:transparent}
+.sheet.inf .sh-meta b{color:#ffe27a}
+.sheet.inf .tab.on{color:#ffe27a;border-bottom-color:#ffe27a}
+.sheet.inf .ab{background:color-mix(in srgb,#c13bff 8%,#0f1422);border-color:color-mix(in srgb,#c13bff 40%,transparent)}
+.sheet.inf .ab-n{background:linear-gradient(135deg,#c13bff,#ffe27a)}
+.sheet.inf .ab-d b{color:#ffe27a}
+/* ===== ∞ INFINITY — بطاقة المعرض الصغيرة (.cd) بنفس العناصر ===== */
+.cd.sss.inf{--t:#c13bff;border-color:transparent;animation:rot 4s linear infinite;background:linear-gradient(#0a0414,#0a0414) padding-box,conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 8px 18px rgba(0,0,0,.5),0 0 22px rgba(193,59,255,.55),0 0 40px rgba(255,226,122,.25)}
+.cd.inf::after{display:none}
+.cd.inf .ar::after{display:none}
+.cd.inf .ar::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,transparent 45%,rgba(193,59,255,.22) 100%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);background-size:100% 100%,250% 100%;animation:sheen 3.6s ease-in-out infinite}
+.cd.inf .wm{inset:auto 0 30% 0;font-size:110px}
+.cd.inf .corner{width:20px;height:20px;border-width:2.5px;z-index:4}
+.cd.inf .corner.tl{top:5px;right:5px}.cd.inf .corner.tr{top:5px;left:5px}.cd.inf .corner.bl{bottom:5px;right:5px}.cd.inf .corner.br{bottom:5px;left:5px}
+.cd.inf .spark{z-index:4}
+.cd.inf .rt{top:15px;right:16px;background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);color:#0a0414;font-weight:700}
+.cd.inf .pw{top:15px;left:16px;border-color:#ffe27a;color:#0a0414;background:linear-gradient(90deg,#ffe27a,#fff);box-shadow:0 0 12px rgba(255,226,122,.6)}
+.cd.inf .no{left:14px;border-color:#ffe27a}
+.cd.inf .mine{top:42px;right:16px;background:linear-gradient(90deg,#c13bff,#ffe27a)}
+.cd.inf .a{color:#ffe27a}
+.cd.inf .ev.om i{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);box-shadow:0 0 6px rgba(255,226,122,.8)}
+${OMEGA_FRAME_CSS}
+`
+
+
 const GIFT_CD_CSS = `
 @keyframes sw{55%,100%{transform:translateX(130%)}}
 .cd{--t:#8891a3;position:relative;border-radius:16px;border:2px solid var(--t);background:#0f1422;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 0 14px color-mix(in srgb,var(--t) 30%,transparent)}
@@ -1799,6 +1887,7 @@ const GIFT_CD_CSS = `
 .ggrid .cd.locked{opacity:.55; cursor:not-allowed; filter:grayscale(.35)}
 .ggrid .cd.locked:hover,.ggrid .cd.locked:active{transform:none}
 .ggrid .cd.locked .gs{background:rgba(8,10,18,.88); color:#ffd36b; border:1px solid var(--t); box-shadow:none}
+${INF_CD_CSS}
 `
 
 const GIFT_SEARCH_CSS = `
@@ -1830,16 +1919,16 @@ function cdCardHTML(c, { locked, data, gs }) {
     const cls = top ? 'sss' : (tierKey === 'اسطوري' ? 'leg' : tierKey === 'ممتاز' ? 'epic' : 'com')
     const artStyle = src ? ` style="background-image:url('${esc(src)}')"` : ''
     const pips = top
-        ? `<div class="ev${isOmegaTier ? ' om' : ''}">${[1, 2, 3, 4, 5, 6, 7].map(n => `<i${(isOmegaTier || n <= evo) ? ' class="on"' : ''}></i>`).join('')}</div>`
+        ? `<div class="ev${isOmegaTier ? ' om' : ''}">${(tierKey === '∞ INFINITY' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7]).map(n => `<i${(isOmegaTier || n <= evo) ? ' class="on"' : ''}></i>`).join('')}</div>`
         : ''
     const power = Number(c.power || 0).toLocaleString('en-US')
-    return `<div class="cd ${cls}${isOmegaTier ? ' om' : ''}${locked ? ' locked' : ''}" style="--t:${t.color}" ${data} role="button" tabindex="0" aria-label="${esc(c.name)}">
+    return `<div class="cd ${cls}${isOmegaTier ? ' om' : ''}${tierKey === '∞ INFINITY' ? ' inf' : ''}${isOmegaTier && tierKey !== '∞ INFINITY' ? ' oc' : ''}${locked ? ' locked' : ''}" style="--t:${t.color}" ${data} role="button" tabindex="0" aria-label="${esc(c.name)}">
       <div class="ar"${artStyle}>${src ? '' : letter}</div>
       <span class="rt">${esc(tierKey)}</span>
       <span class="pw">${power}</span>
-      <span class="no">#${c.__num}</span>${(top && c.__custom) ? '<span class="mine">🖼️ مخصصة</span>' : ''}
+      <span class="no">#${c.__num}</span>${(top && c.__custom) ? '<span class="mine">🖼️</span>' : ''}
       <span class="gs">${esc(gs)}</span>
-      <div class="pl"><div class="n">${esc(c.name)}</div><div class="a">${esc(c.anime || '')}</div>${pips}</div>
+      <div class="pl"><div class="n">${esc(c.name)}</div><div class="a">${esc(c.anime || '')}</div>${pips}</div>${tierKey === '∞ INFINITY' ? INF_DECOR : ''}${(tierKey === 'Ω OMEGA') ? OMEGA_DECOR : ''}
     </div>`
 }
 
@@ -3524,7 +3613,7 @@ html,body{background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes rot{to{--a:360deg}}
 .card.inf{border-width:3px;background:linear-gradient(#0a0414,#0a0414) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 34px rgba(193,59,255,.55),0 0 64px rgba(255,226,122,.28)}
-.card.inf::after{content:"∞";position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:900 30px/1 serif;color:#ffe27a;text-shadow:0 0 10px #c13bff,0 0 24px #c13bff;z-index:3;pointer-events:none}
+.card.inf::after{display:none}
 .sheet.inf{border-width:3px;background:linear-gradient(180deg,#0f0820,#07030f) padding-box, conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 0 48px rgba(193,59,255,.45),0 20px 60px rgba(0,0,0,.6)}
 .card.inf .stars,.sheet.inf .sh-stars{color:#ffe27a;text-shadow:0 0 10px rgba(193,59,255,.8)}
 .card.inf .tier-name{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -3793,6 +3882,7 @@ body.ro-on .rord{background:var(--gold);color:#0a0d16}
 body.ro-on .cd{cursor:crosshair}
 .cd.ro-pick{outline:3px solid #fff;outline-offset:2px;transform:scale(1.03)}
 .cd.ro-dim{opacity:.3}
+${INF_CD_CSS}
 `
 
 function homeCardHTML(char, isOwner) {
@@ -3809,15 +3899,15 @@ function homeCardHTML(char, isOwner) {
     const inlineT = ` style="--t:${t.color}"`
     const artStyle = src ? ` style="background-image:url('${esc(src)}')"` : ''
     const pips = top
-        ? `<div class="ev${isOmega ? ' om' : ''}">${[1, 2, 3, 4, 5, 6, 7].map(n => `<i${(isOmega || n <= evo) ? ' class="on"' : ''}></i>`).join('')}</div>`
+        ? `<div class="ev${isOmega ? ' om' : ''}">${(tierKey === '∞ INFINITY' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7]).map(n => `<i${(isOmega || n <= evo) ? ' class="on"' : ''}></i>`).join('')}</div>`
         : ''
     const power = Number(char.power || 0).toLocaleString('en-US')
-    return `<div class="cd ${cls}${isOmega ? ' om' : ''}"${inlineT}${isOwner ? ` data-no="${char.__num}" data-rk="${esc(tierKey)}"` : ''}${top ? ` data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}"` : ''}>
+    return `<div class="cd ${cls}${isOmega ? ' om' : ''}${tierKey === '∞ INFINITY' ? ' inf' : ''}${isOmega && tierKey !== '∞ INFINITY' ? ' oc' : ''}"${inlineT}${isOwner ? ` data-no="${char.__num}" data-rk="${esc(tierKey)}"` : ''}${top ? ` data-d="${char.__num}" tabindex="0" role="button" aria-label="تفاصيل ${esc(char.name)}"` : ''}>
       <div class="ar"${artStyle}>${src ? '' : letter}</div>
       <span class="rt">${esc(tierKey)}</span>
       <span class="pw">${power}</span>
-      <span class="no">#${char.__num}</span>${(isOwner && top && char.__custom) ? '<span class="mine">🖼️ مخصصة</span>' : ''}
-      <div class="pl"><div class="n">${esc(char.name)}</div><div class="a">${esc(char.anime || '')}</div>${pips}</div>
+      <span class="no">#${char.__num}</span>${(isOwner && top && char.__custom) ? '<span class="mine">🖼️</span>' : ''}
+      <div class="pl"><div class="n">${esc(char.name)}</div><div class="a">${esc(char.anime || '')}</div>${pips}</div>${tierKey === '∞ INFINITY' ? INF_DECOR : ''}${(tierKey === 'Ω OMEGA') ? OMEGA_DECOR : ''}
     </div>`
 }
 
@@ -3850,7 +3940,7 @@ function imageTabScript(csrf) {
     var card=document.querySelector('.cd[data-d="'+n+'"]');
     if(card){
       var m=card.querySelector('.mine');
-      if(custom&&!m){ m=document.createElement('span'); m.className='mine'; m.textContent='🖼️ مخصصة'; card.insertBefore(m,card.querySelector('.pl')); }
+      if(custom&&!m){ m=document.createElement('span'); m.className='mine'; m.textContent='🖼️'; card.insertBefore(m,card.querySelector('.pl')); }
       if(!custom&&m) m.remove();
     }
     var tp=document.getElementById('d-'+n);
