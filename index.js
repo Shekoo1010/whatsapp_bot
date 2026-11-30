@@ -8910,6 +8910,34 @@ if (!global.bossSpawnInterval) {
         // 🛡️ مفتاح الساعة عام (global) — قبل كان lastBossHour محلي ويتصفّر مع كل إعادة اتصال
         const _spawnHourKey = Math.floor(Date.now() / 3600000)
 
+        // ⏰ تنبيه قبل رأس الساعة بدقيقتين (الدقيقة 58): منشن خفي للجميع + اسم الزعيم القادم
+        // الزعيم القادم دائماً التالي بالترتيب (نفس معادلة السباون أدناه)، مرة وحدة لكل ساعة
+        if (
+            now.getMinutes() === 58 &&
+            global.lastBossWarnHourKey !== _spawnHourKey + 1
+        ) {
+            global.lastBossWarnHourKey = _spawnHourKey + 1
+            try {
+                const _warnSock = global.liveSock || sock
+                const _nextBoss = bosses[((currentBoss?.bossIndex ?? -1) + 1) % bosses.length]
+                const _warnText =
+`⚠️ ═══〔 تنبيه الزعيم العالمي 〕═══ ⚠️
+
+👹 الزعيم القادم: *${_nextBoss.name}*
+
+⏳ سيظهر بعد دقيقتين — تجهّزوا!
+
+🌐 الهجوم من الموقع فقط`
+                const { playerMentionIds } = require('./systems/groupMention')
+                for (const g of (require('./systems/coopManager').CONFIG.groups || [])) {
+                    try {
+                        const mentions = await playerMentionIds(_warnSock, g)
+                        await _warnSock.sendMessage(g, mentions.length ? { text: _warnText, mentions } : { text: _warnText })
+                    } catch (e) { console.log('Boss warn send error:', e?.message || e) }
+                }
+            } catch (e) { console.log('Boss warn error:', e?.message || e) }
+        }
+
         if (
             now.getMinutes() === 0 &&
             global.lastBossSpawnHourKey !== _spawnHourKey
@@ -15235,6 +15263,37 @@ if ((char.evolutionLevel || 0) === 7) {
         .filter(n => !isNaN(n))
 
     if (infSacrifice.length !== INF.sacrifice) {
+
+        // ✅ فحص الشروط أولاً — القائمة تظهر فقط لو كل شيء متوفر، وإلا نذكر الناقص
+        if (player.infinityEvolved) {
+            return safeSend(msg.key.remoteJid, {
+                text: `❌ طوّرت انفينتي بالفعل (${player.infinityEvolved}) — تطوير واحد فقط لكل لاعب`
+            })
+        }
+
+        const infShardKey = String(char.name).replace(/\./g, '．')
+        const infHaveShards = Number(
+            player.shards && (typeof player.shards.get === 'function'
+                ? player.shards.get(infShardKey)
+                : player.shards[infShardKey])
+        ) || 0
+        const infExCount = player.characters.filter(c => (c.evolutionLevel || 0) === 6).length
+
+        const infMissing = []
+        if (infHaveShards < INF.shards)
+            infMissing.push(`🧩 الشظايا: ${infHaveShards}/${INF.shards}`)
+        if ((Number(player.money) || 0) < INF.money)
+            infMissing.push(`💰 الذهب: ${(Number(player.money) || 0).toLocaleString()}/${INF.money.toLocaleString()}`)
+        if ((Number(player.infinityCoinStock) || 0) < INF.coins)
+            infMissing.push(`♾️ عملة انفينتي: ${Number(player.infinityCoinStock) || 0}/${INF.coins}`)
+        if (infExCount < INF.sacrifice)
+            infMissing.push(`🥀 شخصيات EX: ${infExCount}/${INF.sacrifice}`)
+
+        if (infMissing.length) {
+            return safeSend(msg.key.remoteJid, {
+                text: `❌ لا تكتمل شروط تطوير انفينتي لـ ${char.name}\n\n⌬ الناقص:\n${infMissing.map(x => '▸ ' + x).join('\n')}`
+            })
+        }
 
         const exList = player.characters
             .map((c, i) => ({ c, i }))
