@@ -3827,7 +3827,12 @@ ${reward.boxLabel} × 1`
 
 
 // 🌌 الحد الأقصى لتطوير شخصيات أوميقا Ω لكل لاعب (مدى الحياة)
-const MAX_OMEGA_EVOLUTIONS = 10
+const MAX_OMEGA_EVOLUTIONS = 15
+const BASE_OMEGA_EVOLUTIONS = 10
+// أول 10: ‏12 شظية و15 مليون — من 11 إلى 15: ‏20 شظية و25 مليون
+const getOmegaRequirement = used => (used || 0) >= BASE_OMEGA_EVOLUTIONS
+    ? { shards: 20, cost: 25000000 }
+    : { shards: 12, cost: 15000000 }
 
 // ═══════════════════════════════════════════════════════════
 // 🏆 تشكيلة .تحدي / .قبول_تحدي (مستقلة تماماً عن .تشكيلة و .pvp و .فريق_رويال ...)
@@ -15320,8 +15325,8 @@ if (currentLevel === 6) {
         )
     }
 
-    const omegaShardsNeeded = 12
-    const omegaCost = 15000000
+    const { shards: omegaShardsNeeded, cost: omegaCost } =
+        getOmegaRequirement(player.omegaEvolutions)
     const omegaPower = 40000
 
     const omegaShards =
@@ -16013,7 +16018,7 @@ for (
     const displayName =
     name.split('|')[0].replaceAll('_', ' ')
 
-    // إذا عندك نسخة من هذي الشخصية وصلت رتبة EX، معناها جاهزة لتطوير أوميقا (يحتاج 12 شظية بدل 2)
+    // إذا عندك نسخة من هذي الشخصية وصلت رتبة EX، معناها جاهزة لتطوير أوميقا (12 شظية، أو 20 بعد أول 10 أوميقا)
     const matchingChar =
         player.characters.find(c =>
             c.name === displayName ||
@@ -16025,7 +16030,7 @@ for (
         matchingChar.evolutionLevel === 6
 
     const target =
-        isOmegaEligible ? 12 : 2
+        isOmegaEligible ? getOmegaRequirement(player.omegaEvolutions).shards : 2
 
     const icon =
     amount >= target
