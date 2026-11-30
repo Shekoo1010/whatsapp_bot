@@ -11,6 +11,7 @@ const Player = require('../models/Player')
 const bosses = require('../data/infinityBosses')
 const { BATTLE, REWARDS, GROUPS } = require('../data/infinityConfig')
 const core = require('./infinityCore')
+const { playerMentionIds } = require('./groupMention')
 
 // 🖼️ صورة الشخصية من الكتالوج الحالي بدل النسخة القديمة المخزّنة عند اللاعب (نفس أسلوب coopManager.js)
 let _catIdx = null
@@ -42,7 +43,7 @@ const getSock = () => sockRef
 
 function saudiNow() {
     const d = new Date(Date.now() + SAUDI_OFFSET_MS)
-    return { day: d.toISOString().slice(0, 10), hour: d.getUTCHours() }
+    return { day: d.toISOString().slice(0, 10), hour: d.getUTCHours(), minute: d.getUTCMinutes() }
 }
 
 function groupIds() {
@@ -102,14 +103,29 @@ async function announce(sock, boss, doc) {
 ╰━━━━━━━━━━━━━━━━⬣`
     for (const g of groupIds()) {
         try {
-            let mentions = []
-            try {
-                const md = await sock.groupMetadata(g)
-                mentions = md.participants.map(p => p.id)
-            } catch (_) {}
+            const mentions = await playerMentionIds(sock, g)
             if (boss.image) await sock.sendMessage(g, { image: { url: boss.image }, caption: text, mentions })
             else await sock.sendMessage(g, { text, mentions })
         } catch (err) { console.log('Infinity announce error:', err.message) }
+    }
+}
+
+// ───────── تنبيه قبل الموعد بدقيقتين (منشن خفي للجميع) ─────────
+async function warnSoon(sock, doc, day) {
+    const text =
+`╭━━━〔 ♾️ INFINITY RAID 〕━━━⬣
+
+⚠️ الزعيم سيأتي بعد دقيقتين!
+
+🌌 جهّزوا فريقكم: ٣ شخصيات EX/أوميقا Ω
+🌐 القتال من الموقع — صفحة «زعيم انفينتي»
+
+╰━━━━━━━━━━━━━━━━⬣`
+    for (const g of groupIds()) {
+        try {
+            const mentions = await playerMentionIds(sock, g)
+            await sock.sendMessage(g, mentions.length ? { text, mentions } : { text })
+        } catch (err) { console.log('Infinity warn error:', err.message) }
     }
 }
 
@@ -366,10 +382,16 @@ function startLoop(sock) {
     if (timer) return
     timer = setInterval(async () => {
         try {
-            const doc = await InfinityRaid.findOne().lean()
-            const { day, hour } = saudiNow()
+            // إسقاط (projection): الحلقة تشتغل كل 20 ثانية وما تحتاج المشاركين/الأحداث
+            const doc = await InfinityRaid.findOne().select('active endsAt hp lastAnnounceDay lastWarnDay').lean()
+            const { day, hour, minute } = saudiNow()
             if (doc && doc.active && (Date.now() >= doc.endsAt || doc.hp <= 0)) return void await finish(sockRef)
             const active = !!(doc && doc.active)
+            // ⏰ قبل الموعد بدقيقتين (مرة واحدة باليوم)
+            if (!active && hour === BATTLE.hour - 1 && minute >= 58 && (!doc || (doc.lastAnnounceDay !== day && doc.lastWarnDay !== day))) {
+                const claimed = await InfinityRaid.updateOne({ lastWarnDay: { $ne: day } }, { $set: { lastWarnDay: day } })
+                if (claimed.modifiedCount && sockRef) await warnSoon(sockRef, doc, day)
+            }
             if (!active && hour >= BATTLE.hour && hour <= 22 && (!doc || doc.lastAnnounceDay !== day)) await spawn(sockRef)
         } catch (err) { console.log('Infinity loop error:', err.message) }
     }, 20000)

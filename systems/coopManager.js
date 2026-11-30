@@ -250,6 +250,9 @@ async function announceCoOp(sock) {
 
         try {
 
+            // 🔔 منشن خفي للاعبين المسجلين (الأسماء ما تظهر بالنص)
+            const mentions = await require('./groupMention').playerMentionIds(sock, group)
+
             await sock.sendMessage(
 
                 group,
@@ -262,7 +265,9 @@ async function announceCoOp(sock) {
 
                     },
 
-                    caption: text
+                    caption: text,
+
+                    ...(mentions.length ? { mentions } : {})
 
                 }
 
