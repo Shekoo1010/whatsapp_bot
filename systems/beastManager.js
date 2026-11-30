@@ -184,14 +184,28 @@ async function checkRespawn() {
                     // الخطأ بالـ console بدل ما يختفي بصمت
                     try {
 
+                        // 🔔 منشن خفي واحد فقط للجميع لإعلان كوراما/الجوبي (على رسالة كوراما فقط
+                        // حتى ما يوصل تنبيهان للاعب). فشل جلب المنشن ما يوقف الإعلان.
+                        let hiddenMentions = []
+
+                        try {
+                            hiddenMentions = await require('./groupMention').playerMentionIds(sockInstance, groupId)
+                        } catch (mErr) {
+                            console.log('beast mention error:', mErr && mErr.message ? mErr.message : mErr)
+                        }
+
                         await sockInstance.sendMessage(
                             groupId,
                             KURAMA_IMAGE
                                 ? {
                                     image: { url: KURAMA_IMAGE },
-                                    caption: kuramaText
+                                    caption: kuramaText,
+                                    ...(hiddenMentions.length ? { mentions: hiddenMentions } : {})
                                 }
-                                : { text: kuramaText }
+                                : {
+                                    text: kuramaText,
+                                    ...(hiddenMentions.length ? { mentions: hiddenMentions } : {})
+                                }
                         )
 
                         await sockInstance.sendMessage(

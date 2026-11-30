@@ -62,6 +62,21 @@ const RAGE_PHASE_2 = 20
 // ضربة الزعيم الحرجة (bossCritRate) تضاعف الضرر بهالنسبة
 const BOSS_CRIT_MULTIPLIER = 1.5
 
+// 💚 سقف شفاء الزعيم: مجموع ما يستعيده الزعيم في الجولة الواحدة (باسف heal + قدرة ريسيون)
+// لا يتجاوز هذه النسبة من الضرر الذي تلقّاه في نفس الضربة.
+// قبل: كان يشفي نسبة من maxHp كاملة (مثلاً 10% = 135 مليون) فيتخطى ضرر أي لاعب ولا يموت أبداً.
+// الآن: الزعيم دائماً يخسر صحة بشكل صافي، فيموت مهما كان باسفه.
+const BOSS_HEAL_CAP_RATIO = 0.25
+
+// الحد الأقصى لعدد أسماء المشاركين المعروضين في رسالة نتائج الغزو
+const RESULT_LIST_MAX = 60
+
+// عدد اللاعبين الذين تُحفظ جوائزهم بالتوازي (كل لاعب مستند مستقل)
+const REWARD_BATCH = 10
+
+// حقول لا تُقرأ ولا تُكتب في مسار الجوائز (استثناؤها آمن: الحفظ يكتب الحقول المعدّلة فقط)
+const REWARD_EXCLUDE = '-giftInbox -giftLog -rewardLog -galleryLikes'
+
 // =========================
 // الشخصية الحية الحالية
 // =========================
@@ -279,7 +294,8 @@ function getRanking(raid){
 
 function bossAttack(
     raid,
-    player
+    player,
+    healBudget = Infinity
 ){
 
     const character =
@@ -510,25 +526,38 @@ ${raid.bossName}
             }
 
             // قدرة الشفاء: البوس يستعيد جزءاً من صحته
+            // (بسقف: لا يتجاوز ما تبقّى من ميزانية الشفاء لهذه الضربة — انظر BOSS_HEAL_CAP_RATIO)
+            let abilityHealed = 0
+
             if(skill.healBoss > 0){
 
-                raid.hp =
-                Math.min(
-                    raid.maxHp,
-                    raid.hp +
-                    Math.floor(
-                        raid.maxHp *
-                        skill.healBoss
+                abilityHealed =
+                Math.max(
+                    0,
+                    Math.min(
+                        Math.floor(
+                            raid.maxHp *
+                            skill.healBoss
+                        ),
+                        healBudget,
+                        raid.maxHp - raid.hp
                     )
                 )
 
+                raid.hp += abilityHealed
+
             }
 
-            battleText +=
+            // قدرة شفاء لم تشفِ شيئاً (الميزانية صفر) لا نعرض رسالتها
+            if(!(skill.healBoss > 0 && abilityHealed <= 0 && !(skill.damageMultiplier > 0))){
+
+                battleText +=
 
 `${skill.message}
 
 `
+
+            }
 
         }
 
@@ -833,14 +862,22 @@ async function attackRaid({
 }){
 
     // ⚡ preload (اختياري): { raid, player } محمّلان مسبقاً من الموقع بنفس الاستعلامين
-    // — بدون preload (أمر الشات) السلوك نفسه حرفياً: نقرأهما هنا.
-    const raid =
-    (preload && preload.raid) ||
-    await Raid.findOne({
+    // — بدون preload (أمر الشات) السلوك نفسه حرفياً، لكن الاستعلامان يشتغلان بالتوازي بدل واحد بعد الآخر
+    // (ومن غير الحقول الثقيلة التي لا يلمسها الهجوم، مثل مسار الموقع تماماً).
+    const [raid, player] = await Promise.all([
+        (preload && preload.raid) ||
+        Raid.findOne({
 
-        active:true
+            active:true
 
-    })
+        }),
+        (preload && preload.player) ||
+        Player.findOne({
+
+            userId
+
+        }).select(REWARD_EXCLUDE)
+    ])
 
     if(!raid){
 
@@ -865,14 +902,6 @@ text:
         )
 
     }
-
-    const player =
-    (preload && preload.player) ||
-    await Player.findOne({
-
-        userId
-
-    })
 
     if(!player){
 
@@ -985,6 +1014,9 @@ ${remain}
     }
 
     player.lastRaidAttack = now
+
+    // صحة الزعيم لحظة قراءة المستند — نحتاجها لحفظ التغيير ذرّياً (انظر ⚛️ أسفل)
+    const hpAtLoad = raid.hp
 
     // =====================
     // حساب ضرر اللاعب
@@ -1198,7 +1230,16 @@ if (raid.hp <= 0) {
 // =====================
 // passive: heal
 // يشفي الزعيم نفسه كل جولة طالما بقي حياً
+// ⚠️ بسقف: لا يشفي أكثر من BOSS_HEAL_CAP_RATIO من ضررك في نفس الضربة،
+// وإلا كان يستعيد (نسبة من maxHp كاملة) أكثر من ضرر أي لاعب فلا يموت أبداً.
 // =====================
+
+// ميزانية الشفاء لهذه الضربة (يتشاركها الباسف وقدرة ريسيون)
+let healBudget =
+    Math.floor(
+        damage *
+        BOSS_HEAL_CAP_RATIO
+    )
 
 if(
     raid.passive === 'heal' &&
@@ -1206,19 +1247,24 @@ if(
 ){
 
     const healAmount =
-    Math.floor(
-        raid.maxHp *
-        (raid.passiveValue || 0) /
-        100
+    Math.max(
+        0,
+        Math.min(
+            Math.floor(
+                raid.maxHp *
+                (raid.passiveValue || 0) /
+                100
+            ),
+            healBudget,
+            raid.maxHp - raid.hp
+        )
     )
 
     if(healAmount > 0){
 
-        raid.hp =
-        Math.min(
-            raid.maxHp,
-            raid.hp + healAmount
-        )
+        raid.hp += healAmount
+
+        healBudget -= healAmount
 
         passiveText +=
 
@@ -1271,11 +1317,12 @@ if (raid.hp > 0) {
 
     bossResult = bossAttack(
         raid,
-        player
+        player,
+        healBudget
     )
 
 }
-    
+
 
     // =====================
     // نسبة الصحة
@@ -1367,15 +1414,90 @@ userId
         }
 
     )
-    // =====================
+
+// =====================
+// ⚛️ حفظ صحة الزعيم ذرّياً (إصلاح: رجوع دم الزعيم / عدم موته)
+//
+// المشكلة: كل لاعب يقرأ مستند الرايد كاملاً ثم يحفظ hp كقيمة مطلقة. لو ضرب لاعبان معاً
+// (أو ضرب لاعب أثناء توزيع جوائز القتل الطويل) يكتب الأخير قيمته القديمة فوق الجديدة، فتضيع
+// ضربات ويرجع دم الزعيم (وقد يُحيا بعد موته بقيمة قديمة).
+// الحل: نطبّق «التغيير» فقط ($inc) على المستند الحالي في القاعدة بشرط أن الرايد ما زال active،
+// ونحذف hp من الحفظ العادي. ومن يوصل بالصحة إلى 0 يحجز القتل (active=false) بعملية ذرّية،
+// فلا تُوزَّع الجوائز مرتين ولا يستطيع أحد ضرب الزعيم بعد موته.
+// =====================
+
+let killClaimed = false   // هل أنا من قتل الزعيم فعلياً ويحق لي توزيع الجوائز؟
+let raidAlreadyEnded = false
+let atomicFailed = false
+
+try {
+
+    const delta = raid.hp - hpAtLoad
+
+    const after = await Raid.findOneAndUpdate(
+        { _id: raid._id, active: true },
+        { $inc: { hp: delta } },
+        { new: true, projection: { hp: 1, maxHp: 1 } }
+    ).lean()
+
+    if (!after) {
+
+        // الرايد انتهى (قُتل الزعيم أو انتهى الوقت) أثناء ضربتي — ما أحيي شيئاً ولا أوزع جوائز
+        raidAlreadyEnded = true
+
+    } else {
+
+        let realHp = Number(after.hp) || 0
+        const max = Number(after.maxHp) || 0
+
+        // سقف/أرضية للصحة (الشفاء لا يتجاوز maxHp، والضرر لا يقلّ عن 0)
+        if (max > 0 && realHp > max) {
+            await Raid.updateOne({ _id: raid._id, active: true, hp: { $gt: max } }, { $set: { hp: max } })
+            realHp = max
+        }
+
+        if (realHp <= 0) {
+
+            realHp = 0
+
+            // حجز القتل: أول من ينجح بتحويل active إلى false هو من يوزع الجوائز
+            const claim = await Raid.updateOne(
+                { _id: raid._id, active: true, hp: { $lte: 0 } },
+                { $set: { active: false, hp: 0 } }
+            )
+
+            killClaimed = !!(claim && claim.modifiedCount === 1)
+
+        }
+
+        raid.hp = realHp
+
+    }
+
+} catch (atomicErr) {
+
+    // أي خلل بالطريقة الذرّية: نرجع للسلوك القديم حرفياً (حفظ عادي) حتى ما يتعطل الهجوم
+    console.log('Raid atomic hp error (fallback to save):', atomicErr && atomicErr.message)
+
+    atomicFailed = true
+
+    raid.markModified('hp')
+
+    killClaimed = raid.hp <= 0
+
+}
+
+// hp تمّ حفظها أعلاه ذرّياً — نمنع الحفظ العادي من كتابتها (وإلا لكتب قيمة قديمة فوق الذرّية)
+if (!atomicFailed) {
+    try { raid.unmarkModified('hp') } catch (e) {}
+}
+
+// =====================
 // إزالة البونصات المؤقتة
 // =====================
 // ⚡ من الموقع (preload): نحفظ الغارة واللاعب بالتوازي — مستندان مستقلان.
 // لو فشل أحدهما نرمي نفس الخطأ ونسجّل أي واحد فشل ونجح (تشخيص)، لأن النجاح الجزئي ممكن نظرياً.
-// من الشات (بدون preload): الترتيب القديم حرفياً (الغارة ثم اللاعب).
-if(!preload){
-    await raid.save()
-}
+// من الشات (بدون preload): نفس النتيجة (الغارة ثم اللاعب) لكن بالتوازي أيضاً.
 player.damageBonus = 0
 player.defenseBonus = 0
 player.critRateBonus = 0
@@ -1387,29 +1509,75 @@ player.dodgeBonus = 0
 // (نفس سبب مشكلة damageMap أعلاه) لذلك نستخدم markModified هنا أيضاً
 player.markModified('characters')
 
-if(preload){
-    const [rRes, pRes] = await Promise.allSettled([raid.save(), player.save()])
-    if(rRes.status === 'rejected' || pRes.status === 'rejected'){
-        console.error('raid parallel save failed — raid:', rRes.status, 'player:', pRes.status,
-            (rRes.reason && rRes.reason.message) || '', (pRes.reason && pRes.reason.message) || '')
-        throw (rRes.status === 'rejected' ? rRes.reason : pRes.reason)
-    }
-}else{
-    await player.save()
+// الرايد الذي انتهى (active=false) لا نكتب عليه ضرر/مراحل هذه الضربة المتأخرة
+const [rRes, pRes] = await Promise.allSettled([
+    raidAlreadyEnded ? Promise.resolve() : raid.save(),
+    player.save()
+])
+
+if(rRes.status === 'rejected' || pRes.status === 'rejected'){
+    console.error('raid parallel save failed — raid:', rRes.status, 'player:', pRes.status,
+        (rRes.reason && rRes.reason.message) || '', (pRes.reason && pRes.reason.message) || '')
+    throw (rRes.status === 'rejected' ? rRes.reason : pRes.reason)
 }
-    
-      // =====================
+
+    // =====================
     // انتهاء الرايد
     // =====================
 
-    if (raid.hp <= 0) {
+    if (killClaimed) {
 
-        raid.active = false
+        const result = await finishRaid({ sock, jid, userId, raid })
 
-        const ranking =
-            getRanking(raid)
+        return result
 
-        await sock.sendMessage(jid, {
+    }
+
+}
+
+// =========================
+// 🏆 إنهاء الرايد وتوزيع الجوائز
+// السرعة: بدل لاعب بعد لاعب (قراءة + حفظ + إرسال رسالة لكل واحد) صار:
+//   • حساب جائزة كل لاعب ثم حفظها بدفعات متوازية (كل لاعب مستند مستقل)
+//   • رسالة واحدة فقط بأسماء الفائزين والجوائز (مثل نتائج الزعيم العالمي) بدل رسالة لكل لاعب
+// المنطق نفسه: نفس النسب، نفس الجوائز، نفس الترتيب، نفس إعادة الإحياء.
+// يرجع { killed:true, rewards:[...] } وتستعمله صفحة الموقع مباشرة بدل تحليل نص الرسائل.
+// =========================
+
+async function finishRaid({ sock, jid, userId, raid }){
+
+    raid.active = false
+
+    // ترتيب الضرر: ندمج ما في الذاكرة مع آخر نسخة بالقاعدة (ضربات لاعبين آخرين حُفظت أثناء ضربتي)
+    // نأخذ الأكبر لكل لاعب (الضرر يزيد فقط)
+    let ranking = getRanking(raid)
+
+    try {
+
+        const fresh = await Raid.findById(raid._id).select('damageMap').lean()
+
+        if(fresh && fresh.damageMap){
+
+            const merged = new Map(ranking)
+
+            for(const [k, v] of Object.entries(fresh.damageMap)){
+
+                const n = Number(v) || 0
+
+                if(n > (merged.get(k) || 0)){
+                    merged.set(k, n)
+                }
+
+            }
+
+            ranking = [...merged.entries()].sort((a, b) => b[1] - a[1])
+
+        }
+
+    } catch (e) { /* نكتفي بترتيب الذاكرة */ }
+
+    // رسالة «تحرير المملكة» تنطلق فوراً بالتوازي مع حساب الجوائز (لا تنتظر القاعدة)
+    const freedMsg = Promise.resolve().then(() => sock.sendMessage(jid, {
 
 text:
 
@@ -1431,42 +1599,33 @@ ${raid.bossName}
 
 🎁 يرجى الانتظار...`
 
-        })
+    })).catch(e => console.log('Raid freed message error:', e && e.message))
 
-        // 🎲 رمية واحدة مشتركة: لو نجحت يأخذ الثلاثة الأوائل شخصية SSS
-        const topSSSHit = rollTopSSS()
+    // 🎲 رمية واحدة مشتركة: لو نجحت يأخذ الثلاثة الأوائل شخصية SSS
+    const topSSSHit = rollTopSSS()
 
-        for (
+    const rows = new Array(ranking.length).fill(null)
 
-            let i = 0;
+    const grantOne = async (i) => {
 
-            i < ranking.length;
+        const [
+            targetId,
+            totalDamage
+        ] = ranking[i]
 
-            i++
-
-        ) {
-
-            const [
-
-                targetId,
-
-                totalDamage
-
-            ] = ranking[i]
-
-            // أي خطأ في توزيع جائزة لاعب واحد (مثلاً حساب تالف)
-            // لا يجب أن يوقف توزيع بقية الجوائز على باقي المشاركين
-            try {
+        // أي خطأ في توزيع جائزة لاعب واحد (مثلاً حساب تالف)
+        // لا يجب أن يوقف توزيع بقية الجوائز على باقي المشاركين
+        try {
 
             const targetPlayer =
                 await Player.findOne({
 
                     userId: targetId
 
-                })
+                }).select(REWARD_EXCLUDE)
 
             if (!targetPlayer)
-                continue
+                return
 
             let reward
 
@@ -1597,88 +1756,201 @@ ${raid.bossName}
                 })
             } catch (e) { /* السجل ما يكسر الجوائز */ }
 
-            // =====================
-            // رسالة الجائزة
-            // =====================
+            rows[i] = {
+
+                rank: i + 1,
+                id: targetId,
+                num: String(targetId).split('@')[0],
+                name: String(targetPlayer.name || targetPlayer.username || '').trim(),
+                dmg: totalDamage,
+                money: reward.money,
+                coins: reward.coins,
+                character: reward.character ? String(reward.character.name || '') : '',
+                characterRarity: reward.character ? reward.character.rarity : '',
+                chance: (reward.boxes && reward.boxes.sss_chance) || 0,
+                high: (reward.boxes && reward.boxes.sss_high) || 0,
+                legendary: (reward.boxes && reward.boxes.legendary) || 0
+
+            }
+
+        } catch (rewardErr) {
+
+            console.log(
+                "Raid Reward Error for",
+                targetId,
+                ":",
+                rewardErr
+            )
+
+        }
+
+    }
+
+    // ⚡ دفعات متوازية صغيرة (كل لاعب مستند مستقل، والهوكات آمنة)
+    for (let s = 0; s < ranking.length; s += REWARD_BATCH) {
+
+        const batch = []
+
+        for (let i = s; i < Math.min(s + REWARD_BATCH, ranking.length); i++) {
+            batch.push(grantOne(i))
+        }
+
+        await Promise.all(batch)
+
+    }
+
+    const winners = rows.filter(Boolean)
+
+    // =====================
+    // 📢 رسالة واحدة: أسماء الفائزين والجوائز (مثل نتائج الزعيم العالمي)
+    // =====================
+
+    try {
+
+        await freedMsg
+
+        const tag = r => '@' + r.num
+
+        const medal = ['🥇', '🥈', '🥉']
+
+        const rewardLines = r => {
+
+            const L = [`💰 ${Number(r.money || 0).toLocaleString()} مال`, `🪙 ${r.coins} عملة رايد`]
+
+            if (r.character) L.push(`🌟 ${r.character} ⭐ ${r.characterRarity === 'SSS' ? 'SSS' : 'أسطوري'}`)
+            if (r.chance) L.push(`🎁 SSS Chance ×${r.chance}`)
+            if (r.high) L.push(`🎁 SSS High ×${r.high}`)
+            if (r.legendary) L.push(`🎁 صندوق أسطوري ×${r.legendary}`)
+
+            return L.join('\n')
+
+        }
+
+        let body = ''
+
+        // الثلاثة الأوائل
+        winners.filter(r => r.rank <= 3).forEach(r => {
+
+            body +=
+`${medal[r.rank - 1]} ═══ المركز ${['الأول', 'الثاني', 'الثالث'][r.rank - 1]} ═══
+
+👑 ${tag(r)}
+
+${rewardLines(r)}
+
+💥 إجمالي الضرر: ${Number(r.dmg || 0).toLocaleString()}
+
+━━━━━━━━━━━━━━━━━━
+
+`
+
+        })
+
+        // المراكز 4 إلى 6
+        const mids = winners.filter(r => r.rank >= 4 && r.rank <= 6)
+
+        if (mids.length) {
+
+            mids.forEach(r => {
+
+                body +=
+`🏅 المركز ${r.rank}
+
+⚔️ ${tag(r)}
+
+${rewardLines(r)}
+
+💥 إجمالي الضرر: ${Number(r.dmg || 0).toLocaleString()}
+
+━━━━━━━━━━━━━━━━━━
+
+`
+
+            })
+
+        }
+
+        // بقية المشاركين (جوائزهم مختلفة قليلاً لكل واحد: فلوس + صندوق أسطوري)
+        const rest = winners.filter(r => r.rank > 6)
+
+        if (rest.length) {
+
+            body += `🎖️ ═══ بقية المشاركين (${rest.length}) ═══\n\n`
+
+            rest.slice(0, RESULT_LIST_MAX).forEach(r => {
+
+                body += `${r.rank}- ${tag(r)}\n💰 ${Number(r.money || 0).toLocaleString()} · 🪙 ${r.coins}${r.legendary ? ` · 🎁 أسطوري ×${r.legendary}` : ''}${r.chance ? ` · SSS Chance ×${r.chance}` : ''}${r.high ? ` · SSS High ×${r.high}` : ''}\n💥 ${Number(r.dmg || 0).toLocaleString()}\n\n`
+
+            })
+
+            if (rest.length > RESULT_LIST_MAX) {
+                body += `… و ${rest.length - RESULT_LIST_MAX} مشارك آخرين حصلوا على جوائزهم\n\n`
+            }
+
+            body += `━━━━━━━━━━━━━━━━━━\n\n`
+
+        }
+
+        const listed = winners.slice(0, 6 + RESULT_LIST_MAX)
+
+        const mentions = [...new Set([...listed.map(r => r.id), userId].filter(Boolean))]
+
+        if (winners.length) {
 
             await sock.sendMessage(jid, {
 
 text:
 
-`🏆 ═════〔 الجائزة 〕═════ 🏆
+`🏆 ═══════〔 نتائج الغزو العالمي 〕══════ 🏆
 
-${i == 0 ? "🥇 الأول" :
-i == 1 ? "🥈 الثاني" :
-i == 2 ? "🥉 الثالث" :
-"🎖️ مشارك"}
-
-👤 @${targetId.split("@")[0]}
+🏰 ${raid.kingdom}
+👹 ${raid.bossName}
 
 ━━━━━━━━━━━━━━━━━━
 
-💰 ${reward.money.toLocaleString()}
+${body}☠️ ═══ الضربة القاضية ═══
 
-🪙 ${reward.coins} عملة رايد
+@${String(userId).split('@')[0]}
 
-${reward.character ?
+━━━━━━━━━━━━━━━━━━
 
-`🌟 حصل على
+🎉 تم توزيع جميع الجوائز بنجاح
 
-${reward.character.name}
+🌍 الزعيم سقط! استعدوا للغزو القادم!`,
 
-⭐ ${reward.character.rarity === 'SSS' ? 'SSS' : 'أسطوري'}`
-
-:
-
-(i < 3 ? "❌ لم يحصل على شخصية SSS" : "")
-
-}
-
-${reward.boxes.sss_chance ? `🎁 SSS Chance ×${reward.boxes.sss_chance}\n\n` : ''}${reward.boxes.sss_high ? `🎁 SSS High ×${reward.boxes.sss_high}\n\n` : ''}${reward.boxes.legendary ? `🎁 صندوق أسطوري ×${reward.boxes.legendary}\n\n` : ''}
-💥 إجمالي الضرر
-
-${totalDamage.toLocaleString()}`,
-
-mentions: [
-
-targetId
-
-]
+mentions
 
             })
 
-            } catch (rewardErr) {
-
-                console.log(
-                    "Raid Reward Error for",
-                    targetId,
-                    ":",
-                    rewardErr
-                )
-
-            }
-
         }
 
-        raid.active = false
+    } catch (e) {
 
-raid.phase2 = false
-raid.phase3 = false
-
-raid.totalDamage = 0
-raid.damageMap = {}
-
-raid.hp = 0
-raid.maxHp = 0
-
-raid.endedAt = Date.now()
-
-await raid.save()
-
-// ♻️ نهاية الزعيم: أحيِ شخصيات الجميع (مشاركين وغير مشاركين) بعملية واحدة
-try { await require('./raidManager').resetAllRaidCharacters() } catch (e) { console.log('Raid end reset error:', e && e.message) }
+        console.log('Raid results message error:', e && e.message)
 
     }
+
+    raid.active = false
+
+    raid.phase2 = false
+    raid.phase3 = false
+
+    raid.totalDamage = 0
+    raid.damageMap = {}
+
+    raid.hp = 0
+    raid.maxHp = 0
+
+    raid.endedAt = Date.now()
+
+    raid.markModified('damageMap')
+
+    await raid.save()
+
+    // ♻️ نهاية الزعيم: أحيِ شخصيات الجميع (مشاركين وغير مشاركين) بعملية واحدة
+    try { await require('./raidManager').resetAllRaidCharacters() } catch (e) { console.log('Raid end reset error:', e && e.message) }
+
+    return { killed: true, rewards: winners }
 
 }
 // =========================

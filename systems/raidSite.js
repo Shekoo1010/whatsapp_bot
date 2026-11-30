@@ -29,6 +29,17 @@ const FORWARD_BATTLE_REPORT = false
 // آخر غزو انتهى بهجوم من الموقع (لعرض الجوائز بشاشة النهاية)
 let lastEnd = null
 
+// مدة بقاء شاشة النتائج متاحة بعد سقوط الزعيم (10 دقائق) ثم تختفي
+const END_VISIBLE_MS = 10 * 60 * 1000
+
+// يرجع آخر نتيجة إن كانت ما زالت ضمن المدة (مع الوقت المتبقي)، وإلا يمسحها
+function currentEnd() {
+    if (!lastEnd) return null
+    const left = END_VISIBLE_MS - (Date.now() - (Number(lastEnd.ts) || 0))
+    if (left <= 0) { lastEnd = null; return null }
+    return Object.assign({}, lastEnd, { leftMs: left })
+}
+
 // =========================
 // أدوات
 // =========================
@@ -122,12 +133,41 @@ function createRaidSite({ Player, getSock, charImage }) {
         return p
     }
 
+    // ⚡ كاش قصير مشترك بين كل اللاعبين: الصفحة تستعلم كل 3ث لكل لاعب، فبدل استعلام لكل طلب
+    //    نقرأ مستند الرايد مرة كل 1.5ث، ولاعبي اللوحة مرة كل 3ث (يُمسح الكاش فوراً بعد أي هجوم من الموقع)
+    const RAID_TTL = 1500, BOARD_TTL = 3000
+    let raidCache = { at: 0, doc: null }
+    const boardCache = new Map() // userId -> { at, v }
+
+    async function activeRaidCached() {
+        if (Date.now() - raidCache.at < RAID_TTL) return raidCache.doc
+        const doc = await Raid.findOne({ active: true }).lean()
+        raidCache = { at: Date.now(), doc }
+        return doc
+    }
+
     async function loadPlayers(ids) {
         if (!ids.length) return new Map()
-        const list = await Player.find({ userId: { $in: ids } })
-            .select('userId name username characters.name characters.power characters.currentHp characters.dead')
-            .lean()
-        return new Map(list.map(p => [p.userId, p]))
+        const now = Date.now()
+        const out = new Map()
+        const need = []
+        for (const id of ids) {
+            const hit = boardCache.get(id)
+            if (hit && now - hit.at < BOARD_TTL) { if (hit.v) out.set(id, hit.v) } else need.push(id)
+        }
+        if (need.length) {
+            const list = await Player.find({ userId: { $in: need } })
+                .select('userId name username characters.name characters.power characters.currentHp characters.dead')
+                .lean()
+            const got = new Map(list.map(p => [p.userId, p]))
+            for (const id of need) {
+                const v = got.get(id) || null
+                boardCache.set(id, { at: now, v })
+                if (v) out.set(id, v)
+            }
+            if (boardCache.size > 500) boardCache.delete(boardCache.keys().next().value)
+        }
+        return out
     }
 
     // =========================
@@ -139,7 +179,7 @@ function createRaidSite({ Player, getSock, charImage }) {
         // ⚡ قراءتان بالتوازي (بدل الواحدة بعد الأخرى) + نجلب فقط حقول اللاعب اللازمة
         const [player, activeRaid] = await Promise.all([
             Player.findOne({ userId }).select('name username characters lastRaidAttack').lean(),
-            Raid.findOne({ active: true }).lean()
+            activeRaidCached()
         ])
         if (!player) return null
 
@@ -156,11 +196,13 @@ function createRaidSite({ Player, getSock, charImage }) {
 
         if (!raid) {
             const any = await Raid.findOne().lean()
+            // 💾 بعد إعادة تشغيل البوت: نستعيد آخر نتيجة محفوظة بقاعدة البيانات (تبقى صالحة 10 دقائق من القتل)
+            if (!lastEnd && any && any.lastEnd && any.lastEnd.win) lastEnd = any.lastEnd
             return {
                 active: false,
                 nextAt: raidManager.getNextRaidTime().getTime(),
                 killed: !!(any && any.endedAt > 0 && any.hp <= 0),
-                last: lastEnd,
+                last: currentEnd(),
                 me: meView
             }
         }
@@ -193,7 +235,7 @@ function createRaidSite({ Player, getSock, charImage }) {
             board,
             count: entries.length,
             cdTotal: ATTACK_COOLDOWN,
-            last: lastEnd
+            last: currentEnd()
         }
     }
 
@@ -257,9 +299,15 @@ function createRaidSite({ Player, getSock, charImage }) {
 
     async function nameRows(rows) {
         if (!rows.length) return rows
-        const ors = rows.map(r => ({ userId: { $regex: `^${r.num}@` } }))
+        // صفوف جاهزة (id + name من attackRaid) لا تحتاج استعلام
+        const missing = rows.filter(r => !r.id)
+        if (!missing.length) {
+            for (const r of rows) r.name = clean(r.name) || String(r.num || '').slice(-6)
+            return rows
+        }
+        const ors = missing.map(r => ({ userId: { $regex: `^${r.num}@` } }))
         const list = await Player.find({ $or: ors }).select('userId name username').lean()
-        for (const r of rows) {
+        for (const r of missing) {
             const p = list.find(x => String(x.userId).split('@')[0] === r.num)
             r.id = p ? p.userId : ''
             r.name = clean(p && (p.name || p.username)) || r.num.slice(-6)
@@ -305,13 +353,15 @@ function createRaidSite({ Player, getSock, charImage }) {
                 }
             }
 
+            let attackRet = null
             try {
-                await raidBattle.attackRaid({ sock: cap, jid: 'site@raid', userId, preload: { raid: raidDoc, player: playerDoc } })
+                attackRet = await raidBattle.attackRaid({ sock: cap, jid: 'site@raid', userId, preload: { raid: raidDoc, player: playerDoc } })
             } catch (err) {
                 console.error('raid site attack error:', err)
                 return { ok: false, code: 'SERVER', message: 'خطأ بالخادم' }
             }
 
+            raidCache.at = 0 // الرايد تغيّر: الاستعلام القادم يقرأ الحالة الجديدة
             const msgs = sent.map(c => String(c.text || c.caption || ''))
             const first = msgs[0] || ''
 
@@ -329,7 +379,8 @@ function createRaidSite({ Player, getSock, charImage }) {
 
             if (FORWARD_BATTLE_REPORT) await forward(sent.slice(0, 1))
 
-            const killed = /تم القضاء على الزعيم/.test(first)
+            // attackRaid يرجع { killed, rewards } عند القتل — نعتمد عليه (أدق من تحليل النص) مع إبقاء التحليل القديم
+            const killed = /تم القضاء على الزعيم/.test(first) || !!(attackRet && attackRet.killed === true)
 
             // ⚡ ما بعد الهجوم: نقرأ من نفس المستندات المحفوظة بدل إعادة القراءة.
             // استثناء: عند قتل الزعيم تُعاد الشخصيات للحياة بقاعدة البيانات (resetAllRaidCharacters)
@@ -424,7 +475,12 @@ function createRaidSite({ Player, getSock, charImage }) {
             }
 
             if (killed) {
-                const rows = await nameRows(parseRewards(msgs.slice(1)))
+                // الجوائز تأتي جاهزة (بأسماء اللاعبين) من attackRaid — وإلا نحلل نص الرسائل كما كان
+                const rows = await nameRows(
+                    attackRet && Array.isArray(attackRet.rewards)
+                        ? attackRet.rewards
+                        : parseRewards(msgs.slice(1))
+                )
                 const end = {
                     ts: Date.now(),
                     win: true,
@@ -436,10 +492,13 @@ function createRaidSite({ Player, getSock, charImage }) {
                     }))
                 }
                 lastEnd = end
+                // 💾 نحفظ النتيجة بقاعدة البيانات (collection مباشر — بدون تعديل موديل Raid) لتصمد بعد الريستارت
+                Raid.collection.updateOne({ _id: raidDoc._id }, { $set: { lastEnd: end } }).catch(e => console.error('raid lastEnd save error:', e.message))
                 res.end = end
 
-                // رسائل النهاية (تحرير المملكة + الجوائز) تنرسل لقروبات الرايد مثل ما تنرسل من .غزو_رايد
-                await forward(sent.slice(1))
+                // رسائل النهاية (تحرير المملكة + نتائج الجوائز) تنرسل لقروبات الرايد مثل ما تنرسل من .غزو_رايد
+                // ⚡ بدون انتظار: الإرسال للواتس لا يؤخر شاشة النهاية عند اللاعب (الأخطاء تُسجَّل داخل forward)
+                forward(sent.slice(1)).catch(() => {})
             }
 
             // ⏱️ للتشخيص فقط: فعّل RAID_TIMING=1 بمتغيرات البيئة لطباعة زمن الهجوم بالخادم
@@ -454,11 +513,12 @@ function createRaidSite({ Player, getSock, charImage }) {
             const sock = typeof getSock === 'function' ? getSock() : null
             const groups = raidManager.RAID_GROUPS || []
             if (!sock || !groups.length) return
-            for (const jid of groups) {
+            // ⚡ القروبات بالتوازي (ترتيب الرسائل داخل كل قروب محفوظ)
+            await Promise.all(groups.map(async jid => {
                 for (const c of contents) {
                     try { await sock.sendMessage(jid, c) } catch (e) { /* قروب واحد فاشل ما يوقف البقية */ }
                 }
-            }
+            }))
         } catch (e) {
             console.error('raid site forward error:', e.message)
         }

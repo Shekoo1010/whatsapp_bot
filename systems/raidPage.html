@@ -572,8 +572,25 @@ async function waiting(){
  $('#bName').textContent='لا يوجد غزو نشط';$('#bSub').textContent='انتظر إعلان الغزو القادم';$('#hpTxt').textContent='';$('#phase').textContent='';
  $('#end').innerHTML=`<div class="ec"><h2>لا يوجد غزو نشط</h2><p>الغزو القادم بعد <b id="cdn">${tick()}</b></p><div class="bt"><button id="e1">تحديث</button><button class="g" id="e2">رجوع</button></div></div>`;
  $('#end').classList.add('show');$('#e1').onclick=()=>location.reload();$('#e2').onclick=()=>goBack();
+ if(D.last&&D.last.win&&D.last.rows&&Number(D.last.leftMs)>0)showLate(D.last)
  setInterval(()=>{const e=$('#cdn');if(e)e.textContent=tick()},1000);
  setInterval(async()=>{const s=await api('/raid/state');if(s&&s.ok&&s.active)location.reload()},8000)}
+
+/* 🏆 نتائج آخر غزو لمن دخل الصفحة بعد سقوط الزعيم (حتى من لم يشارك) — تبقى 10 دقائق من القتل ثم تختفي */
+function showLate(L){
+ const medal=['🥇','🥈','🥉'],mid=D.me&&D.me.id,rows0=L.rows||[],expAt=Date.now()+Math.max(0,Number(L.leftMs)||0);
+ $('#bName').textContent=cn(L.boss)||'الزعيم';$('#bSub').textContent=(cn(L.kingdom)||'')+' · سقط الزعيم';
+ const rows=rows0.map((p,i)=>{const bx=[p.chance?`SSS Chance ×${p.chance}`:'',p.high?`SSS High ×${p.high}`:''].filter(Boolean).join(' · ')||'بدون صناديق';
+  return`<li><span>${medal[i]||i+1}</span><span><b>${cn(p.name)}${p.id&&p.id===mid?' ★':''}</b><small>💰 ${full(p.money)} · ${bx}${p.character?` · 🌟 شخصية SSS: ${cn(p.character)}`:''}</small></span><b>${fmt(p.dmg)}</b></li>`}).join('')||'<li><span></span><span><small>لا توجد جوائز مسجّلة</small></span><b></b></li>';
+ const left=()=>{const s=Math.max(0,Math.ceil((expAt-Date.now())/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+ const board=()=>{$('#end').innerHTML=`<div class="ec"><h2>تم تحرير المملكة</h2><p>${cn(L.kingdom)} · ${cn(L.boss)} هُزم · تختفي النتائج بعد <b id="lt">${left()}</b></p><ol>${rows}</ol><div class="bt"><button id="e1">العودة</button></div></div>`;$('#e1').onclick=()=>goBack()};
+ const mine=rows0.find(p=>p.id&&p.id===mid);
+ if(mine){const rk=rows0.indexOf(mine);
+  $('#end').innerHTML=`<div class="ec"><div class="rwc"><h2>🏆 جوائزك</h2><p>${medal[rk]||'🎖️'} المركز ${rk+1} · ضرر ${fmt(mine.dmg)}</p><div class="it"><div><small>💰 المال</small><b>${full(mine.money)}</b></div>${mine.character?`<div class="sp"><small>🌟 شخصية SSS</small><b>${cn(mine.character)}</b></div>`:''}${mine.coins?`<div><small>🪙 عملات الرايد</small><b>+${mine.coins}</b></div>`:''}${mine.chance?`<div><small>🎁 SSS Chance</small><b>×${mine.chance}</b></div>`:''}${mine.high?`<div><small>🎁 SSS High</small><b>×${mine.high}</b></div>`:''}</div><div class="bt"><button id="e0">عرض النتائج</button></div></div></div>`;
+  $('#e0').onclick=board}
+ else board();
+ $('#end').classList.add('show');
+ const t=setInterval(()=>{const e=$('#lt');if(e)e.textContent=left();if(Date.now()>=expAt){clearInterval(t);location.reload()}},1000)}
 
 /* التحكم */
 const goBack=()=>{const c=String(D.code||'');if(/^[A-Za-z0-9_-]+$/.test(c))location.href='/u/'+c;else if(history.length>1)history.back();else location.href='/'};
