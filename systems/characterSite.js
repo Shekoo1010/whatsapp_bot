@@ -1143,9 +1143,30 @@ function navDrawerHTML(code, csrf, current, name) {
         ['missions', '🎯', 'المهام اليومية والأسبوعية', '/missions'],
         ['support', '💜', 'ادعم المشروع', `/u/${c}/support`]
     ]
-    const list = items.map(([k, ic, label, href]) =>
+    const itemHTML = ([k, ic, label, href]) =>
         `<a class="nvit${k === current ? ' on' : ''}" href="${href}"${k === current ? ' aria-current="page"' : ''}><span class="nvic">${ic}</span>${label}${k === 'boss' && current !== 'boss' ? '<small class="nvcd" id="nv-bcd" hidden></small>' : ''}${k === 'notifications' ? '<small class="nvcd" id="nv-nb" hidden></small>' : ''}</a>`
-    ).join('')
+    // مجموعات القائمة (أي رابط غير مذكور يذهب تلقائياً لمجموعة «أخرى» حتى لا يختفي)
+    const NAV_GROUPS = [
+        ['🏠', 'الرئيسية', ['home', 'favorite', 'companion', 'book', 'sss']],
+        ['🎴', 'السحب والصناديق', ['pull', 'boxes', 'wheel', 'banner', 'weapons']],
+        ['👑', 'الزعماء', ['boss', 'infinity', 'coop', 'raid', 'contrib', 'kingdom', 'tower']],
+        ['⚔️', 'القتالات', ['challenge', 'arena', 'arenachallenge', 'draftarena', 'brawl', 'duel', 'xo', 'war']],
+        ['🛒', 'الأسواق والتبادل', ['shop', 'market', 'sell', 'gift', 'donate']],
+        ['🔧', 'التطوير والتجهيز', ['equip', 'shards', 'echoes', 'ship']],
+        ['🏆', 'الترتيب والمجتمع', ['top', 'players', 'ids', 'gallery', 'chat']],
+        ['🌌', 'العوالم', ['worlds', 'worldhall']],
+        ['📜', 'السجلات والمهام', ['titles', 'rewards', 'achievements', 'log', 'missions', 'notifications']]
+    ]
+    const byKey = new Map(items.map(it => [it[0], it]))
+    const used = new Set()
+    const groups = NAV_GROUPS.map(([gi, gl, keys]) => ({ gi, gl, its: keys.map(k => byKey.get(k)).filter(Boolean) }))
+    groups.forEach(g => g.its.forEach(it => used.add(it[0])))
+    const rest = items.filter(it => !used.has(it[0]) && it[0] !== 'support')
+    if (rest.length) groups.push({ gi: '📌', gl: 'أخرى', its: rest })
+    const list = groups.filter(g => g.its.length).map(g => {
+        const open = g.its.some(it => it[0] === current)
+        return `<div class="nvg${open ? ' open' : ''}"><button type="button" class="nvgh" aria-expanded="${open}"><span class="nvic">${g.gi}</span><b>${g.gl}</b><span class="nvn">${g.its.length}</span><span class="nvch" aria-hidden="true">◂</span></button><div class="nvsb">${g.its.map(itemHTML).join('')}</div></div>`
+    }).join('') + (byKey.has('support') ? itemHTML(byKey.get('support')) : '')
     const showCd = current !== 'boss'
     const bn = [['home', '🏠', 'مجموعتي', `/u/${c}`], ['pull', '✨', 'سحب', `/u/${c}/pull`], ['boss', '⚔️', 'الزعيم', `/u/${c}/boss`], ['top', '🏆', 'الأقوى', `/u/${c}/top`], ['gift', '🎁', 'إهداء', `/u/${c}/gift`], ['sell', '💰', 'بيع', `/u/${c}/sell`]]
         .map(([k, ic, l, h]) => `<a${k === current ? ' class="on"' : ''} href="${h}"><i>${ic}</i>${l}</a>`).join('')
@@ -1181,6 +1202,18 @@ ${acctSheetHTML()}
 .nvcd{margin-inline-start:auto;font-size:11px;font-weight:800;color:var(--gold);white-space:nowrap}
 .nvsep{height:1px;background:#1f2740;margin:8px 0}
 .nvout{color:#ff6b86}
+.nvg{margin:6px 10px;border-radius:12px;background:#141a2c;border:1px solid #1f2740;overflow:hidden}
+.nvg.open{border-color:rgba(255,226,122,.4)}
+.nvgh{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;background:transparent;border:0;color:var(--text);font-family:'Cairo',sans-serif;font-size:15px;cursor:pointer;text-align:start}
+.nvgh b{flex:1;font-weight:800}
+.nvn{font-size:11px;color:var(--text-dim);background:#0b0f1c;border-radius:20px;padding:1px 8px}
+.nvch{color:var(--gold);font-size:13px;transition:transform .2s}
+.nvg.open .nvch{transform:rotate(-90deg)}
+.nvsb{display:none;padding:2px 6px 8px;flex-direction:column;gap:2px}
+.nvg.open .nvsb{display:flex}
+.nvsb .nvit{padding:10px 12px;font-size:14px;border-radius:9px;border-inline-start-width:0;background:#0f1422}
+.nvsb .nvit.on{background:rgba(255,226,122,.13);box-shadow:inset 0 0 0 1px rgba(255,226,122,.45)}
+.nvls>.nvit{margin:2px 0}
 .nvls form{margin:0}
 @media(max-width:400px){.bnav{left:8px;right:8px;padding:6px 4px}.bnav a{padding:4px 3px;font-size:11px}}
 </style>
@@ -1212,7 +1245,7 @@ ${acctSheetHTML()}
     bd.hidden=false; dr.setAttribute('aria-hidden','false'); bt.setAttribute('aria-expanded','true');
     void dr.offsetWidth; bd.classList.add('on'); dr.classList.add('on'); document.body.style.overflow='hidden';
     if(cd){ load(); t1=setInterval(load,15000); t2=setInterval(render,1000); }
-    var f=dr.querySelector('.nvit.on')||dr.querySelector('.nvit'); if(f) f.focus({preventScroll:true});
+    var f=dr.querySelector('.nvit.on')||dr.querySelector('.nvgh'); if(f){ f.focus({preventScroll:true}); if(f.scrollIntoView) try{ f.scrollIntoView({block:'center'}); }catch(e){} }
   }
   function close(){
     bd.classList.remove('on'); dr.classList.remove('on'); dr.setAttribute('aria-hidden','true'); bt.setAttribute('aria-expanded','false');
@@ -1220,6 +1253,7 @@ ${acctSheetHTML()}
     setTimeout(function(){ if(!dr.classList.contains('on')) bd.hidden=true; },250);
     bt.focus({preventScroll:true});
   }
+  dr.querySelectorAll('.nvgh').forEach(function(h){ h.addEventListener('click',function(){ var g=h.parentNode, o=g.classList.toggle('open'); h.setAttribute('aria-expanded',o?'true':'false'); }); });
   bt.addEventListener('click',open); cl.addEventListener('click',close); bd.addEventListener('click',close);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape' && dr.classList.contains('on')) close(); });
 })();
