@@ -22,6 +22,7 @@
 .stars{color:#b3170f;font-size:7px;text-align:left;letter-spacing:-1px;height:8px}
 .art{flex:1;min-height:0;border:1px solid #5a4010;display:grid;place-items:center;font-size:22px;overflow:hidden;background:radial-gradient(#fff6,#0003)}.art img{width:100%;height:100%;object-fit:cover}
 .stt{display:flex;justify-content:space-between;font-weight:900;background:#fffa;border-radius:2px;padding:0 2px;margin-top:1px}
+.stt span{display:flex;flex-direction:column;align-items:center;line-height:1}.stt small{font-size:6px;font-weight:900;color:#b3170f}.stt small.df{color:#14489c}#cin .stt small,.cd.m .stt small{display:block}
 .cd.d{transform:rotate(90deg) scale(.78)}.cd.used{filter:brightness(.6)}.cd.set{opacity:.85}
 .cd.burn{animation:burn .55s forwards}@keyframes burn{to{filter:brightness(3) blur(3px);transform:scale(1.3) rotate(12deg);opacity:0}}
 .cd.in{animation:sm .6s}@keyframes sm{0%{transform:scale(2.4);opacity:0;filter:brightness(4)}60%{transform:scale(.92)}}
@@ -40,8 +41,8 @@
 .fx{position:absolute;z-index:24;width:90px;height:90px;border-radius:50%;pointer-events:none;background:radial-gradient(#fff,#f0c04a88 40%,transparent 70%);animation:fx .5s forwards}@keyframes fx{from{transform:scale(.2);opacity:1}to{transform:scale(2.4);opacity:0}}
 #md{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#000c}#md>div{background:#101a3d;border:2px solid var(--gold);border-radius:14px;padding:16px;max-width:340px;text-align:center}
 #ov{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#000d;text-align:center}#ov h1{font:700 62px 'Reem Kufi';color:var(--gold);margin:0;text-shadow:0 0 30px var(--gold)}
-#cin{position:fixed;inset:0;z-index:35;display:none;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(#0008,#000e)}
-#cin.on{display:grid;animation:cin var(--d) forwards}@keyframes cin{0%{opacity:0}10%,86%{opacity:1}100%{opacity:0}}
+#cin{position:fixed;inset:0;z-index:35;display:none;place-items:center;pointer-events:none;overflow:hidden;cursor:pointer;background:radial-gradient(#0008,#000e)}
+#cin.on{display:grid;pointer-events:auto;animation:cin var(--d) forwards}@keyframes cin{0%{opacity:0}10%,86%{opacity:1}100%{opacity:0}}
 #cin .rays{position:absolute;width:170vmax;height:170vmax;background:repeating-conic-gradient(var(--c) 0 5deg,transparent 5deg 16deg);opacity:.38;animation:rot 4s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 3%,transparent 55%);mask-image:radial-gradient(circle,#000 3%,transparent 55%)}@keyframes rot{to{transform:rotate(360deg)}}
 #cin .pl{position:absolute;bottom:0;width:34vmin;height:100%;background:linear-gradient(0deg,var(--c),transparent 80%);opacity:0;animation:pl .9s .1s}@keyframes pl{30%{opacity:.7}to{opacity:0}}
 #cin .ring{position:absolute;width:40vmin;height:40vmin;border-radius:50%;border:5px solid var(--c);box-shadow:0 0 30px var(--c);opacity:0;animation:rg .9s .3s}@keyframes rg{from{transform:scale(.2);opacity:1}to{transform:scale(3.2);opacity:0}}
@@ -76,7 +77,7 @@ function ea(m){return m.c.atk+m.b}
 function cardHTML(c,o){o=o||{};if(o.fd)return '<div class="cd bk'+(o.def?' d':'')+'"'+(o.id?' id="'+o.id+'"':'')+'></div>';
  var m=o.m;return '<div class="cd '+c.t+(o.def?' d':'')+(o.used?' used':'')+(o.cls?' '+o.cls:'')+'"'+(o.id?' id="'+o.id+'"':'')+(o.at||'')+'><div class="nm">'+c.n+'</div>'+
  '<div class="stars">'+(c.t==='m'?'★'.repeat(c.lv):c.t==='s'?'سحر':'فخ')+'</div><div class="art">'+(c.img?'<img src="'+c.img+'" onerror="this.replaceWith(document.createTextNode(\'⚔️\'))">':c.e)+'</div>'+
- (c.t==='m'?'<div class="stt"><span>'+(m?ea(m):c.atk)+'</span><span>'+c.def+'</span></div>':'')+'</div>'}
+ (c.t==='m'?'<div class="stt"><span>'+(m?ea(m):c.atk)+'<small class="a">ATK</small></span><span>'+c.def+'<small class="df">DEF</small></span></div>':'')+'</div>'}
 function mslot(s,i,cls){var m=G.p[s].mz[i];return '<div class="sl '+(cls||'')+'" id="m'+s+'_'+i+'" data-z="m'+s+'_'+i+'">'+(m?cardHTML(m.c,{id:'c'+s+'_'+i,def:m.pos==='d',fd:m.fd,m:m,used:m.used&&s===0,cls:m.fresh?'in':''}):'')+'</div>'}
 function tslot(s,i){var x=G.p[s].sz[i];return '<div class="sl" id="t'+s+'_'+i+'" data-z="t'+s+'_'+i+'">'+(x?(s===0?cardHTML(x.c,{cls:'set'}):cardHTML(x.c,{fd:1})):'')+'</div>'}
 function render(){var P=G.p[0],O=G.p[1],sel=G.sel,tr=G.trib,atk=sel&&sel.z==='m'&&G.turn===0&&G.phase==='battle',h='',five=[0,1,2,3,4];
@@ -113,7 +114,8 @@ function parts(a,b,col){if(!a||!b)return;var B=$('board').getBoundingClientRect(
   e.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+(t.left-r.left+R(20)-10)+'px,'+(t.top-r.top+R(20)-10)+'px) scale(.2)',opacity:.2}],{duration:600+R(300),easing:'ease-in',delay:R(150)}).onfinish=function(){e.remove()}})()}
 async function cine(c,tn){var lv=c.lv,d=lv>=8?2.2:lv>=6?1.5:.85,col=lv>=8?'#ff4d6d':lv>=6?'#f0c04a':'#6ab7ff',e=$('cin');
  e.innerHTML='<div class="rays"></div><div class="pl"></div><div class="ring"></div><div class="ring" style="animation-delay:.6s"></div>'+cardHTML(c)+'<div class="tt">'+(lv>=8?'⚡ استدعاء ملحمي ⚡':tn?'استدعاء بالتضحية':'استدعاء')+'<br><span>'+c.n+' — هجوم '+c.atk+'</span></div>';
- e.style.cssText='--d:'+d+'s;--c:'+col;e.className='';void e.offsetWidth;e.className='on';if(lv>=6)setTimeout(shake,650);if(lv>=8)setTimeout(shake,1300);await sleep(d*1000)}
+ e.style.cssText='--d:'+d+'s;--c:'+col;e.className='';void e.offsetWidth;e.className='on';if(lv>=6)setTimeout(shake,650);if(lv>=8)setTimeout(shake,1300);
+ await new Promise(function(res){var t=setTimeout(done,d*1000);function done(){clearTimeout(t);e.onclick=null;e.className='';e.innerHTML='';res()}e.onclick=function(ev){ev.stopPropagation();done()}})}
 async function ko(s,v,near){var e=document.createElement('div');e.id='ko';e.innerHTML='<i class="f"></i><i class="sl1"></i><i class="sl2"></i><i class="sl3"></i><b>-'+fm(v)+'</b>';document.body.appendChild(e);$('board').classList.add('zm');
  await sleep(400);setLP(s,0);shake();await sleep(1300);e.remove();$('board').classList.remove('zm')}
 async function hurt(s,v,near){if(G.p[s].lp-v<=0)await ko(s,v,near);else{setLP(s,G.p[s].lp-v);fl(near,'-'+fm(v));shake();await sleep(700)}if(G.p[s].lp<=0)finish(1-s)}

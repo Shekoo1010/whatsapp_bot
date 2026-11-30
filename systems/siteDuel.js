@@ -11,7 +11,7 @@ const K = 24
 
 const ek = s => String(s).replace(/%/g, '%25').replace(/\./g, '%2E').replace(/\$/g, '%24')
 const dk = s => String(s).replace(/%24/g, '$').replace(/%2E/g, '.').replace(/%25/g, '%')
-const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
+const { rankOf, today, TIERS } = require('./duelRanks')
 const jfs = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 
 function create({ Player, getCatalog }) {
@@ -55,7 +55,7 @@ function create({ Player, getCatalog }) {
         var ST = {}; D.st.forEach(function (x) { ST['k:' + x.k] = x })
         function E(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';' }) }
         function cnt(k) { var n = 0; deck.forEach(function (x) { if (x === k) n++ }); return n }
-        function mc(c, n, at, cls) { return '<div class="mc l' + c.lv + (cls || '') + '" ' + at + '><img loading="lazy" src="' + E(c.img) + '" alt=""><b>' + E(c.n) + '</b><i>★' + c.lv + '</i><s>' + c.atk + '/' + c.def + '</s>' + (n > 0 ? '<u>×' + n + '</u>' : '') + '</div>' }
+        function mc(c, n, at, cls) { return '<div class="mc l' + c.lv + (cls || '') + '" ' + at + '><img loading="lazy" src="' + E(c.img) + '" alt=""><b>' + E(c.n) + '</b><i>★' + c.lv + '</i><s><span>' + c.atk + '<em>ATK</em></span><span>' + c.def + '<em class="df">DEF</em></span></s>' + (n > 0 ? '<u>×' + n + '</u>' : '') + '</div>' }
         function sc(x, n, at) { return '<div class="mc ' + x.t + '" ' + at + '><div class="e">' + x.e + '</div><b>' + E(x.n) + '</b><i>' + (x.t === 't' ? 'فخ' : 'سحر') + '</i>' + (n > 0 ? '<u>×' + n + '</u>' : '') + '</div>' }
         function stats() { var m = 0, s = 0, t = 0; deck.forEach(function (x) { if (x.indexOf('k:') === 0) { ST[x].t === 't' ? t++ : s++ } else m++ }); return { m: m, s: s, t: t } }
         function err() {
@@ -66,10 +66,17 @@ function create({ Player, getCatalog }) {
         function post(p, b) { b.csrf = D.csrf; return fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json() }) }
         function toast(t) { var e = $('ts'); e.textContent = t; e.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.className = '' }, 2600) }
         function arena() {
-            var h = '<div class="bx"><div class="rt">' + D.rating + '</div><div>التصنيف · المركز #' + D.rank + '<br><small>فوز ' + D.wins + ' · خسارة ' + D.losses + ' · مصنّفة اليوم ' + D.dayN + '/' + D.dayMax + '</small></div></div>'
+            var h = '<div class="bx"><div class="rt">' + D.me.icon + '</div><div><b style="color:' + D.me.color + ';font-size:18px">' + D.me.name + '</b><br>' + D.rating + ' نقطة · المركز #' + D.rank + (D.me.next ? '<br><small>باقي ' + (D.me.next - D.rating) + ' للرتبة الكبرى التالية</small>' : '') + '<br><small>فوز ' + D.wins + ' · خسارة ' + D.losses + ' · مصنّفة اليوم ' + D.dayN + '/' + D.dayMax + ' (تتجدد 1:00 ليلاً)</small></div></div>'
+            h += '<a class="bt g" href="' + D.base + '/live">⚡ ديول مباشر</a>'
             h += '<a class="bt" href="' + D.play + '?vs=ai">🤖 تدريب ضد الذكاء</a>'
             h += '<h3>🏆 تحدَّ لاعباً (يلعب دوكه الذكاء الاصطناعي)</h3>'
-            h += D.opps.length ? D.opps.map(function (o, i) { return '<div class="op"><b>#' + (i + 1) + ' ' + E(o.name) + '</b><span>' + o.rating + '</span><a class="bt s" href="' + D.play + '?vs=' + o.pid + '">تحدّ</a></div>' }).join('') : '<div class="dim">ما فيه لاعبين آخرين بدوك جاهز بعد.</div>'
+            h += D.opps.length ? D.opps.map(function (o, i) { return '<div class="op"><b>' + o.r.icon + ' ' + E(o.name) + '</b><span>' + o.rating + '</span><a class="bt s" href="' + D.play + '?vs=' + o.pid + '">تحدّ</a></div>' }).join('') : '<div class="dim">ما فيه لاعبين آخرين بدوك جاهز بعد.</div>'
+            return h
+        }
+        function topTab() {
+            var h = '<h3>🏆 أقوى اللاعبين</h3>'
+            h += D.top.length ? D.top.map(function (o, i) { return '<div class="op"' + (o.me ? ' style="border-color:#f0c04a"' : '') + '><span>' + (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + '</span><b>' + E(o.name) + '<br><small style="color:' + o.r.color + '">' + o.r.icon + ' ' + o.r.name + '</small><br><small class="dim">فوز ' + o.w + ' · خسارة ' + o.l + '</small></b><span>' + o.rating + '</span></div>' }).join('') : '<div class="dim">ما فيه مباريات مصنفة بعد.</div>'
+            h += '<h3>🏅 الرتب</h3>' + D.tiers.map(function (t) { return '<div class="op"><b style="color:' + t[3] + '">' + t[2] + ' ' + t[1] + '</b><span>' + t[0] + '+</span></div>' }).join('')
             return h
         }
         function deckTab() {
@@ -92,7 +99,7 @@ function create({ Player, getCatalog }) {
             return '<div class="bx"><div class="rt">🃏 ' + D.bonus + '</div><div>سحبات الديول (من متجر الرايد)<br><small>×1 = ' + D.cost.one + ' · ×10 = ' + D.cost.ten + ' (يضمن ★6+) · ★8 مضمون كل ' + D.pity8 + ' سحبة<br>🎴 كل سحبة: ' + D.stRate + '% سحر أو فخ</small></div></div><div class="pr"><button class="bt" data-p="1">سحب ×1</button><button class="bt g" data-p="10">سحب ×10</button></div><div class="gr" id="pr"></div>'
         }
         function draw() {
-            var v = $('v'); v.innerHTML = tab === 'arena' ? arena() : tab === 'deck' ? deckTab() : pullTab()
+            var v = $('v'); v.innerHTML = tab === 'arena' ? arena() : tab === 'top' ? topTab() : tab === 'deck' ? deckTab() : pullTab()
             document.querySelectorAll('.tb button').forEach(function (b) { b.className = b.dataset.t === tab ? 'on' : '' })
             var qs = $('qs'); if (qs) qs.addEventListener('input', function () { q = qs.value; var p = qs.selectionStart; draw(); var n = $('qs'); n.focus(); n.setSelectionRange(p, p) })
         }
@@ -133,7 +140,8 @@ h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{co
 .mc{position:relative;aspect-ratio:3/4.3;border-radius:7px;border:2px solid #6b4c12;background:#222;overflow:hidden;cursor:pointer;font:800 9px/1.15 Cairo;color:#fff;text-align:center}
 .mc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.mc b{position:absolute;top:0;left:0;right:0;background:#000b;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc i{position:absolute;top:13px;left:2px;font-style:normal;color:#ffb3a8;text-shadow:0 1px 2px #000}.mc s{position:absolute;bottom:0;left:0;right:0;background:#000b;text-decoration:none;color:#f0c04a}
-.mc u{position:absolute;bottom:13px;right:2px;background:#f0c04a;color:#111;border-radius:99px;padding:0 5px;text-decoration:none}.mc.dim{opacity:.35}
+.mc s{display:flex;justify-content:space-around;direction:rtl;line-height:1;padding:2px 0}.mc s span{display:flex;flex-direction:column}.mc s em{font-style:normal;font-size:7px;color:#ff8a80}.mc s em.df{color:#8ec5ff}
+.mc u{position:absolute;bottom:24px;right:2px;background:#f0c04a;color:#111;border-radius:99px;padding:0 5px;text-decoration:none}.mc.dim{opacity:.35}
 .mc.l8{border-color:#ff4d6d;box-shadow:0 0 10px #ff4d6d}.mc.l7{border-color:#f0c04a;box-shadow:0 0 8px #f0c04a}.mc.l6{border-color:#b46bff}.mc.l5{border-color:#6ab7ff}.mc.l4{border-color:#6b7280}
 .mc.s,.mc.t{display:grid;place-items:center;background:linear-gradient(160deg,#1a7a6c,#0c3a34)}.mc.t{background:linear-gradient(160deg,#7a2a6c,#3a0c34)}.mc .e{font-size:30px}.mc.s b,.mc.t b{top:auto;bottom:13px;background:none}.mc.s i,.mc.t i{top:2px}
 .mc.rv{animation:rv .6s backwards}@keyframes rv{from{transform:scale(.2) rotateY(90deg);opacity:0}}
@@ -163,20 +171,23 @@ h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{co
                 const u = await pageUser(req, res); if (!u) return
                 const { code, player, sess } = u, d = player.duel
                 const opps = (await Player.find({ 'duel.deckOk': true, userId: { $ne: player.userId } }).sort({ 'duel.rating': -1 }).limit(25)
-                    .select('name username duel.pid duel.rating').lean()).map(o => ({ pid: o.duel.pid, name: o.username || o.name || 'لاعب', rating: o.duel.rating || 1000 }))
+                    .select('name username duel.pid duel.rating').lean()).map(o => ({ pid: o.duel.pid, name: o.username || o.name || 'لاعب', rating: o.duel.rating ?? 1000, r: rankOf(o.duel.rating) }))
+                const top = (await Player.find({ 'duel.deckOk': true, $or: [{ 'duel.wins': { $gt: 0 } }, { 'duel.losses': { $gt: 0 } }] }).sort({ 'duel.rating': -1 }).limit(20)
+                    .select('userId name username duel.rating duel.wins duel.losses').lean()).map(o => ({ name: o.username || o.name || 'لاعب', rating: o.duel.rating ?? 1000, w: o.duel.wins || 0, l: o.duel.losses || 0, me: o.userId === player.userId, r: rankOf(o.duel.rating) }))
                 const rank = 1 + await Player.countDocuments({ 'duel.deckOk': true, 'duel.rating': { $gt: d.rating || 1000 } })
                 const D = {
                     base: `/u/${code}/duel`, play: `/u/${code}/duel/play`, csrf: auth.csrfForSession(sess),
                     cards: ownedList(d), deck: d.deck || [], st: cat.ALL_ST.map(x => ({ k: x.k, n: x.n, e: x.e, t: x.t, c: ownedMap(d)['k:' + x.k] || 0 })), stRate: Math.round(cat.ST_RATE * 100),
                     size: cat.DECK_SIZE, minMon: cat.MIN_MON, monMax: cat.MAX_MON, stMax: cat.MAX_ST,
                     bonus: Number(player[cat.COST.field]) || 0, cost: cat.COST, pity8: cat.PITY_8,
-                    rating: d.rating || 1000, wins: d.wins || 0, losses: d.losses || 0, rank, opps,
+                    top, tiers: TIERS, me: rankOf(d.rating),
+                    rating: d.rating ?? 1000, wins: d.wins || 0, losses: d.losses || 0, rank, opps,
                     dayN: d.daily && d.daily.day === today() ? d.daily.n : 0, dayMax: DAILY_RANKED
                 }
                 res.send(`${shellHead('الديول')}
 <style>${CSS}</style>
 <body><div class="dh">${NAV_BTN}<span>🃏 ديول الشخصيات</span></div>
-<div id="dv"><div class="tb"><button data-t="arena">⚔️ الساحة</button><button data-t="deck">🛠️ الدوك</button><button data-t="pull">✨ السحب</button></div><div id="v"></div></div>
+<div id="dv"><div class="tb"><button data-t="arena">⚔️ الساحة</button><button data-t="deck">🛠️ الدوك</button><button data-t="pull">✨ السحب</button><button data-t="top">🏆 الأقوى</button></div><div id="v"></div></div>
 <div id="ts"></div><div id="fx"></div>
 ${navDrawerHTML(code, D.csrf, 'duel', player.name)}
 <script>window.__D=${jfs(D)};</script>
@@ -205,6 +216,8 @@ ${navDrawerHTML(code, D.csrf, 'duel', player.name)}
                 res.send(GAME.replace('__BOOT__', () => jfs(BOOT)))
             } catch (err) { console.error('duel play error:', err); res.status(500).send('خطأ بالخادم') }
         })
+
+        require('./duelLive').mount(app, ctx, { Player, cat, GAME, ensureDuel, jfs }) // ⚡ المباشر
 
         // ───── POST helpers ─────
         async function postAuth(req, res) {
