@@ -9,6 +9,9 @@ const RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX']
 const POWERS = [7000, 10000, 13000, 16000, 19000, 22000, 25000]
 const COSTS = [1000000, 1500000, 2000000, 2500000, 3000000, 3500000]
 const OMEGA = { shards: 12, cost: 15000000, power: 40000 }
+// من 11 إلى 15: ‏20 شظية و25 مليون (نفس أرقام index.js)
+const OMEGA_EXTRA = { shards: 20, cost: 25000000, power: 40000 }
+const omegaReq = used => (used || 0) >= 10 ? OMEGA_EXTRA : OMEGA
 
 const entriesOf = s => !s ? [] : (s instanceof Map ? [...s.entries()] : Object.entries(s))
 const normKey = n => String(n).replace(/\./g, '．')
@@ -65,7 +68,7 @@ function planConvertAll(chars) {
 function createShardSystem(d) {
     const { Player, giftLocks, pullLocks, getCatalog, resortPlayerCharacters,
         urAbilities, omegaAbilities, checkAndGrantAchievement, worlds, getSock, getNotifyJid } = d
-    const MAX_OMEGA = Number(d.maxOmega) || 10
+    const MAX_OMEGA = Number(d.maxOmega) || 15
     const busy = new Set()
     const fail = (code, message, extra = {}) => ({ ok: false, code, message, ...extra })
 
@@ -104,7 +107,7 @@ function createShardSystem(d) {
             const omega = !!owned && owned.evolutionLevel === 6
             const bare = key.replace(/．/g, '.')
             const cat = catalog.find(c => c.rarity === 'SSS' && (c.name === bare || c.name.replace(/\./g, '．') === key))
-            return { n: i + 1, key, name, amount, target: omega ? 12 : 2, omega, owned, cat }
+            return { n: i + 1, key, name, amount, target: omega ? omegaReq(p.omegaEvolutions).shards : 2, omega, owned, cat }
         })
 
         const evo = []
@@ -115,8 +118,8 @@ function createShardSystem(d) {
             evo.push({
                 index, char: c, level,
                 have: map.get(normKey(c.name)) || 0,
-                need: level === 6 ? OMEGA.shards : 2,
-                cost: level === 6 ? OMEGA.cost : COSTS[level],
+                need: level === 6 ? omegaReq(p.omegaEvolutions).shards : 2,
+                cost: level === 6 ? omegaReq(p.omegaEvolutions).cost : COSTS[level],
                 nextPower: level === 6 ? OMEGA.power : (type === 'fixed' ? POWERS[level + 1] : c.power + (type === 'medium' ? 2500 : 2000)),
                 blocked: chars.some(x => x !== c && x.name === c.name && (x.evolutionLevel || 0) > 0),
                 omegaLimit: level === 6 && (p.omegaEvolutions || 0) >= MAX_OMEGA
@@ -165,8 +168,8 @@ function createShardSystem(d) {
 
             const owned = player.characters.find(c => c.name === char.name && c.evolutionLevel === 6)
             return {
-                ok: true, name: char.name, left: shardData.amount - 1, target: owned ? 12 : 2,
-                message: `♻️ تم الاسترجاع\n\n👑 ${char.name}\n\n🧩 الشظايا المتبقية:\n\n${shardData.amount - 1}/${owned ? 12 : 2}`
+                ok: true, name: char.name, left: shardData.amount - 1, target: owned ? omegaReq(player.omegaEvolutions).shards : 2,
+                message: `♻️ تم الاسترجاع\n\n👑 ${char.name}\n\n🧩 الشظايا المتبقية:\n\n${shardData.amount - 1}/${owned ? omegaReq(player.omegaEvolutions).shards : 2}`
             }
         })
     }
@@ -204,19 +207,20 @@ function createShardSystem(d) {
             const sock = getSock && getSock()
             const jid = getNotifyJid ? await getNotifyJid(userId).catch(() => null) : null
 
-            // 🌌 تطوير أوميقا Ω (بعد EX — 10 تطويرات فقط مدى الحياة)
+            // 🌌 تطوير أوميقا Ω (بعد EX — 15 تطوير فقط مدى الحياة)
             if (currentLevel === 6) {
                 if ((player.omegaEvolutions || 0) >= MAX_OMEGA) {
                     return fail('OMEGA_LIMIT', `❌ وصلت للحد الأقصى\n🌌 تقدر تطور ${MAX_OMEGA} شخصيات فقط لرتبة Ω أوميقا مدى الحياة\n👑 استخدمت جميع محاولاتك (${MAX_OMEGA}/${MAX_OMEGA})`)
                 }
+                const req = omegaReq(player.omegaEvolutions) // تُحسب قبل زيادة العداد
                 const omegaShards = player.shards.get(shardKey) || 0
-                if (omegaShards < OMEGA.shards) {
-                    return fail('NO_SHARDS', `❌ لا تملك شظايا كافية لتطوير أوميقا\n🧩 ${char.name}\n📦 ${omegaShards}/${OMEGA.shards}`)
+                if (omegaShards < req.shards) {
+                    return fail('NO_SHARDS', `❌ لا تملك شظايا كافية لتطوير أوميقا\n🧩 ${char.name}\n📦 ${omegaShards}/${req.shards}`)
                 }
-                if (player.money < OMEGA.cost) return fail('NO_MONEY', `❌ تحتاج\n💰 ${fmt(OMEGA.cost)}`)
+                if (player.money < req.cost) return fail('NO_MONEY', `❌ تحتاج\n💰 ${fmt(req.cost)}`)
 
-                player.money -= OMEGA.cost
-                player.shards.set(shardKey, omegaShards - OMEGA.shards)
+                player.money -= req.cost
+                player.shards.set(shardKey, omegaShards - req.shards)
                 player.markModified('shards')
                 char.evolutionLevel = 7
                 char.power = OMEGA.power
@@ -238,10 +242,10 @@ function createShardSystem(d) {
 
                 return {
                     ok: true, omega: true, name: char.name, oldRank: 'EX', newRank: 'Ω', newLevel: 7,
-                    power: char.power, cost: OMEGA.cost, shardsUsed: OMEGA.shards,
+                    power: char.power, cost: req.cost, shardsUsed: req.shards,
                     abilities: omegaAbility ? [{ name: omegaAbility.name, description: omegaAbility.description }] : [],
                     omegaUsed: player.omegaEvolutions, maxOmega: MAX_OMEGA, worldText,
-                    message: `🌌 OMEGA ASCENSION\n👑 ${char.name}\nEX ➜ Ω\n⚔️ ${char.power.toLocaleString()}\n💰 ${fmt(OMEGA.cost)}\n🧩 ${OMEGA.shards}\n🏆 ${player.omegaEvolutions}/${MAX_OMEGA}`
+                    message: `🌌 OMEGA ASCENSION\n👑 ${char.name}\nEX ➜ Ω\n⚔️ ${char.power.toLocaleString()}\n💰 ${fmt(req.cost)}\n🧩 ${req.shards}\n🏆 ${player.omegaEvolutions}/${MAX_OMEGA}`
                 }
             }
 
