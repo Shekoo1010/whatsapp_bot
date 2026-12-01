@@ -1326,6 +1326,7 @@ const {
     default: makeWASocket,
     useMultiFileAuthState,
     fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion,
     makeCacheableSignalKeyStore
 } = require('@whiskeysockets/baileys')
 
@@ -7666,6 +7667,11 @@ ${topKillers.map(p => `@${p.userId.split('@')[0]}`).join('\n')}
   }
 }
 
+// 🔁 حد إعادة المحاولة (يتصفّر عند نجاح الاتصال)
+const MAX_RECONNECTS = 2
+const LONG_RETRY_MS = 10 * 60 * 1000
+let reconnectCount = 0
+
 async function startBot() {
     await catalogImages.loadAndApply(characters)
     await catalogEditors.load() // 🖼️ أصحاب صلاحية .ص
@@ -7677,8 +7683,14 @@ console.log('🚀 START BOT', Date.now())
         fs.mkdirSync('./auth', { recursive: true })
     }
 
-    const { state, saveCreds } =
+    let { state, saveCreds } =
         await useMultiFileAuthState('auth')
+
+    // 🧹 جلسة ربط لم تكتمل → نمسحها ونبدأ من جديد
+    if (!state.creds.registered && !state.creds.account && state.creds.me) {
+        fs.rmSync('./auth', { recursive: true, force: true })
+        ;({ state, saveCreds } = await useMultiFileAuthState('auth'))
+    }
     
 console.log(
     'REGISTERED:',
@@ -7691,10 +7703,19 @@ console.log(
 )
     // 🛡️ لو فشل جلب النسخة (شبكة) لا نوقف تشغيل البوت
     let version
-    try {
-        version = (await fetchLatestBaileysVersion()).version
-    } catch (err) {
-        console.log('fetchLatestBaileysVersion failed, using default:', err?.message)
+    // نجلب إصدار واتساب ويب الحالي أولاً، والبديل إصدار مكتبة Baileys
+    for (const getVersion of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+        if (typeof getVersion !== 'function') continue
+        try {
+            const r = await getVersion()
+            console.log('WA VERSION:', r.version, 'isLatest:', r.isLatest)
+            if (r.isLatest) {
+                version = r.version
+                break
+            }
+        } catch (err) {
+            console.log('version fetch failed:', err?.message)
+        }
     }
 
 // ⚡ تحسين أداء (Baileys):
@@ -7718,7 +7739,7 @@ global.mediaCacheActive = baileysPerf.baileysSupportsMediaCache()
 console.log('⚡ Baileys mediaCache:', global.mediaCacheActive ? 'ON' : 'OFF (unsupported/disabled)')
 
 const sock = makeWASocket({
-    version,
+    ...(version ? { version } : {}),
     auth: baileysPerf.wrapAuthState(
         state,
         makeCacheableSignalKeyStore,
@@ -7818,32 +7839,31 @@ if (sentMessageStore) sentMessageStore.attach(sock)
 perfTrace.wrapSend(sock)
     
 
-if (!state.creds.registered) {
+// 🔗 نطلب رمز الربط فقط بعد أن يصبح الاتصال جاهزاً (أول حدث qr)
+let pairingCodeRequested = false
 
-    setTimeout(async () => {
+// 📌 نحفظ أي open/close يصل قبل تسجيل المستمع الرئيسي حتى لا يضيع
+let mainListenerReady = false
+let missedUpdate = null
 
-        try {
+sock.ev.on('connection.update', async ({ qr, connection, lastDisconnect }) => {
 
-            const code =
-                await sock.requestPairingCode(
-                    "966530450199"
-                )
+    if (!mainListenerReady && (connection === 'open' || connection === 'close')) {
+        missedUpdate = { connection, lastDisconnect }
+    }
 
-            console.log(
-                "PAIRING CODE:",
-                code
-            )
+    if (!qr || pairingCodeRequested) return
+    if (state.creds.registered || state.creds.account) return
 
-        } catch (e) {
+    pairingCodeRequested = true
 
-            console.log(
-                "PAIRING ERROR:",
-                e
-            )
-        }
-
-    }, 10000)
-}
+    try {
+        const code = await sock.requestPairingCode("966530450199")
+        console.log("PAIRING CODE:", code)
+    } catch (e) {
+        console.log("PAIRING ERROR:", e?.message || e)
+    }
+})
 
 sock.ev.on('creds.update', async () => {
     await saveCreds()
@@ -8370,6 +8390,7 @@ console.log(
 
     // ✅ حالة الاتصال
     if (connection === 'open') {
+reconnectCount = 0
 qrCodeData = ""
     console.log("✅ BOT CONNECTED")
 
@@ -8802,23 +8823,26 @@ console.log(
 
 const _discStatus = update?.lastDisconnect?.error?.output?.statusCode
 
-// 401 = تسجيل خروج (الجلسة منتهية): إعادة الاتصال تدخل بحلقة بلا فائدة
-if (_discStatus === 401) {
-    console.log('🚫 الجلسة انتهت (logged out) — لن يعيد الاتصال تلقائياً. احذف مجلد auth وأعد التشغيل لمسح QR جديد.')
-    return
+// 401 = تسجيل خروج: الجلسة القديمة لم تعد صالحة
+const _loggedOut = _discStatus === 401
+// 515 = إعادة تشغيل طبيعية بعد إدخال رمز الربط (لا تُحسب من المحاولات)
+if (_discStatus !== 515) reconnectCount++
+const _linked = !_loggedOut && Boolean(state.creds.registered || state.creds.account)
+
+let _reconnectDelay =
+    _discStatus === 515 ? 5000 :
+    _discStatus === 440 ? 60000 : 30000
+
+if (reconnectCount > MAX_RECONNECTS) {
+    // مربوط: يبقى يحاول لكن على فترات طويلة. غير مربوط: يتوقف عن طلب الرموز
+    _reconnectDelay = _linked ? LONG_RETRY_MS : null
 }
 
-// 440 = نسخة ثانية حلّت محل هذي — ننتظر أطول عشان ما نتصارع معها على الجلسة
-const _reconnectDelay = _discStatus === 440 ? 60000 : 5000
-
-const shouldReconnect =
-    state.creds.registered
-
-if (shouldReconnect) {
-
-    console.log(
-        '🔄 RECONNECTING IN 5s'
-    )
+console.log(
+    _reconnectDelay === null
+        ? '⏸️ انتهت محاولتا الإعادة ولم يكتمل الربط. أعد تشغيل البوت لطلب رمز جديد.'
+        : `🔄 RECONNECTING IN ${_reconnectDelay / 1000}s (محاولة ${reconnectCount})`
+)
 
     global.auctionStarted = false
 global.quickEventsStarted = false
@@ -8884,20 +8908,27 @@ try {
         console.log('Socket Cleanup Error:', err)
     }
 
-    setTimeout(() => {
-        restartBotSafely()
-    }, _reconnectDelay)
+    // الجلسة المنتهية ننقلها جانباً (لا نحذفها) حتى يمكن الربط من جديد
+    if (_loggedOut) {
+        try {
+            fs.renameSync('./auth', `./auth_old_${Date.now()}`)
+        } catch (err) {
+            console.log('auth rename error:', err?.message)
+        }
+    }
+
+    if (_reconnectDelay !== null) {
+        setTimeout(() => {
+            restartBotSafely()
+        }, _reconnectDelay)
+    }
 
     return
-
-} else {
-
-    console.log(
-        'بانتظار إكمال الربط...'
-    )
-}
 }
 })
+
+mainListenerReady = true
+if (missedUpdate) sock.ev.emit('connection.update', missedUpdate)
 
 let lastBossHour = -1
 
