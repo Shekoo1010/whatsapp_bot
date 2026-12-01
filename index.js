@@ -10195,6 +10195,26 @@ if (!text) return;
     }
 
     // =========================
+    // ♾️ .استدعاء_انفينتي — للمطور فقط: استدعاء زعيم انفينتي بأي وقت (القتال من الموقع)
+    // =========================
+    if (text.trim() === '.استدعاء_انفينتي') {
+        if (!isOwner(msg)) return
+        const _infJid = msg.key.remoteJid
+        try {
+            const r = await infinityBoss.summon()
+            await sock.sendMessage(_infJid, {
+                text: r.ok
+                    ? `✅ تم استدعاء زعيم انفينتي: *${r.boss.name}*\n⏳ المدة: ${r.minutes} دقيقة\n🌐 القتال من الموقع — صفحة «زعيم انفينتي»`
+                    : `❌ يوجد زعيم انفينتي نشط حالياً (باقي ${r.minutesLeft} دقيقة)`
+            })
+        } catch (err) {
+            console.log('Infinity summon error:', err.message)
+            await sock.sendMessage(_infJid, { text: '❌ فشل استدعاء الزعيم، حاول مرة ثانية.' }).catch(() => {})
+        }
+        return
+    }
+
+    // =========================
     // 🟢 .فتح_البوت / .قفل_البوت — للمطور فقط (isOwner)
     // يفتح البوت للأعضاء خارج وقت العمل (بعد 12:00 وقبل 10 ص) ويرسل
     // رسالة واحدة "البوت عاد للعمل" لكل القروبات. أسماء مستقلة تماماً
