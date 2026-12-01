@@ -6,7 +6,7 @@ module.exports = [
 
 { id: 'infCoin', name: '♾️ عملة انفينتي',          desc: 'تُستعمل في تطوير انفينتي (مع بقية المتطلبات)', price: 600,  amount: 1,  weeklyLimit: 5 },
 
-{ id: 'shards5', name: '🧩 5 شظايا عشوائية',     desc: '5 شظايا موزّعة على 5 شخصيات SSS عشوائية',     price: 200,  amount: 5,  weeklyLimit: 1 },
+{ id: 'shards5', name: '🧩 5 شظايا عشوائية',     desc: '5 شظايا على 5 شخصيات عشوائية من الشظايا التي لديك',     price: 200,  amount: 5,  weeklyLimit: 1 },
 
 { id: 'boxes5',  name: '📦 5 صناديق SSS',          desc: '3 SSS Chance + 2 SSS High',                   price: 200,  amount: 5,  weeklyLimit: 1 },
 
