@@ -20,8 +20,13 @@ const isOmegaUp = c => levelOf(c) >= 7           // مصدر البفات
 // إحصائيات الشخصية الكاملة: قدرات أوميقا/∞ + إيكوز + سلاح (نفس مصدر .هجوم عبر combatStats)
 //   • الهجوم: hitNormal / hitCrit / critChance من computeCombatStats (يطابق .هجوم)
 //   • الدفاع/الدرع/المراوغة/العكس/الامتصاص: قدرات (أوميقا+ فقط) + إيكوز + سلاح (لكل الرتب)
+// ❤️ مفاتيح بونص الدم في القدرات/الإيكوز/السلاح (نسبة % ورقم ثابت) — عدّلها لو أسماء الحقول عندك مختلفة
+const HP_PCT_KEYS = ['hpPercent', 'healthPercent', 'hpBonus', 'healthBonus', 'maxHpPercent', 'lifePercent']
+const HP_FLAT_KEYS = ['hp', 'health', 'hpFlat', 'healthFlat', 'maxHp']
+const sumKeys = (o, keys) => keys.reduce((t, k) => t + num(o && o[k]), 0)
+
 function statsOf(c, player) {
-    const z = { def: 0, shield: 0, crit: 0, dodge: 0, reflect: 0, lifesteal: 0, hitNormal: 0, hitCrit: 0, hitAvg: 0, critChance: 0 }
+    const z = { def: 0, shield: 0, crit: 0, dodge: 0, reflect: 0, lifesteal: 0, hpPct: 0, hpFlat: 0, hitNormal: 0, hitCrit: 0, hitAvg: 0, critChance: 0 }
     if (!c) return z
     let cs = null
     try { cs = computeCombatStats(player || {}, c) } catch (_) { cs = null }
@@ -42,7 +47,10 @@ function statsOf(c, player) {
         crit: num(ex.critRate) + num(gear.critRate),
         dodge: num(ex.dodge) + num(gear.dodge),
         reflect: num(ex.reflect) + num(gear.reflect),
-        lifesteal: num(ex.lifesteal) + num(gear.lifesteal)
+        lifesteal: num(ex.lifesteal) + num(gear.lifesteal),
+        // ❤️ بونص الدم: قدرات أوميقا/∞ + إيكوز + سلاح
+        hpPct: sumKeys(ex, HP_PCT_KEYS) + sumKeys(gear, HP_PCT_KEYS),
+        hpFlat: sumKeys(ex, HP_FLAT_KEYS) + sumKeys(gear, HP_FLAT_KEYS)
     }
     if (cs) {
         out.hitNormal = num(cs.hit && cs.hit.min)
@@ -98,10 +106,13 @@ function resolveTeam(chars, saved = {}, player = null) {
 
 function member(c, role, player = null) {
     const power = num(c.power)
-    const maxHp = Math.max(1, Math.floor(power * CFG.charHpMult))
+    let maxHp = Math.max(1, Math.floor(power * CFG.charHpMult))
+    const own = statsOf(c, player)
+    // ❤️ المقاتل (المهاجم) فقط: دمه = القوة الأساسية (+ دم ثابت) × (1 + بونص الدم % من قدرات + إيكوز + سلاح)
+    if (role === 'fighter') maxHp = Math.max(1, Math.floor((maxHp + own.hpFlat) * (1 + Math.max(0, own.hpPct) / 100)))
     return {
         name: c.name, role, lvl: levelOf(c), power, maxHp, hp: maxHp, alive: true, shield: 0,
-        own: statsOf(c, player), image: c.image || '', rarity: c.rarity || ''
+        own, image: c.image || '', rarity: c.rarity || ''
     }
 }
 
