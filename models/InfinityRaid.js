@@ -9,6 +9,7 @@ const MemberSchema = new mongoose.Schema({
 
 const ParticipantSchema = new mongoose.Schema({
     userId: String, name: String,
+    playerDef: { type: Number, default: 0 },       // بونص دفاع اللاعب (يُطبَّق مرة واحدة للفريق)
     damage: { type: Number, default: 0 },
     hits: { type: Number, default: 0 },
     members: { type: [MemberSchema], default: [] },
