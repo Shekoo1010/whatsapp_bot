@@ -1,13 +1,12 @@
 // =====================================================================
 // data/infinityShop.js — متجر زعيم انفينتي (يُصرف بـ player.infinityCoins "عملات المتجر")
 // weeklyLimit: حد أسبوعي (يتصفّر الاثنين بتوقيت السعودية) — lifetime: مرة واحدة مدى الحياة
-// needsTarget: 'character' = يختار اللاعب شخصية SSS
 // =====================================================================
 module.exports = [
 
-{ id: 'infCoin', name: '♾️ عملة انفينتي',          desc: 'تُستعمل في تطوير انفينتي (مع بقية المتطلبات)', price: 1000, amount: 1,  weeklyLimit: 5 },
+{ id: 'infCoin', name: '♾️ عملة انفينتي',          desc: 'تُستعمل في تطوير انفينتي (مع بقية المتطلبات)', price: 600,  amount: 1,  weeklyLimit: 5 },
 
-{ id: 'shards5', name: '🧩 5 شظايا (اختيارك)',     desc: '5 شظايا لشخصية SSS تختارها',                 price: 200,  amount: 5,  weeklyLimit: 1, needsTarget: 'character' },
+{ id: 'shards5', name: '🧩 5 شظايا عشوائية',     desc: '5 شظايا موزّعة على 5 شخصيات SSS عشوائية',     price: 200,  amount: 5,  weeklyLimit: 1 },
 
 { id: 'boxes5',  name: '📦 5 صناديق SSS',          desc: '3 SSS Chance + 2 SSS High',                   price: 200,  amount: 5,  weeklyLimit: 1 },
 
