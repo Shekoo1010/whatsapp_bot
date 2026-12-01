@@ -4,6 +4,7 @@
 // (يتصفّر الاثنين بتوقيت السعودية) — نفس أسلوب coopShopSystem.js
 // =====================================================================
 const items = require('../data/infinityShop')
+const { pickRandomShards } = require('./randomShards')
 
 const SAUDI_OFFSET_MS = 3 * 60 * 60 * 1000
 
@@ -24,16 +25,17 @@ const GRANTERS = {
     // عملة انفينتي (تُستهلك بالتطوير)
     infCoin: (p, n) => { p.infinityCoinStock = (p.infinityCoinStock || 0) + n },
 
-    // 5 شظايا لشخصية SSS يختارها
-    shards5: (p, n, opts) => {
-        const name = String((opts && opts.character) || '')
-        if (!name) throw Object.assign(new Error('اختر الشخصية'), { code: 'TARGET' })
-        if (!(p.characters || []).some(c => c.name === name && c.rarity === 'SSS'))
-            throw Object.assign(new Error('لا تملك هذه الشخصية (SSS)'), { code: 'TARGET' })
-        const key = name.replace(/\./g, '．')
+    // 5 شظايا: كل شظية لشخصية SSS عشوائية مختلفة
+    shards5: (p, n) => {
+        const picked = pickRandomShards(require('../characters.json'), n)
+        if (!picked.length) throw Object.assign(new Error('لا توجد شخصيات SSS حالياً'), { code: 'EMPTY' })
         if (!p.shards) p.shards = new Map()
-        p.shards.set(key, (p.shards.get(key) || 0) + n)
+        for (const name of picked) {
+            const key = name.replace(/\./g, '．')
+            p.shards.set(key, (p.shards.get(key) || 0) + 1)
+        }
         if (typeof p.markModified === 'function') p.markModified('shards')
+        return '+1 شظية لكل من: ' + picked.join('، ')
     },
 
     // 5 صناديق: 3 SSS Chance + 2 SSS High
@@ -111,14 +113,15 @@ function createInfinityShopSystem({ Player }) {
             if ((player.infinityCoins || 0) < item.price) return fail('COINS', `❌ تحتاج ${item.price} عملة (لديك ${player.infinityCoins || 0})`)
 
             // نمنح أولاً: لو فشل الهدف لا تُخصم العملات
-            try { GRANTERS[item.id](player, item.amount, opts) }
-            catch (e) { if (e.code === 'TARGET' || e.code === 'OWNED') return fail(e.code, `❌ ${e.message}`); throw e }
+            let got
+            try { got = GRANTERS[item.id](player, item.amount, opts) }
+            catch (e) { if (e.code === 'EMPTY' || e.code === 'OWNED') return fail(e.code, `❌ ${e.message}`); throw e }
 
             player.infinityCoins = (player.infinityCoins || 0) - item.price
             player.infinityShopBought = { week: wk, items: { ...bought, [item.id]: count + 1 } }
             player.markModified('infinityShopBought')
             await player.save()
-            return { ok: true, item: { id: item.id, name: item.name }, shop: view(player) }
+            return { ok: true, item: { id: item.id, name: item.name }, got: typeof got === 'string' ? got : '', shop: view(player) }
         } catch (err) {
             console.error('infinity shop buy error:', err)
             return fail('SERVER', 'خطأ بالخادم')

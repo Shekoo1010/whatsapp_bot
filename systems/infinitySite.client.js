@@ -515,7 +515,7 @@ function renderShop() {
             b.disabled = true;
             var r = await api('POST', '/infinity/shop/buy', { id: id, character: ch });
             if (!r.ok) { toast(r.message || 'تعذر الشراء', 'bad'); return renderShop(); }
-            SHOP = r.shop; toast('تم الشراء ✅ ' + r.item.name, 'good'); await refresh(); renderShop();
+            SHOP = r.shop; toast('تم الشراء ✅ ' + (r.got || r.item.name), 'good'); await refresh(); renderShop();
         };
     });
 }

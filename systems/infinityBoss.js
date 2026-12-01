@@ -110,27 +110,8 @@ async function announce(sock, boss, doc) {
     }
 }
 
-// ───────── تنبيه قبل الموعد بدقيقتين (منشن خفي للجميع) ─────────
-async function warnSoon(sock, doc, day) {
-    const text =
-`╭━━━〔 ♾️ INFINITY RAID 〕━━━⬣
-
-⚠️ الزعيم سيأتي بعد دقيقتين!
-
-🌌 جهّزوا فريقكم: ٣ شخصيات EX/أوميقا Ω
-🌐 القتال من الموقع — صفحة «زعيم انفينتي»
-
-╰━━━━━━━━━━━━━━━━⬣`
-    for (const g of groupIds()) {
-        try {
-            const mentions = await playerMentionIds(sock, g)
-            await sock.sendMessage(g, mentions.length ? { text, mentions } : { text })
-        } catch (err) { console.log('Infinity warn error:', err.message) }
-    }
-}
-
 // ───────── بدء ريد جديد ─────────
-const spawn = (sock) => runLocked(async () => {
+const spawn = (sock, { manual = false } = {}) => runLocked(async () => {
     setSock(sock)
     const doc = await getDoc()
     if (doc.active) return false
@@ -146,12 +127,35 @@ const spawn = (sock) => runLocked(async () => {
     doc.participants = []
     doc.events = []
     doc.eventSeq = 0
-    doc.lastAnnounceDay = saudiNow().day
+    // الاستدعاء اليدوي (للمطور) ما يلغي زعيم 5 العصر اليومي
+    if (!manual) doc.lastAnnounceDay = saudiNow().day
     doc.markModified('bossCycle')
     await doc.save()
     await announce(sock || sockRef, boss, doc)
     return true
 })
+
+// ───────── استدعاء يدوي (أمر المطور) ─────────
+let manualTimer = null
+async function summon() {
+    let doc = await getDoc()
+    // زعيم قديم انتهى وقته ولم تُغلقه الحلقة (مثلاً وقت الإيقاف الليلي): ننهيه أولاً
+    if (doc.active && (Date.now() >= doc.endsAt || doc.hp <= 0)) await finish(sockRef)
+    const ok = await spawn(sockRef, { manual: true })
+    doc = await getDoc()
+    if (!ok) return { ok: false, minutesLeft: Math.max(1, Math.ceil((doc.endsAt - Date.now()) / 60000)) }
+    // مؤقت خاص لإنهاء الريد وتوزيع الجوائز حتى لو الحلقة متوقفة ليلاً
+    clearTimeout(manualTimer)
+    const endsAt = doc.endsAt
+    manualTimer = setTimeout(async () => {
+        try {
+            const cur = await getDoc()
+            if (cur.active && cur.endsAt === endsAt) await finish(sockRef)
+        } catch (e) { console.log('Infinity manual finish error:', e.message) }
+    }, Math.max(0, endsAt - Date.now()) + 1000)
+    if (manualTimer.unref) manualTimer.unref()
+    return { ok: true, boss: bossOf(doc.bossId), minutes: BATTLE.durationMin }
+}
 
 // ───────── الفريق المحفوظ ─────────
 async function setTeam(userId, fighters, supports) {
@@ -383,19 +387,14 @@ function startLoop(sock) {
     timer = setInterval(async () => {
         try {
             // إسقاط (projection): الحلقة تشتغل كل 20 ثانية وما تحتاج المشاركين/الأحداث
-            const doc = await InfinityRaid.findOne().select('active endsAt hp lastAnnounceDay lastWarnDay').lean()
-            const { day, hour, minute } = saudiNow()
+            const doc = await InfinityRaid.findOne().select('active endsAt hp lastAnnounceDay').lean()
+            const { day, hour } = saudiNow()
             if (doc && doc.active && (Date.now() >= doc.endsAt || doc.hp <= 0)) return void await finish(sockRef)
             const active = !!(doc && doc.active)
-            // ⏰ قبل الموعد بدقيقتين (مرة واحدة باليوم)
-            if (!active && hour === BATTLE.hour - 1 && minute >= 58 && (!doc || (doc.lastAnnounceDay !== day && doc.lastWarnDay !== day))) {
-                const claimed = await InfinityRaid.updateOne({ lastWarnDay: { $ne: day } }, { $set: { lastWarnDay: day } })
-                if (claimed.modifiedCount && sockRef) await warnSoon(sockRef, doc, day)
-            }
             if (!active && hour >= BATTLE.hour && hour <= 22 && (!doc || doc.lastAnnounceDay !== day)) await spawn(sockRef)
         } catch (err) { console.log('Infinity loop error:', err.message) }
     }, 20000)
     if (timer.unref) timer.unref()
 }
 
-module.exports = { startLoop, spawn, finish, join, attack, revive, setTeam, stateFor, setSock, getSock, bossOf, bosses }
+module.exports = { startLoop, summon, spawn, finish, join, attack, revive, setTeam, stateFor, setSock, getSock, bossOf, bosses }

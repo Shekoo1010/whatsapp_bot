@@ -6,7 +6,8 @@ const characters = require('../characters.json')
 const RAID_GROUPS = [
     '120363020823525909@g.us',
     '120363400448225715@g.us',
-    '120363116482407260@g.us'
+    '120363116482407260@g.us',
+    '120363409897316453@g.us' // 👥 قروب كوراما والفعاليات
 ]
 
 let schedulerStarted = false

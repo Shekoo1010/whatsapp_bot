@@ -180,7 +180,7 @@ ${shell.head}
         const b = req.body || {}
         const r = await shop.buy(sess.u, String(b.id || ''), { character: typeof b.character === 'string' ? b.character.slice(0, 80) : '' })
         if (!r.ok) return fail(400, r.code, r.message)
-        res.json({ ok: true, item: r.item, shop: r.shop })
+        res.json({ ok: true, item: r.item, got: r.got, shop: r.shop })
     }, 20, 'buy'))
 
     app.get('/infinity/evolve', guard(async (req, res, sess, fail) => {

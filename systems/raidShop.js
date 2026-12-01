@@ -26,12 +26,13 @@ const ITEMS = [
     { id: 'duel',    icon: '🃏', name: 'سحبات الديول',      desc: '5 سحبات للديول الجديد',                 cost: 200, period: 'daily'  },
     { id: 'money',   icon: '💰', name: 'مال',                desc: '200,000 مال',                           cost: 50,  period: 'daily'  },
     { id: 'pulls',   icon: '🎴', name: 'سحبات الشخصيات',     desc: '5 سحبات لأمر .اسحب',                    cost: 200, period: 'weekly' },
-    { id: 'shards',  icon: '🧩', name: 'شظايا عشوائية',      desc: '5 شظايا لشخصية SSS عشوائية',            cost: 300, period: 'weekly' },
+    { id: 'shards',  icon: '🧩', name: 'شظايا عشوائية',      desc: '5 شظايا موزّعة على 5 شخصيات SSS عشوائية',            cost: 300, period: 'weekly' },
     { id: 'high',    icon: '📦', name: 'صناديق SSS High',    desc: '5 صناديق SSS High',                     cost: 300, period: 'weekly' },
     { id: 'chance',  icon: '🎁', name: 'صناديق SSS Chance',  desc: '5 صناديق SSS Chance',                   cost: 300, period: 'weekly' },
     { id: 'char',    icon: '🌟', name: 'شخصية من اختيارك',   desc: 'اختر أي شخصية من شخصيات البوت',         cost: 500, period: 'weekly', pick: true }
 ]
 const SHARD_COUNT = 5
+const { pickRandomShards } = require('./randomShards')
 
 function createRaidShop({ Player, getCatalog }) {
 
@@ -84,11 +85,13 @@ function createRaidShop({ Player, getCatalog }) {
         else if (it.id === 'high')   { upd.$inc['boxes.sss_high'] = 5; got = '+5 صناديق SSS High' }
         else if (it.id === 'chance') { upd.$inc['boxes.sss_chance'] = 5; got = '+5 صناديق SSS Chance' }
         else if (it.id === 'shards') {
-            const pool = catalog().filter(c => c && c.rarity === 'SSS' && c.name)
-            if (!pool.length) return { ok: false, code: 'EMPTY', message: 'لا توجد شخصيات SSS حالياً.' }
-            const c = pool[Math.floor(Math.random() * pool.length)]
-            upd.$inc['shards.' + shardKey(c.name)] = SHARD_COUNT
-            got = `+${SHARD_COUNT} شظايا ${c.name}`
+            const picked = pickRandomShards(catalog(), SHARD_COUNT)
+            if (!picked.length) return { ok: false, code: 'EMPTY', message: 'لا توجد شخصيات SSS حالياً.' }
+            for (const name of picked) {
+                const k = 'shards.' + shardKey(name)
+                upd.$inc[k] = (upd.$inc[k] || 0) + 1
+            }
+            got = '+1 شظية لكل من: ' + picked.join('، ')
         } else if (it.id === 'char') {
             const name = String(opt.name || '').trim()
             const base = catalog().find(c => c && c.name === name)
