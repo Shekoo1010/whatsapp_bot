@@ -4,7 +4,7 @@
 // (يتصفّر الاثنين بتوقيت السعودية) — نفس أسلوب coopShopSystem.js
 // =====================================================================
 const items = require('../data/infinityShop')
-const { pickRandomShards } = require('./randomShards')
+const { pickOwnedShards } = require('./randomShards')
 
 const SAUDI_OFFSET_MS = 3 * 60 * 60 * 1000
 
@@ -25,10 +25,10 @@ const GRANTERS = {
     // عملة انفينتي (تُستهلك بالتطوير)
     infCoin: (p, n) => { p.infinityCoinStock = (p.infinityCoinStock || 0) + n },
 
-    // 5 شظايا: كل شظية لشخصية SSS عشوائية مختلفة
+    // 5 شظايا: كل شظية لشخصية مختلفة عشوائية من الشظايا التي يملكها اللاعب (النقص يُكمَّل من SSS)
     shards5: (p, n) => {
-        const picked = pickRandomShards(require('../characters.json'), n)
-        if (!picked.length) throw Object.assign(new Error('لا توجد شخصيات SSS حالياً'), { code: 'EMPTY' })
+        const picked = pickOwnedShards(p.shards, require('../characters.json'), n)
+        if (!picked.length) throw Object.assign(new Error('لا توجد شخصيات لمنح الشظايا'), { code: 'EMPTY' })
         if (!p.shards) p.shards = new Map()
         for (const name of picked) {
             const key = name.replace(/\./g, '．')

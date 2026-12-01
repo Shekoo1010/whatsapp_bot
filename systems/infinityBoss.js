@@ -31,6 +31,9 @@ function catalogImageFor(c) {
 }
 
 const SAUDI_OFFSET_MS = 3 * 60 * 60 * 1000
+// ⏳ durationMin = 0 → بلا حد زمني: القتال مستمر حتى يموت الزعيم (endsAt بعيد جداً كي تبقى فحوصات الوقت تعمل)
+const UNLIMITED = !(BATTLE.durationMin > 0)
+const NO_END_MS = 365 * 24 * 60 * 60 * 1000
 const num = v => Number(v) || 0
 
 // ───────── قفل: عمليات الريد تمشي واحدة ورا الثانية ─────────
@@ -79,14 +82,14 @@ function pushEvent(doc, ev) {
 
 // ───────── إعلان واتساب بمنشن للجميع ─────────
 async function announce(sock, boss, doc) {
-    const mins = BATTLE.durationMin
+    const durText = UNLIMITED ? 'مفتوحة حتى يسقط الزعيم' : `${BATTLE.durationMin} دقيقة`
     const text =
 `╭━━━〔 ♾️ INFINITY RAID 〕━━━⬣
 
 👹 *${boss.name}*
 ✨ ${boss.title}
 
-⏳ المدة: ${mins} دقيقة
+⏳ المدة: ${durText}
 👥 مفتوح للجميع — بلا حد للمشاركين!
 
 ━━━━━━━━━━━━━━
@@ -97,6 +100,7 @@ async function announce(sock, boss, doc) {
 
 🏆 أول 3: ذهب + عملات متجر
 🎁 كل مشارك: 500,000 ذهب + 20 عملة متجر
+⚠️ الجوائز فقط عند موت الزعيم
 
 🌐 القتال من الموقع — صفحة «زعيم انفينتي»
 
@@ -123,7 +127,7 @@ const spawn = (sock, { manual = false } = {}) => runLocked(async () => {
     doc.hp = BATTLE.baseHp
     doc.phase = 0
     doc.startedAt = now
-    doc.endsAt = now + BATTLE.durationMin * 60 * 1000
+    doc.endsAt = now + (UNLIMITED ? NO_END_MS : BATTLE.durationMin * 60 * 1000)
     doc.participants = []
     doc.events = []
     doc.eventSeq = 0
@@ -144,6 +148,7 @@ async function summon() {
     const ok = await spawn(sockRef, { manual: true })
     doc = await getDoc()
     if (!ok) return { ok: false, minutesLeft: Math.max(1, Math.ceil((doc.endsAt - Date.now()) / 60000)) }
+    if (UNLIMITED) return { ok: true, boss: bossOf(doc.bossId), minutes: 0, unlimited: true }   // بلا مؤقت: ينتهي بموت الزعيم فقط
     // مؤقت خاص لإنهاء الريد وتوزيع الجوائز حتى لو الحلقة متوقفة ليلاً
     clearTimeout(manualTimer)
     const endsAt = doc.endsAt
@@ -174,15 +179,22 @@ const join = (userId, name) => runLocked(async () => {
     if (!doc.active || Date.now() >= doc.endsAt || doc.hp <= 0) return { ok: false, message: 'لا يوجد زعيم انفينتي حالياً' }
     if (doc.participants.some(p => p.userId === userId)) return { ok: true, already: true }
 
-    const player = await Player.findOne({ userId }).select('characters infinityTeam')
+    // كل حقول القتال المطلوبة لنفس معادلة .هجوم (سلاح + رفيق + بونصات اللاعب + قدرات اللاعب) + الدفاع
+    const player = await Player.findOne({ userId })
+        .select('characters infinityTeam weaponsInventory companion attackBonus bossDamageBonus damageBonus defenseBonus specialAbilities')
+        .lean()
     if (!player) return { ok: false, message: 'لا تملك حساباً' }
-    const r = core.resolveTeam(player.characters, player.infinityTeam || {})
+    const r = core.resolveTeam(player.characters, player.infinityTeam || {}, player)
     if (!r.ok) return { ok: false, message: r.message }
-    const { members, buffs } = core.buildTeam(r)
+    const { members, buffs } = core.buildTeam(r, player)
+    // 📖 بونص كتاب المجموعة (نفس .هجوم)
+    let codex = 1
+    try { codex = require('./siteCodexBook').bonusMult(userId, 'boss') || 1 } catch (_) {}
+    if (codex !== 1) for (const m of members) { m.own.hitNormal = Math.floor(num(m.own.hitNormal) * codex); m.own.hitCrit = Math.floor(num(m.own.hitCrit) * codex) }
     const srcChars = [...r.fighters, ...r.supports]
     members.forEach((m, i) => { m.image = catalogImageFor(srcChars[i]) })
 
-    doc.participants.push({ userId, name: String(name || 'لاعب').slice(0, 40), damage: 0, hits: 0, members, buffs, lastAttack: 0, joinedAt: Date.now() })
+    doc.participants.push({ userId, playerDef: num(player.defenseBonus), name: String(name || 'لاعب').slice(0, 40), damage: 0, hits: 0, members, buffs, lastAttack: 0, joinedAt: Date.now() })
     doc.maxHp += BATTLE.hpPerPlayer
     doc.hp += BATTLE.hpPerPlayer
     doc.markModified('participants')
@@ -222,7 +234,8 @@ const attack = (userId, { rush = false } = {}) => runLocked(async () => {
     // بفات الداعمين اللحظية
     const sup = core.rollSupportBuffs(me.members, BATTLE.supportChance)
     const fgt = fighters[0]
-    const tmp = { def: 0, dodge: 0, reflect: 0 }
+    // 🛡️ دفاع المدافع دائم (قدرات + إيكوز + سلاح) — يستفيد منه المهاجم في كل ضربة للزعيم
+    const tmp = { def: 0, dodge: 0, reflect: 0, teamDef: num(me.playerDef) + me.members.filter(m => m.role === 'defender' && m.alive).reduce((a, m) => a + num(m.own && m.own.def), 0) }
     for (const b of sup) {
         if (b.type === 'shield') { b.amount = Math.floor(fgt.maxHp * b.value / 100 * 0.3); fgt.shield = num(fgt.shield) + b.amount }
         else if (b.type === 'defense') tmp.def += b.value
@@ -235,6 +248,16 @@ const attack = (userId, { rush = false } = {}) => runLocked(async () => {
     const strikes = fighters.map(m => { const h = core.playerHit(m, me.buffs); total += h.dmg; return { name: m.name, dmg: h.dmg, crit: h.crit } })
     const dmgB = sup.filter(b => b.type === 'damage').reduce((a, b) => a + b.value, 0)
     if (dmgB) { total = 0; strikes.forEach(x => { x.dmg = Math.floor(x.dmg * (1 + dmgB / 100)); total += x.dmg }) }
+    // ❤️ امتصاص الحياة: للسبورت (قدرات + إيكوز + سلاح) — يعالج الشخصية الأساسية (المقاتل) من ضررها الفعلي في كل هجوم، ثابت بلا عشوائية
+    let heal = 0
+    const sportAlive = me.members.find(m => m.role === 'sport' && m.alive)
+    const lsPct = num(sportAlive && sportAlive.own && sportAlive.own.lifesteal) + (BATTLE.fighterOwnLifesteal ? num(fgt && fgt.own && fgt.own.lifesteal) : 0)
+    if (fgt && fgt.alive && lsPct > 0) {
+        const before = fgt.hp
+        fgt.hp = Math.min(fgt.maxHp, fgt.hp + Math.floor(total * lsPct / 100))
+        heal = fgt.hp - before
+        if (strikes[0]) strikes[0].heal = heal
+    }
     me.damage = num(me.damage) + total
     me.hits = num(me.hits) + 1
     me.lastAttack = now
@@ -273,7 +296,7 @@ const attack = (userId, { rush = false } = {}) => runLocked(async () => {
     await doc.save()
 
     if (won) setImmediate(() => finish(sockRef).catch(console.log))
-    return { ok: true, total, strikes, strike, ability: abInfo, phase: doc.phase, won, out: me.out, buffs: sup }
+    return { ok: true, total, heal, strikes, strike, ability: abInfo, phase: doc.phase, won, out: me.out, buffs: sup }
 })
 
 // ───────── إحياء (رمز إحياء من المتجر) ─────────
@@ -306,7 +329,7 @@ function bossPublic(b) {
 
 async function stateFor(userId, since = 0) {
     const doc = await InfinityRaid.findOne().lean()
-    const base = { serverNow: Date.now(), hour: BATTLE.hour, cooldown: BATTLE.attackCooldownMs }
+    const base = { serverNow: Date.now(), hour: BATTLE.hour, cooldown: BATTLE.attackCooldownMs, unlimited: UNLIMITED }
     if (!doc || !doc.active) {
         return { ...base, phase: 'idle', result: doc && doc.lastResult && Date.now() - doc.lastResult.at < 60 * 60 * 1000 ? doc.lastResult : null, bosses: bosses.map(bossPublic) }
     }
@@ -344,8 +367,9 @@ async function finish(sock) {
         const result = { at: Date.now(), victory, boss: { id: boss.id, name: boss.name, image: boss.image }, rows: [] }
         for (let i = 0; i < rows.length; i++) {
             const p = rows[i]
-            const rw = i < 3 ? REWARDS.top[i] : REWARDS.rest
-            try {
+            // 🏆 الجوائز فقط عند موت الزعيم — لو انتهى الوقت بدون إسقاطه: لا جوائز
+            const rw = (victory && doc.hp <= 0) ? (i < 3 ? REWARDS.top[i] : REWARDS.rest) : { gold: 0, coins: 0 }
+            if (victory && rw.gold + rw.coins > 0) try {
                 await Player.updateOne({ userId: p.userId }, { $inc: { money: rw.gold, totalEarnedMoney: rw.gold, infinityCoins: rw.coins } })
             } catch (e) { console.log('Infinity reward error:', e.message) }
             result.rows.push({ rank: i + 1, userId: p.userId, name: p.name, damage: p.damage, gold: rw.gold, coins: rw.coins })
@@ -358,7 +382,9 @@ async function finish(sock) {
 
         // رسالة النتيجة
         const medals = ['🥇', '🥈', '🥉']
-        const top = result.rows.slice(0, 3).map((r, i) => `${medals[i]} @${r.userId.split('@')[0]} — ${r.damage.toLocaleString('en-US')}\n   💰 ${r.gold.toLocaleString('en-US')} + 🪙 ${r.coins}`).join('\n')
+        const top = result.rows.slice(0, 3).map((r, i) => victory
+            ? `${medals[i]} @${r.userId.split('@')[0]} — ${r.damage.toLocaleString('en-US')}\n   💰 ${r.gold.toLocaleString('en-US')} + 🪙 ${r.coins}`
+            : `${medals[i]} @${r.userId.split('@')[0]} — ${r.damage.toLocaleString('en-US')}`).join('\n')
         const text =
 `╭━━━〔 ♾️ نهاية INFINITY RAID 〕━━━⬣
 
@@ -368,7 +394,7 @@ ${victory ? '🏆 سقط الزعيم!' : '⌛ انتهى الوقت'}
 
 ${top || 'لا مشاركين'}
 
-🎁 بقية المشاركين: ${REWARDS.rest.gold.toLocaleString('en-US')} ذهب + ${REWARDS.rest.coins} عملة متجر
+${victory ? `🎁 بقية المشاركين: ${REWARDS.rest.gold.toLocaleString('en-US')} ذهب + ${REWARDS.rest.coins} عملة متجر` : '❌ لم يسقط الزعيم — لا جوائز (الجوائز عند موته فقط)'}
 
 ╰━━━━━━━━━━━━━━━━⬣`
         const s = sock || sockRef

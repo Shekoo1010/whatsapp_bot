@@ -26,13 +26,13 @@ const ITEMS = [
     { id: 'duel',    icon: '🃏', name: 'سحبات الديول',      desc: '5 سحبات للديول الجديد',                 cost: 200, period: 'daily'  },
     { id: 'money',   icon: '💰', name: 'مال',                desc: '200,000 مال',                           cost: 50,  period: 'daily'  },
     { id: 'pulls',   icon: '🎴', name: 'سحبات الشخصيات',     desc: '5 سحبات لأمر .اسحب',                    cost: 200, period: 'weekly' },
-    { id: 'shards',  icon: '🧩', name: 'شظايا عشوائية',      desc: '5 شظايا موزّعة على 5 شخصيات SSS عشوائية',            cost: 300, period: 'weekly' },
+    { id: 'shards',  icon: '🧩', name: 'شظايا عشوائية',      desc: '5 شظايا على 5 شخصيات عشوائية من الشظايا التي لديك',            cost: 300, period: 'weekly' },
     { id: 'high',    icon: '📦', name: 'صناديق SSS High',    desc: '5 صناديق SSS High',                     cost: 300, period: 'weekly' },
     { id: 'chance',  icon: '🎁', name: 'صناديق SSS Chance',  desc: '5 صناديق SSS Chance',                   cost: 300, period: 'weekly' },
     { id: 'char',    icon: '🌟', name: 'شخصية من اختيارك',   desc: 'اختر أي شخصية من شخصيات البوت',         cost: 500, period: 'weekly', pick: true }
 ]
 const SHARD_COUNT = 5
-const { pickRandomShards } = require('./randomShards')
+const { pickOwnedShards } = require('./randomShards')
 
 function createRaidShop({ Player, getCatalog }) {
 
@@ -85,8 +85,10 @@ function createRaidShop({ Player, getCatalog }) {
         else if (it.id === 'high')   { upd.$inc['boxes.sss_high'] = 5; got = '+5 صناديق SSS High' }
         else if (it.id === 'chance') { upd.$inc['boxes.sss_chance'] = 5; got = '+5 صناديق SSS Chance' }
         else if (it.id === 'shards') {
-            const picked = pickRandomShards(catalog(), SHARD_COUNT)
-            if (!picked.length) return { ok: false, code: 'EMPTY', message: 'لا توجد شخصيات SSS حالياً.' }
+            let owned = null
+            try { owned = (await Player.findOne({ userId }).select('shards').lean() || {}).shards } catch (e) { owned = null }
+            const picked = pickOwnedShards(owned, catalog(), SHARD_COUNT)   // من شظاياك أنت (والنقص يُكمَّل من SSS)
+            if (!picked.length) return { ok: false, code: 'EMPTY', message: 'لا توجد شخصيات لمنح الشظايا.' }
             for (const name of picked) {
                 const k = 'shards.' + shardKey(name)
                 upd.$inc[k] = (upd.$inc[k] || 0) + 1

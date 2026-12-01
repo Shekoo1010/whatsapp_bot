@@ -10,18 +10,48 @@
 // =====================================================================
 const CFG = require('../data/infinityConfig').BATTLE
 const useEXAbilities = require('../utils/useEXAbilities')
+const { computeCombatStats } = require('./combatStats')   // نفس معادلة .هجوم (قدرات + إيكوز + سلاح + رفيق)
 
 const num = v => Number(v) || 0
 const levelOf = c => num(c && c.evolutionLevel)
 const isEligible = c => levelOf(c) >= 6          // EX فما فوق
 const isOmegaUp = c => levelOf(c) >= 7           // مصدر البفات
 
-// إحصائيات القدرات الدفاعية/المساندة (EX = صفر حتى لو عنده قدرات)
-function statsOf(c) {
-    const z = { def: 0, shield: 0, crit: 0, dodge: 0, reflect: 0 }
-    if (!isOmegaUp(c) || !Array.isArray(c.urAbilities)) return z
-    const r = useEXAbilities(c)
-    return { def: num(r.defenseBonus), shield: num(r.shield), crit: num(r.critRate), dodge: num(r.dodge), reflect: num(r.reflect) }
+// إحصائيات الشخصية الكاملة: قدرات أوميقا/∞ + إيكوز + سلاح (نفس مصدر .هجوم عبر combatStats)
+//   • الهجوم: hitNormal / hitCrit / critChance من computeCombatStats (يطابق .هجوم)
+//   • الدفاع/الدرع/المراوغة/العكس/الامتصاص: قدرات (أوميقا+ فقط) + إيكوز + سلاح (لكل الرتب)
+function statsOf(c, player) {
+    const z = { def: 0, shield: 0, crit: 0, dodge: 0, reflect: 0, lifesteal: 0, hitNormal: 0, hitCrit: 0, hitAvg: 0, critChance: 0 }
+    if (!c) return z
+    let cs = null
+    try { cs = computeCombatStats(player || {}, c) } catch (_) { cs = null }
+    const omega = isOmegaUp(c) && Array.isArray(c.urAbilities)
+    const ex = omega ? useEXAbilities(c) : { defenseBonus: 0, shield: 0, critRate: 0, dodge: 0, reflect: 0, lifesteal: 0 }
+    // معدات + سلاح (كل الرتب)
+    let gear = {}
+    try {
+        const eq = require('./equipmentSystem').calculateEquipmentStats(c) || {}
+        const w = player && Array.isArray(player.weaponsInventory) ? player.weaponsInventory.find(x => x && x.equippedTo === c.name) : null
+        gear = { ...eq }
+        if (w && w.subStatType) gear[w.subStatType] = num(gear[w.subStatType]) + num(w.subStatValue)
+    } catch (_) { gear = {} }
+    const out = {
+        // الدفاع % = قدرات + إيكوز + سلاح (بونص اللاعب يُضاف مرة واحدة للفريق في teamDefense)
+        def: num(ex.defenseBonus) + num(gear.defense) + num(gear.defensePercent),
+        shield: num(ex.shield) + num(gear.shield),
+        crit: num(ex.critRate) + num(gear.critRate),
+        dodge: num(ex.dodge) + num(gear.dodge),
+        reflect: num(ex.reflect) + num(gear.reflect),
+        lifesteal: num(ex.lifesteal) + num(gear.lifesteal)
+    }
+    if (cs) {
+        out.hitNormal = num(cs.hit && cs.hit.min)
+        out.hitCrit = num(cs.hit && cs.hit.max)
+        out.hitAvg = num(cs.hit && cs.hit.avg)
+        out.critChance = num(cs.crit && cs.crit.total && cs.crit.total.chance)
+        out.lifesteal = Math.max(out.lifesteal, num(cs.sustain && cs.sustain.lifesteal))
+    }
+    return out
 }
 
 // أقوى نسخة مؤهلة من كل اسم
@@ -36,7 +66,7 @@ function eligibleByName(chars) {
 }
 
 // يحل الفريق: saved = { fighters:[أسماء], supports:[أسماء] } — النقص يُكمَّل تلقائياً
-function resolveTeam(chars, saved = {}) {
+function resolveTeam(chars, saved = {}, player = null) {
     const pool = eligibleByName(chars)
     if (pool.size < 3) return { ok: false, message: `تحتاج 3 شخصيات EX/أوميقا مختلفة على الأقل (عندك ${pool.size})` }
     const used = new Set()
@@ -48,27 +78,30 @@ function resolveTeam(chars, saved = {}) {
     const byPower = (a, b) => num(b.power) - num(a.power)
     const fighters = take(saved.fighters, 1)
     const supports = take(saved.supports, 2)
-    // تعبئة تلقائية للداعمين: أوميقا/انفينتي صاحب أعلى بفات مفيدة (مدافع: دفاع+درع · سبورت: كريت+مراوغة+عكس)
-    const score = (c, slot) => { const o = statsOf(c); return slot === 0 ? o.def + o.shield : o.crit + o.dodge + o.reflect }
+    // ⚔️ المقاتل التلقائي = أعلى ضرر فعلي (قدرات + إيكوز + سلاح) — يُختار قبل الداعمين حتى لا يُسرق أقوى مهاجم كداعم
+    const dmgOf = c => { const o = statsOf(c, player); return o.hitAvg || o.hitNormal || num(c.power) }
+    if (!fighters.length) {
+        const best = [...pool.values()].filter(c => !used.has(c.name)).sort((a, b) => dmgOf(b) - dmgOf(a))[0]
+        if (best) { fighters.push(best); used.add(best.name) }
+    }
+    // الداعمون: 🛡️ المدافع = أعلى دفاع+درع · ✨ السبورت = أعلى كريت+مراوغة+عكس+امتصاص (من القدرات + الإيكوز + السلاح)
+    const score = (c, slot) => { const o = statsOf(c, player); return slot === 0 ? o.def + o.shield : o.crit + o.dodge + o.reflect + o.lifesteal }
     for (const slot of [0, 1]) {
         if (supports.length > slot) continue
-        const cand = [...pool.values()].filter(c => !used.has(c.name) && isOmegaUp(c) && score(c, slot) > 0)
+        const cand = [...pool.values()].filter(c => !used.has(c.name) && score(c, slot) > 0)
             .sort((a, b) => score(b, slot) - score(a, slot))[0]
         if (cand) { supports.push(cand); used.add(cand.name) }
     }
-    // المقاتل: الأقوى من المتبقي
-    for (const c of [...pool.values()].sort(byPower)) if (fighters.length < 1 && !used.has(c.name)) { fighters.push(c); used.add(c.name) }
-    // أي خانة داعم ناقصة: الأقوى من المتبقي
     for (const c of [...pool.values()].filter(c => !used.has(c.name)).sort(byPower)) if (supports.length < 2) { supports.push(c); used.add(c.name) }
     return { ok: true, fighters, supports }
 }
 
-function member(c, role) {
+function member(c, role, player = null) {
     const power = num(c.power)
     const maxHp = Math.max(1, Math.floor(power * CFG.charHpMult))
     return {
         name: c.name, role, lvl: levelOf(c), power, maxHp, hp: maxHp, alive: true, shield: 0,
-        own: statsOf(c), image: c.image || '', rarity: c.rarity || ''
+        own: statsOf(c, player), image: c.image || '', rarity: c.rarity || ''
     }
 }
 
@@ -80,22 +113,26 @@ function teamBuffs(supports) {
 }
 
 // يبني الأعضاء الخمسة مع الدرع الابتدائي
-function buildTeam(resolved) {
-    const fighters = resolved.fighters.map(c => member(c, 'fighter'))
-    const supports = resolved.supports.map((c, i) => member(c, i === 0 ? 'defender' : 'sport'))
+function buildTeam(resolved, player = null) {
+    const fighters = resolved.fighters.map(c => member(c, 'fighter', player))
+    const supports = resolved.supports.map((c, i) => member(c, i === 0 ? 'defender' : 'sport', player))
     const buffs = teamBuffs(supports)
     const all = [...fighters, ...supports]
     for (const m of all) m.shield = Math.floor(m.maxHp * Math.min(300, m.own.shield + buffs.shield) / 100)
     return { members: all, buffs }
 }
 
-// ضربة مقاتل واحد على الزعيم
-function playerHit(m, buffs, rnd = Math.random) {
-    const rate = Math.min(100, 5 + m.own.crit + buffs.crit)
-    const over = Math.max(0, 5 + m.own.crit + buffs.crit - 100)
-    const crit = rnd() * 100 < rate
-    const mult = crit ? 1.5 + over / 100 : 1
-    return { dmg: Math.max(1, Math.floor(m.power * (0.92 + rnd() * 0.16) * mult)), crit }
+// ضربة مقاتل واحد على الزعيم — نفس معادلة .هجوم: بدون عشوائية في الضرر، والعشوائية الوحيدة رمية الكريت
+// (hitNormal/hitCrit محسوبة مسبقاً عند الانضمام من combatStats = قدرات + إيكوز + سلاح)
+function playerHit(m, buffs, rnd = Math.random, extraCrit = 0) {
+    const o = m.own || {}
+    if (o.hitNormal) {
+        const chance = Math.min(100, num(o.critChance) + num(buffs && buffs.crit) + num(extraCrit))
+        const crit = o.hitCrit > o.hitNormal && rnd() * 100 < chance
+        return { dmg: Math.max(1, crit ? o.hitCrit : o.hitNormal), crit }
+    }
+    // احتياطي لو ما انحسبت الإحصائيات (بيانات قديمة)
+    return { dmg: Math.max(1, Math.floor(m.power)), crit: false }
 }
 
 // ضربة الزعيم على فريق اللاعب — تعدّل members مباشرة وترجع التقرير
@@ -109,9 +146,9 @@ function bossStrike(atk, ability, phaseMult, members, buffs, rnd = Math.random, 
     for (const { m, i } of targets) {
         const dodge = Math.min(CFG.dodgeCap, m.own.dodge + buffs.dodge + num(tmp.dodge))
         if (rnd() * 100 < dodge) { hits.push({ i, name: m.name, dmg: 0, dodged: true, died: false }); continue }
-        let d = m.own.def + buffs.def + num(tmp.def)
+        let d = num(tmp.teamDef) + m.own.def + buffs.def + num(tmp.def)   // teamDef = دفاع المدافع + بونص اللاعب (قدرات+إيكوز+سلاح)
         if (ability.kind === 'pierce') d *= 0.5
-        const red = Math.min(CFG.defCap, d / (d + 100))
+        const red = Math.min(CFG.defCap, Math.max(0, d) / 100)   // الدفاع نسبة تخفيض مباشرة (90 = 90%)
         let dmg = Math.max(1, Math.floor(raw * (1 - red)))
         const absorbed = Math.min(m.shield, dmg)
         m.shield -= absorbed
@@ -121,7 +158,7 @@ function bossStrike(atk, ability, phaseMult, members, buffs, rnd = Math.random, 
         const R = Math.min(100, m.own.reflect + buffs.reflect + num(tmp.reflect))
         const ref = R > 0 ? Math.floor(raw * (R / 100) * CFG.reflectWeight) : 0
         reflectTotal += ref
-        hits.push({ i, name: m.name, dmg, absorbed, dodged: false, died: !m.alive, reflect: ref })
+        hits.push({ i, name: m.name, dmg, absorbed, dodged: false, died: !m.alive, reflect: ref, reduced: Math.round(red * 100) })
     }
     return { hits, reflect: reflectTotal }
 }
@@ -132,10 +169,10 @@ function rollSupportBuffs(members, chance = 0.45, rnd = Math.random) {
     const out = []
     for (const m of members) {
         if (m.role === 'fighter' || rnd() >= chance) continue
-        const types = m.role === 'defender' ? ['shield', 'defense'] : ['damage', 'dodge', 'reflect']
+        const types = m.role === 'defender' ? ['shield'] : ['damage', 'dodge', 'reflect']   // دفاع المدافع صار دائماً (tmp.teamDef)
         const type = types[Math.floor(rnd() * types.length)]
         const o = m.own || {}
-        const src = { shield: o.shield, defense: o.def, damage: o.crit, dodge: o.dodge, reflect: o.reflect }[type]
+        const src = { shield: o.shield, defense: o.def, damage: o.crit, dodge: o.dodge, reflect: o.reflect }[type]   // o = قدرات + إيكوز + سلاح
         out.push({ role: m.role, type, value: Math.max(10, num(src)) })
     }
     return out

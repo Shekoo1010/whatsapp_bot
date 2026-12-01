@@ -343,7 +343,7 @@ function renderBattle() {
     if (!G || mountedId !== S.boss.id || !document.body.contains(G)) { playedStage = 0; mountStage(S.boss); }
     var b = S.boss;
     $('#hpi').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
-    $('#hpt').textContent = fm(b.hp) + ' / ' + fm(b.maxHp) + ' · ⏱ ' + fmtTime(S.endsIn - (Date.now() - recvAt));
+    $('#hpt').textContent = fm(b.hp) + ' / ' + fm(b.maxHp) + ' · ⏱ ' + (S.unlimited ? 'حتى يسقط الزعيم' : fmtTime(S.endsIn - (Date.now() - recvAt)));
     $('#phs').textContent = '👥 ' + S.players + ' مشارك' + (b.stage ? ' · التحول ' + b.stage + ' (ضرر أعلى)' : '');
     renderTeam();
     var me = S.me, ended = S.phase === 'ended';
