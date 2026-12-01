@@ -16,7 +16,7 @@ module.exports = [
 
 {
     id: 'sukuna', name: 'Ryomen Sukuna', title: 'ملك اللعنات',
-    image: IMG, color: '#ff2a3c', filter: 'hue-rotate(320deg) saturate(2.6) contrast(1.3)',
+    image: 'https://i.postimg.cc/wvv3p6VH/2b01ec6676af0590292002892eb725e5.jpg', color: '#ff2a3c', filter: 'hue-rotate(320deg) saturate(2.6) contrast(1.3)',
     atk: 120000,
     abilities: [
         { id: 'su1', name: 'Cleave',            kind: 'single', mult: 1.2,  fx: 'slash' },
@@ -28,7 +28,7 @@ module.exports = [
 
 {
     id: 'whitebeard', name: 'Whitebeard', title: 'أقوى رجل في العالم',
-    image: IMG, color: '#9fd8ff', filter: 'hue-rotate(160deg) saturate(1.6) brightness(1.15)',
+    image: 'https://i.postimg.cc/C5n1Rm9R/4f1da46f9ab2358858cda05eb935f068-(1).jpg', color: '#9fd8ff', filter: 'hue-rotate(160deg) saturate(1.6) brightness(1.15)',
     atk: 125000,
     abilities: [
         { id: 'wb1', name: 'Gura Gura Punch',   kind: 'single', mult: 1.25, fx: 'shock' },
@@ -40,7 +40,7 @@ module.exports = [
 
 {
     id: 'antares', name: 'Antares', title: 'ملك التنانين',
-    image: IMG, color: '#9b5cff', filter: 'hue-rotate(250deg) saturate(1.5) contrast(1.15)',
+    image: 'https://i.postimg.cc/6pfd6prN/b32ff1e81465e52695a66591bbf4b6af.jpg', color: '#9b5cff', filter: 'hue-rotate(250deg) saturate(1.5) contrast(1.15)',
     atk: 118000,
     abilities: [
         { id: 'an1', name: 'Dragon Claw',       kind: 'single', mult: 1.15, fx: 'beam' },
@@ -52,7 +52,7 @@ module.exports = [
 
 {
     id: 'zahard', name: 'Zahard', title: 'ملك البرج',
-    image: IMG, color: '#c9c9d6', filter: 'grayscale(.5) contrast(1.4) brightness(1.2)',
+    image: 'https://i.postimg.cc/N0NmTCCH/2c782fd454468ad35fd3a90db92aab8a.jpg', color: '#c9c9d6', filter: 'grayscale(.5) contrast(1.4) brightness(1.2)',
     atk: 122000,
     abilities: [
         { id: 'za1', name: 'Shinsu Lance',      kind: 'single', mult: 1.1,  fx: 'bolt' },
@@ -64,7 +64,7 @@ module.exports = [
 
 {
     id: 'netero', name: 'Isaac Netero', title: 'رئيس الجمعية',
-    image: IMG, color: '#58e07a', filter: 'hue-rotate(80deg) saturate(1.7) contrast(1.2)',
+    image: 'https://i.postimg.cc/wvZN4ypj/0973fab08bcd521d90a3bb8a8abe11cb.jpg', color: '#58e07a', filter: 'hue-rotate(80deg) saturate(1.7) contrast(1.2)',
     atk: 112000,
     abilities: [
         { id: 'ne1', name: 'Hundred-Type Fist', kind: 'single', mult: 1.1,  fx: 'shock' },
@@ -76,7 +76,7 @@ module.exports = [
 
 {
     id: 'yamamoto', name: 'Yamamoto Genryusai', title: 'قائد الفرقة الأولى',
-    image: IMG, color: '#ff7a1a', filter: 'sepia(1) saturate(3.2) hue-rotate(-20deg)',
+    image: 'https://i.postimg.cc/pV5zhZfy/223f4a5117571768b7dbc772da396dbb.jpg', color: '#ff7a1a', filter: 'sepia(1) saturate(3.2) hue-rotate(-20deg)',
     atk: 116000,
     abilities: [
         { id: 'ya1', name: 'Ryujin Jakka Slash', kind: 'single', mult: 1.15, fx: 'slash' },
@@ -88,7 +88,7 @@ module.exports = [
 
 {
     id: 'kaguya', name: 'Kaguya Otsutsuki', title: 'أم الشاكرا',
-    image: IMG, color: '#ff6bd6', filter: 'hue-rotate(290deg) saturate(1.9) brightness(1.12)',
+    image: 'https://i.postimg.cc/XY4CP6Tq/c463d7fdac3455368da0cd55a18a78d4.jpg', color: '#ff6bd6', filter: 'hue-rotate(290deg) saturate(1.9) brightness(1.12)',
     atk: 114000,
     abilities: [
         { id: 'ka1', name: 'Truth-Seeking Orb',    kind: 'single', mult: 1.1,  fx: 'orbs' },
@@ -100,7 +100,7 @@ module.exports = [
 
 {
     id: 'gilgamesh', name: 'Gilgamesh', title: 'الملك الأول للأبطال',
-    image: IMG, color: '#ffe27a', filter: 'sepia(.8) saturate(2.6) brightness(1.2)',
+    image: 'https://i.postimg.cc/BnpK9w0Y/06c6cf715115b243d75f5af20070024f-(2).jpg', color: '#ffe27a', filter: 'sepia(.8) saturate(2.6) brightness(1.2)',
     atk: 119000,
     abilities: [
         { id: 'gi1', name: 'Noble Phantasm Throw', kind: 'single', mult: 1.1,  fx: 'beam' },
@@ -112,7 +112,7 @@ module.exports = [
 
 {
     id: 'escanor', name: 'Escanor', title: 'الأسد المتعجرف — The One',
-    image: IMG, color: '#ff9a2e', filter: 'saturate(2.4) brightness(1.25) hue-rotate(-10deg)',
+    image: 'https://i.postimg.cc/6QQG9LWD/722bd6d9a3674566287841281fcbb160.jpg', color: '#ff9a2e', filter: 'saturate(2.4) brightness(1.25) hue-rotate(-10deg)',
     atk: 124000,
     abilities: [
         { id: 'es1', name: 'Divine Axe Rhitta', kind: 'single', mult: 1.2,  fx: 'slash' },
