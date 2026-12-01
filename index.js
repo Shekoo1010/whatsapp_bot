@@ -1326,7 +1326,6 @@ const {
     default: makeWASocket,
     useMultiFileAuthState,
     fetchLatestBaileysVersion,
-    fetchLatestWaWebVersion,
     makeCacheableSignalKeyStore
 } = require('@whiskeysockets/baileys')
 
@@ -7678,14 +7677,8 @@ console.log('🚀 START BOT', Date.now())
         fs.mkdirSync('./auth', { recursive: true })
     }
 
-    let { state, saveCreds } =
+    const { state, saveCreds } =
         await useMultiFileAuthState('auth')
-
-    // 🧹 جلسة ربط لم تكتمل → نمسحها ونبدأ من جديد
-    if (!state.creds.registered && !state.creds.account && state.creds.me) {
-        fs.rmSync('./auth', { recursive: true, force: true })
-        ;({ state, saveCreds } = await useMultiFileAuthState('auth'))
-    }
     
 console.log(
     'REGISTERED:',
@@ -7698,19 +7691,10 @@ console.log(
 )
     // 🛡️ لو فشل جلب النسخة (شبكة) لا نوقف تشغيل البوت
     let version
-    // نجلب إصدار واتساب ويب الحالي أولاً، والبديل إصدار مكتبة Baileys
-    for (const getVersion of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
-        if (typeof getVersion !== 'function') continue
-        try {
-            const r = await getVersion()
-            console.log('WA VERSION:', r.version, 'isLatest:', r.isLatest)
-            if (r.isLatest) {
-                version = r.version
-                break
-            }
-        } catch (err) {
-            console.log('version fetch failed:', err?.message)
-        }
+    try {
+        version = (await fetchLatestBaileysVersion()).version
+    } catch (err) {
+        console.log('fetchLatestBaileysVersion failed, using default:', err?.message)
     }
 
 // ⚡ تحسين أداء (Baileys):
@@ -7734,7 +7718,7 @@ global.mediaCacheActive = baileysPerf.baileysSupportsMediaCache()
 console.log('⚡ Baileys mediaCache:', global.mediaCacheActive ? 'ON' : 'OFF (unsupported/disabled)')
 
 const sock = makeWASocket({
-    ...(version ? { version } : {}),
+    version,
     auth: baileysPerf.wrapAuthState(
         state,
         makeCacheableSignalKeyStore,
@@ -7834,24 +7818,32 @@ if (sentMessageStore) sentMessageStore.attach(sock)
 perfTrace.wrapSend(sock)
     
 
-// 🔗 نطلب رمز الربط فقط بعد أن يصبح الاتصال جاهزاً (أول حدث qr)
-let pairingCodeRequested = false
+if (!state.creds.registered) {
 
-sock.ev.on('connection.update', async ({ qr }) => {
+    setTimeout(async () => {
 
-    if (!qr || pairingCodeRequested) return
-    if (state.creds.registered || state.creds.account) return
+        try {
 
-    pairingCodeRequested = true
+            const code =
+                await sock.requestPairingCode(
+                    "966530450199"
+                )
 
-    try {
-        const code = await sock.requestPairingCode("966530450199")
-        console.log("PAIRING CODE:", code)
-    } catch (e) {
-        pairingCodeRequested = false
-        console.log("PAIRING ERROR:", e?.message || e)
-    }
-})
+            console.log(
+                "PAIRING CODE:",
+                code
+            )
+
+        } catch (e) {
+
+            console.log(
+                "PAIRING ERROR:",
+                e
+            )
+        }
+
+    }, 10000)
+}
 
 sock.ev.on('creds.update', async () => {
     await saveCreds()
@@ -8817,14 +8809,15 @@ if (_discStatus === 401) {
 }
 
 // 440 = نسخة ثانية حلّت محل هذي — ننتظر أطول عشان ما نتصارع معها على الجلسة
-// نعيد الاتصال دائماً (واتساب يقطع بالكود 515 بعد إدخال رمز الربط)
-const _linked = state.creds.registered || state.creds.account
-const _reconnectDelay =
-    _discStatus === 440 ? 60000 :
-    (_discStatus === 515 || _linked) ? 5000 : 30000
+const _reconnectDelay = _discStatus === 440 ? 60000 : 5000
+
+const shouldReconnect =
+    state.creds.registered
+
+if (shouldReconnect) {
 
     console.log(
-        `🔄 RECONNECTING IN ${_reconnectDelay / 1000}s`
+        '🔄 RECONNECTING IN 5s'
     )
 
     global.auctionStarted = false
@@ -8896,6 +8889,13 @@ try {
     }, _reconnectDelay)
 
     return
+
+} else {
+
+    console.log(
+        'بانتظار إكمال الربط...'
+    )
+}
 }
 })
 
