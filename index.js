@@ -558,6 +558,7 @@ for (const _wFn of [
     }
 }
 const commands = require('./commands/index')
+const fightEngine = require('./systems/fightEngine') // ⚔️ محرك .قتال (جولات بدم حقيقي)
 
 // ═══════════════════════════════════════════════
 // 📚 عرض قائمة الأوامر (.اوامر) — الزخرفة + أيقونات الأقسام
@@ -7198,6 +7199,9 @@ const SEND_CONTRIB_TO_WHATSAPP = false
 // 📴 أمر .مساهمات بالواتساب — معطّل: صار بالموقع (صفحة مساهمات الزعيم). true = يرجع يشتغل بالواتساب.
 const CONTRIB_CMD_ON_WHATSAPP = false
 
+// 📴 أمر .غزو_رايد بالواتساب — معطّل: الهجوم صار من الموقع فقط. true = يرجع يشتغل بالواتساب.
+const RAID_CMD_ON_WHATSAPP = false
+
 async function readLastContribRewardDate() {
     try {
         const state = await BotState.findOne()
@@ -8941,33 +8945,6 @@ if (!global.bossSpawnInterval) {
         // 🛡️ مفتاح الساعة عام (global) — قبل كان lastBossHour محلي ويتصفّر مع كل إعادة اتصال
         const _spawnHourKey = Math.floor(Date.now() / 3600000)
 
-        // ⏰ تنبيه قبل رأس الساعة بدقيقتين (الدقيقة 58): اسم الزعيم القادم (بدون منشن)
-        // الزعيم القادم دائماً التالي بالترتيب (نفس معادلة السباون أدناه)، مرة وحدة لكل ساعة
-        if (
-            now.getMinutes() === 58 &&
-            global.lastBossWarnHourKey !== _spawnHourKey + 1
-        ) {
-            global.lastBossWarnHourKey = _spawnHourKey + 1
-            try {
-                const _warnSock = global.liveSock || sock
-                const _nextBoss = bosses[((currentBoss?.bossIndex ?? -1) + 1) % bosses.length]
-                const _warnText =
-`⚠️ ═══〔 تنبيه الزعيم العالمي 〕═══ ⚠️
-
-👹 الزعيم القادم: *${_nextBoss.name}*
-
-⏳ سيظهر بعد دقيقتين — تجهّزوا!
-
-🌐 الهجوم من الموقع فقط`
-                // 🔕 بدون منشن للجميع (تم إلغاء المنشن الخفي لتنبيه الزعيم)
-                for (const g of (require('./systems/coopManager').CONFIG.groups || [])) {
-                    try {
-                        await _warnSock.sendMessage(g, { text: _warnText })
-                    } catch (e) { console.log('Boss warn send error:', e?.message || e) }
-                }
-            } catch (e) { console.log('Boss warn error:', e?.message || e) }
-        }
-
         if (
             now.getMinutes() === 0 &&
             global.lastBossSpawnHourKey !== _spawnHourKey
@@ -9333,7 +9310,7 @@ const commandExplanations = {
         '.قبول_تحدي': 'يقبل تحدي قتال (PvP) معلّق أرسله لاعب آخر لك.',
         '.رفض_تحدي': 'يرفض تحدي قتال (PvP) معلّق أرسله لاعب آخر لك.',
         '.فريق_تحدي': 'يحدد تشكيلة .تحدي (مستقلة عن .تشكيلة): 1 أوميقا + 1 EX + الباقي من شخصياتك، وإذا ما عندك أوميقا فـ 2 EX + الباقي. بدون أرقام يعرض تشكيلتك. مثال: .فريق_تحدي 1 2 3',
-        '.قتال': 'يبدأ قتال شخصية مباشرة بذكر اسمها وقوتها مع منشن الخصم. مثال: .قتال Hashirama 2300 @شخص',
+        '.قتال': 'يبدأ قتال شخصية مباشرة بذكر اسمها وقوتها مع منشن الخصم، وتواجه أقوى شخصية عنده تلقائياً. قتال بجولات ودم حقيقي يعتمد على الدفاع والمراوغة والامتصاص والعكس والدرع من قدرات الشخصية والايكوز والسلاح. مثال: .قتال Hashirama 2300 @شخص',
         '.قتال pvp': 'يبدأ قتال PvP فوري بفريقك (3 شخصيات). بدون منشن يعرض لك الخصوم القريبين منك، ومع منشن أو رقم الخصم يقاتله مباشرة. 20 قتال يومياً. مثال: .قتال pvp @شخص',
         '.pvp': 'يحدد فريق PvP من 3 من شخصياتك بأرقامها (مستقل عن .تشكيلة). بدون أرقام يعرض فريقك الحالي. مثال: .pvp 1 2 3',
         '.هجوم الخصم': 'يوجّه هجوم لخصمك خلال قتال PvP نشط بينكم.',
@@ -9401,7 +9378,6 @@ const commandExplanations = {
     'المملكة_والرايد': {
         '.المملكة': 'يعرض معلومات مملكتك (الموارد، الحالة، التفاصيل العامة).',
         '.غزو': 'يشن غزو على مملكة أو منطقة معينة. مثال: .غزو اسم_المنطقة',
-        '.غزو_رايد': 'يشترك بغزو الرايد الجماعي النشط حالياً ويوجّه هجومك ضده.',
         '.الدم': 'يعرض حالة (HP) كل المشاركين الحاليين بالرايد/معركة الاستحواذ مرتبين حسب الصحة المتبقية.',
     },
     'السفن_وحروبها': {
@@ -28123,6 +28099,13 @@ ${trade.wantedCharacters
 
 }
 
+    // 📴 الأمر انتقل للموقع. لإعادته للواتساب غيّر RAID_CMD_ON_WHATSAPP إلى true.
+    if (text === '.غزو_رايد' && !RAID_CMD_ON_WHATSAPP) {
+        return safeSend(msg.key.remoteJid, {
+            text: '🌐 الغزو العالمي صار من الموقع فقط!\n\nاكتب .رابط لفتح صفحتك ثم ادخل صفحة الغزو.'
+        })
+    }
+
     if (text === '.غزو_رايد') {
 
     const raid = await getRaidInfo()
@@ -40973,12 +40956,9 @@ if (text === '.قتال' || text.startsWith('.قتال ')) {
         // اختيار شخصية الخصم
         // =====================
 
-        // 🛡️ شخصية المدافع: عشوائية من أقوى 10 شخصيات عنده
-        const sortedChars = [...enemy.characters].sort((a, b) => b.power - a.power)
-        const topEnemyChars = sortedChars.slice(0, 10)
-
-        const enemyCharacter =
-            topEnemyChars[Math.floor(Math.random() * topEnemyChars.length)]
+        // 🛡️ شخصية المدافع: أقوى شخصية عنده فعلياً (قوة + معدات + قدرات) تلقائياً
+        const strongestPick = fightEngine.pickStrongest(enemy)
+        const enemyCharacter = strongestPick && strongestPick.character
 
         if (!enemyCharacter) {
             return safeSend(msg.key.remoteJid, {
@@ -40987,193 +40967,15 @@ if (text === '.قتال' || text.startsWith('.قتال ')) {
         }
 
         // =====================
-        // حساب القوة
+        // ⚔️ القتال: جولات بدم حقيقي (systems/fightEngine.js)
+        // الستات الفعلية للشخصيتين: هجوم/كريت + دفاع + مراوغة + امتصاص + عكس + درع (قدرات EX + إيكوز + سلاح)
         // =====================
 
-        // 🛡️ بونص المعدات (نظام المعدات الجديد - يُطبَّق فقط على .قتال)
-        // المعدات الآن على الشخصية المقاتلة نفسها مو الحساب كامل
-        const myFightEquipBonus = equipmentSystem.calculateEquipmentStats(myCharacter)
-
-        const enemyFightEquipBonus = equipmentSystem.calculateEquipmentStats(enemyCharacter)
-
-        // ⚔️ بونص السلاح المركب (نظام الأسلحة الجديد - .قتال)
-        const myFightWeaponBonus = getWeaponBonusForCharacter(me, myCharacter)
-        const enemyFightWeaponBonus = getWeaponBonusForCharacter(enemy, enemyCharacter)
-
-        for (const key in myFightWeaponBonus) {
-            myFightEquipBonus[key] = (myFightEquipBonus[key] || 0) + (myFightWeaponBonus[key] || 0)
-        }
-        for (const key in enemyFightWeaponBonus) {
-            enemyFightEquipBonus[key] = (enemyFightEquipBonus[key] || 0) + (enemyFightWeaponBonus[key] || 0)
-        }
-
-        let myAttack =
-            myCharacter.power +
-            (me.level || 1) * 5 +
-            Math.floor(Math.random() * 300) +
-            (myFightEquipBonus.attack || 0)
-
-        let enemyAttack =
-            enemyCharacter.power +
-            (enemy.level || 1) * 5 +
-            Math.floor(Math.random() * 300) +
-            (enemyFightEquipBonus.attack || 0)
-
-        // 🛡️ بونص المعدات (نظام المعدات الجديد - يُطبَّق فقط على .قتال)
-        // دفاع المعدات يقلل ضرر الخصم القادم
-        myAttack -= (enemyFightEquipBonus.defense || 0)
-        enemyAttack -= (myFightEquipBonus.defense || 0)
-
-        if (myAttack < 0) myAttack = 0
-        if (enemyAttack < 0) enemyAttack = 0
-
-        let finalMyAttack = myAttack
-        let finalEnemyAttack = enemyAttack
-
-        // 🎯 حرج المعدات
-        if (
-            Math.random() * 100 <
-            (myFightEquipBonus.critRate || 0)
-        ) {
-            finalMyAttack = Math.floor(
-                finalMyAttack *
-                (1 + (myFightEquipBonus.critDamage || 0) / 100)
-            )
-        }
-
-        if (
-            Math.random() * 100 <
-            (enemyFightEquipBonus.critRate || 0)
-        ) {
-            finalEnemyAttack = Math.floor(
-                finalEnemyAttack *
-                (1 + (enemyFightEquipBonus.critDamage || 0) / 100)
-            )
-        }
-
-        // 👻 مراوغة المعدات
-        if (
-            Math.random() * 100 <
-            (myFightEquipBonus.dodge || 0)
-        ) {
-            finalEnemyAttack = 0
-        }
-
-        if (
-            Math.random() * 100 <
-            (enemyFightEquipBonus.dodge || 0)
-        ) {
-            finalMyAttack = 0
-        }
-
-        // 🔄 عكس ضرر المعدات
-        if ((myFightEquipBonus.reflect || 0) > 0) {
-            finalMyAttack += Math.floor(
-                finalEnemyAttack * (myFightEquipBonus.reflect || 0) / 100
-            )
-        }
-
-        if ((enemyFightEquipBonus.reflect || 0) > 0) {
-            finalEnemyAttack += Math.floor(
-                finalMyAttack * (enemyFightEquipBonus.reflect || 0) / 100
-            )
-        }
-
-        // ❤️ امتصاص حياة المعدات
-        if ((myFightEquipBonus.lifesteal || 0) > 0) {
-            const equipHeal =
-                finalMyAttack * (myFightEquipBonus.lifesteal || 0) / 100
-            me.hp = (me.hp || 100) + equipHeal
-        }
-
-        if ((enemyFightEquipBonus.lifesteal || 0) > 0) {
-            const equipHeal =
-                finalEnemyAttack * (enemyFightEquipBonus.lifesteal || 0) / 100
-            enemy.hp = (enemy.hp || 100) + equipHeal
-        }
-
-        let abilityMessage = ''
-
-        // =====================
-        // القدرات
-        // =====================
-
-        for (let ab of me.allAbilities || []) {
-
-            if (!ab) continue
-
-            if (ab.type === "attack") {
-                finalMyAttack += finalMyAttack * (ab.value || 0) / 100
-            }
-
-            if (ab.type === "defense") {
-                finalEnemyAttack -= finalEnemyAttack * (ab.value || 0) / 100
-            }
-
-            if (ab.type === "crit") {
-                if (Math.random() * 100 < (ab.value || 0)) {
-                    finalMyAttack *= 2
-                    abilityMessage += `\n⚡ كريتيكال من ${ab.name || 'قدرة'}`
-                }
-            }
-
-            if (ab.type === "dodge") {
-                if (Math.random() * 100 < (ab.value || 0)) {
-                    finalEnemyAttack = 0
-                    abilityMessage += `\n💨 مراوغة من ${ab.name || 'قدرة'}`
-                }
-            }
-
-            if (ab.type === "reflect") {
-                const reflected = Math.floor(finalEnemyAttack * (ab.value || 0) / 100)
-                finalMyAttack += reflected
-                abilityMessage += `\n🔄 عكس ضرر من ${ab.name || 'قدرة'}`
-            }
-
-            if (ab.type === "lifesteal") {
-                const heal = finalMyAttack * (ab.value || 0) / 100
-                me.hp = (me.hp || 100) + heal
-            }
-        }
-
-        // 🛡️ قدرات المدافع: نفس منطق قدرات المهاجم بالضبط (كانت لا تُطبَّق سابقاً)
-        for (let ab of enemy.allAbilities || []) {
-
-            if (!ab) continue
-
-            if (ab.type === "attack") {
-                finalEnemyAttack += finalEnemyAttack * (ab.value || 0) / 100
-            }
-
-            if (ab.type === "defense") {
-                finalMyAttack -= finalMyAttack * (ab.value || 0) / 100
-            }
-
-            if (ab.type === "crit") {
-                if (Math.random() * 100 < (ab.value || 0)) {
-                    finalEnemyAttack *= 2
-                    abilityMessage += `\n⚡ كريتيكال الخصم من ${ab.name || 'قدرة'}`
-                }
-            }
-
-            if (ab.type === "dodge") {
-                if (Math.random() * 100 < (ab.value || 0)) {
-                    finalMyAttack = 0
-                    abilityMessage += `\n💨 مراوغة الخصم من ${ab.name || 'قدرة'}`
-                }
-            }
-
-            if (ab.type === "reflect") {
-                const reflectedEnemy = Math.floor(finalMyAttack * (ab.value || 0) / 100)
-                finalEnemyAttack += reflectedEnemy
-                abilityMessage += `\n🔄 عكس ضرر الخصم من ${ab.name || 'قدرة'}`
-            }
-
-            if (ab.type === "lifesteal") {
-                const healEnemy = finalEnemyAttack * (ab.value || 0) / 100
-                enemy.hp = (enemy.hp || 100) + healEnemy
-            }
-        }
+        const myFighter = fightEngine.buildFighter(myCharacter, me)
+        const enemyFighter = strongestPick.fighter
+        const fightResult = fightEngine.simulate(myFighter, enemyFighter)
+        const fightMeWon = fightResult.meWon
+        const fightReport = fightEngine.report(fightResult, myFighter, enemyFighter)
 
         // =====================
         // تحديد الفائز
@@ -41189,7 +40991,7 @@ if (text === '.قتال' || text.startsWith('.قتال ')) {
         let winner
         let reward = 0
 
-        if (finalMyAttack >= finalEnemyAttack) {
+        if (fightMeWon) {
 
             winner = me.userId || userId
 
@@ -41222,7 +41024,7 @@ if (text === '.قتال' || text.startsWith('.قتال ')) {
         await enemy.save()
 
         // 🔮 مهمة الأورب: الفوز في قتال عادي
-        if (finalMyAttack >= finalEnemyAttack) {
+        if (fightMeWon) {
             await orbs.trackMission(me.userId || userId, 'fightWins', { sock, jid: msg.key.remoteJid })
         }
 
@@ -41231,7 +41033,7 @@ if (text === '.قتال' || text.startsWith('.قتال ')) {
         // =====================
 
         // 🌍 نقاط العوالم (أسبوعية): الفائز +1، وإذا خسر المهاجم (me) يُخصم منه 1
-        const fightNormalIWon = finalMyAttack >= finalEnemyAttack
+        const fightNormalIWon = fightMeWon
         const fightWorldText = await worlds.awardDuel('fight_normal', {
             winner: fightNormalIWon ? me : enemy,
             loser: fightNormalIWon ? enemy : me,
@@ -41266,7 +41068,7 @@ ${enemyCharacter.power}
 
 ━━━━━━━━━━━━━━━━━━
 
-${abilityMessage ? `✨ القدرات:\n${abilityMessage}\n━━━━━━━━━━━━━━━━━━` : ''}
+${fightReport}\n\n━━━━━━━━━━━━━━━━━━
 
 🏆 الفائز:
 @${(winner || userId).split('@')[0]}

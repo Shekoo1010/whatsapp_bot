@@ -21,7 +21,8 @@ const { getShipShop } = require('./shipShop')
 const { attackShipBoss, summonShipBoss, getPlayerCombatMaxHp } = require('./shipBoss')
 
 // نفس القيمة بـ shipCommands.js (رصيد مشترك .حرب_سفينة + .حرب_طاقم_كامل)
-const MAX_DAILY_WARS = 10
+const MAX_DAILY_WARS = 5       // حروب فردية (.حرب_سفينة)
+const MAX_DAILY_CREW_WARS = 5  // حروب الطاقم الكامل (.حرب_طاقم_كامل)
 
 // =========================================================
 // 🔒 قفل بسيط بالذاكرة: عمليات نفس المفتاح تمشي واحدة ورا الثانية
@@ -148,7 +149,7 @@ async function buyShipItem(userId, sel = {}) {
         switch (item.id) {
 
             case 'pull_ticket':
-                player.pulls += 1
+                player.bonusPulls = (player.bonusPulls || 0) + 1
                 break
 
             case 'legendary_box':
@@ -338,9 +339,13 @@ async function getShipStatus(userId) {
     if (!ship) return null
 
     // ─── محاولات الحروب (نفس إعادة التصفير الكسولة بأوامر الحرب) ───
-    const warsLeft = ship.lastWarReset !== todayRiyadh()
+    const warsReset = ship.lastWarReset !== todayRiyadh()
+    const warsLeft = warsReset
         ? MAX_DAILY_WARS
         : Math.max(0, Number(ship.dailyWars) || 0)
+    const crewWarsLeft = warsReset
+        ? MAX_DAILY_CREW_WARS
+        : Math.max(0, ship.dailyCrewWars == null ? MAX_DAILY_CREW_WARS : Number(ship.dailyCrewWars) || 0)
 
     // ─── حرب جارية/معلقة ───
     let war = null
@@ -374,13 +379,14 @@ async function getShipStatus(userId) {
         player: { userId: player.userId, coins: Number(player.shipCoins) || 0 },
         ship,
         bought: (player.shipShop && player.shipShop[getShipWeekKey()]) || {},
-        wars: { left: warsLeft, max: MAX_DAILY_WARS, war },
+        wars: { left: warsLeft, max: MAX_DAILY_WARS, crewLeft: crewWarsLeft, crewMax: MAX_DAILY_CREW_WARS, war },
         combat: { hp, maxHp: sameSession ? (Number(player.shipCombatMaxHp) || maxHp) : maxHp, deathMs }
     }
 }
 
 module.exports = {
     MAX_DAILY_WARS,
+    MAX_DAILY_CREW_WARS,
     withLock,
     getShipWeekKey,
     buyShipItem,

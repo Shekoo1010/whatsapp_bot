@@ -223,14 +223,14 @@ async function giveQuickReward(userId) {
 
             await Player.updateOne(
                 { userId },
-                { $inc: { pulls: reward.amount } }
+                { $inc: { bonusPulls: reward.amount } }
             )
 
         } catch (err) {
 
             console.log('Quick reward pulls $inc error:', err)
 
-            player.pulls = (player.pulls || 0) + reward.amount
+            player.bonusPulls = (player.bonusPulls || 0) + reward.amount
 
             await player.save()
         }

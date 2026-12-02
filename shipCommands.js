@@ -44,7 +44,7 @@ const shipBattle = require('./shipBattleEngine')
 const { calculatePower } = require('./shipBattleEngine')
 const updateShipPower = require('./utils/updateShipPower')
 const { summonShipBoss, attackShipBoss, autoSpawnAllShipBosses } = require('./shipBoss')
-const { buyShipItem, formatBuyText, attackBossLocked, summonBossLocked, bossAttackErrorText, formatBossAttackText, MAX_DAILY_WARS } = require('./shipActions')
+const { buyShipItem, formatBuyText, attackBossLocked, summonBossLocked, bossAttackErrorText, formatBossAttackText, MAX_DAILY_WARS, MAX_DAILY_CREW_WARS } = require('./shipActions')
 const { generateId } = require('./utils/id')
 
 const MAX_CREW = 4
@@ -111,9 +111,8 @@ async function grantMemberRewards(memberIds, { money = 0, coins = 0, xp = 0 } = 
     }))
 }
 
-// 🗓️ الحد اليومي المشترك لحروب السفن — بين .حرب_سفينة (1 ضد 1) و
-// .حرب_طاقم_كامل (مجموع الطاقم) معًا بنفس الرصيد؛ كل قتال من أي نوع
-// يستهلك محاولة وحدة من نفس الـ10. يتجدد يوميًا الساعة 12:00 صباحًا
+// 🗓️ الحد اليومي لحروب السفن — رصيدان منفصلان: 5 لـ .حرب_سفينة (1 ضد 1)
+// و5 لـ .حرب_طاقم_كامل (مجموع الطاقم). يتجدد يوميًا الساعة 12:00 صباحًا
 // بتوقيت السعودية (راجع resetShipWars بالأسفل).
 // (MAX_DAILY_WARS صار يجي من shipActions.js عشان الموقع يقرأ نفس القيمة)
 
@@ -1070,13 +1069,14 @@ ${abilitiesText}
 
         if (myShip.lastWarReset !== today) {
             myShip.dailyWars = MAX_DAILY_WARS
+            myShip.dailyCrewWars = MAX_DAILY_CREW_WARS
             myShip.lastWarReset = today
             await myShip.save()
         }
 
         if (myShip.dailyWars <= 0) {
             await safeSend(msg.key.remoteJid, {
-                text: '❌ انتهت محاولات الحروب اليومية.\n\nتتجدد الساعة 12:00 صباحاً بتوقيت السعودية.'
+                text: '❌ انتهت محاولات الحروب الفردية اليومية (5/5).\n\nتتجدد الساعة 12:00 صباحاً بتوقيت السعودية.'
             })
             return true
         }
@@ -1303,24 +1303,26 @@ ${myShip.emoji} ${myShip.name}
             return true
         }
 
-        // 🗓️ نفس رصيد المحاولات اليومية المشترك مع .حرب_سفينة (10 محاولات
-        // إجمالاً بين النوعين)، يتجدد الساعة 12:00 صباحاً بتوقيت السعودية.
+        // 🗓️ رصيد حروب الطاقم الكامل المستقل (5 محاولات يومياً)، يتجدد الساعة 12:00 صباحاً بتوقيت السعودية.
         const todayFullWar = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' })
 
         if (myShip.lastWarReset !== todayFullWar) {
             myShip.dailyWars = MAX_DAILY_WARS
+            myShip.dailyCrewWars = MAX_DAILY_CREW_WARS
             myShip.lastWarReset = todayFullWar
             await myShip.save()
         }
 
-        if (myShip.dailyWars <= 0) {
+        if (myShip.dailyCrewWars == null) myShip.dailyCrewWars = MAX_DAILY_CREW_WARS
+
+        if (myShip.dailyCrewWars <= 0) {
             await safeSend(msg.key.remoteJid, {
-                text: '❌ انتهت محاولات الحروب اليومية.\n\nتتجدد الساعة 12:00 صباحاً بتوقيت السعودية.'
+                text: '❌ انتهت محاولات حروب الطاقم الكامل اليومية (5/5).\n\nتتجدد الساعة 12:00 صباحاً بتوقيت السعودية.'
             })
             return true
         }
 
-        myShip.dailyWars--
+        myShip.dailyCrewWars--
         await myShip.save()
 
         // 🧮 يجمع قوة كل شخصيات كل عضو مسجل بالطاقمين (استعلام واحد خفيف بدل مستند كامل لكل عضو)
@@ -1467,13 +1469,14 @@ ${ship.emoji} ${newName}`
         })
 
         myShip.dailyWars = MAX_DAILY_WARS
+        myShip.dailyCrewWars = MAX_DAILY_CREW_WARS
         await myShip.save()
 
         await safeSend(msg.key.remoteJid, {
             text:
 `✅ تم إلغاء ${result.deletedCount} حرب معلقة لسفينتك.
 
-⚔️ تمت إعادة محاولات الحرب اليومية إلى ${MAX_DAILY_WARS}.`
+⚔️ تمت إعادة محاولات الحرب اليومية (فردية ${MAX_DAILY_WARS} + طاقم ${MAX_DAILY_CREW_WARS}).`
         })
 
         return true
@@ -1500,6 +1503,7 @@ ${ship.emoji} ${newName}`
                         losses: 0,
                         rankPoints: 1000,
                         dailyWars: MAX_DAILY_WARS,
+                        dailyCrewWars: MAX_DAILY_CREW_WARS,
                         warCooldown: 0
                     }
                 }
@@ -1863,6 +1867,7 @@ async function resetShipWars() {
                 {
                     $set: {
                         dailyWars: MAX_DAILY_WARS,
+                        dailyCrewWars: MAX_DAILY_CREW_WARS,
                         lastWarReset: riyadh.toISOString().slice(0, 10)
                     }
                 }
