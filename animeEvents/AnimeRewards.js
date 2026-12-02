@@ -94,7 +94,7 @@ if (roll < 60) {
 
     const pulls = random(1, 5)
 
-player.pulls = (player.pulls || 0) + pulls
+player.bonusPulls = (player.bonusPulls || 0) + pulls
 
 await player.save()
 
