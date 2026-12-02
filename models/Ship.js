@@ -163,6 +163,12 @@ const shipSchema = new mongoose.Schema({
         default: 5
     },
 
+    // ⚔️ رصيد حروب الطاقم الكامل (.حرب_طاقم_كامل) — مستقل عن dailyWars (الفردية .حرب_سفينة): 5 + 5
+    dailyCrewWars: {
+        type: Number,
+        default: 5
+    },
+
     lastWarReset: {
         type: String,
         default: ''
