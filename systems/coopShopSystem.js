@@ -28,11 +28,11 @@ function addBox(player, key, n) {
 const GRANTERS = {
     gold:       (p, n) => { p.money = (p.money || 0) + n },
     xp:         (p, n) => { p.xp = (p.xp || 0) + n },
-    pullTicket: (p, n) => { p.pulls = (p.pulls || 0) + n },
+    pullTicket: (p, n) => { p.bonusPulls = (p.bonusPulls || 0) + n }, // فوق السحبات الحالية ولا تتصفّر مع تجديد الساعة
     sss_chance: (p, n) => addBox(p, 'sss_chance', n),
     sss_high:   (p, n) => addBox(p, 'sss_high', n),
     // 🎲 تذكرة Reroll = نفس رصيد سحبات .اسحب (player.pulls)
-    rerollTicket: (p, n) => { p.pulls = (p.pulls || 0) + n },
+    rerollTicket: (p, n) => { p.bonusPulls = (p.bonusPulls || 0) + n },
 
     // 🧩 شظية شخصية: تحتاج اسم شخصية SSS يملكها اللاعب (opts.character) — نفس مفتاح الشظايا بالبوت
     characterShard: (p, n, opts) => {

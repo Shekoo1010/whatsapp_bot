@@ -104,6 +104,22 @@ function createPullSystem(deps) {
                 }
             }
 
+            // ➕ السحب المتعدد: لو الرصيد العادي أقل من المطلوب نكمّله من الرصيد الإضافي (المشتريات/الايفنتات) — فوق السحبات الحالية
+            if (player.pulls > 0 && player.pulls < count && (player.bonusPulls || 0) > 0) {
+                const need = Math.min(count - player.pulls, player.bonusPulls)
+                const topUp = await Player.findOneAndUpdate(
+                    { userId, bonusPulls: { $gte: need } },
+                    { $inc: { bonusPulls: -need, pulls: need } },
+                    { new: true, strict: false }
+                )
+                if (topUp) {
+                    player.pulls = topUp.pulls
+                    player.bonusPulls = topUp.bonusPulls
+                    player.unmarkModified('pulls')
+                    player.unmarkModified('bonusPulls')
+                }
+            }
+
             // ⏳ لا توجد سحبات
             if (player.pulls <= 0) {
                 return fail('NO_PULLS', {

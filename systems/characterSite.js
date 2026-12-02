@@ -6733,7 +6733,8 @@ function shipDynHTML({ ship, shop, bought, coins, wars, combat, isOwner, lvl }) 
         const w = wars.war
         const warRow = !w ? '' : `<div class="sh-row"><span class="e">${w.status === 'accepted' ? '🔥' : '⏳'}</span><div class="m"><b>${w.status === 'accepted' ? 'حرب جارية' : 'طلب حرب معلق'} — ${esc(w.enemy)}</b><span>${w.mode === 'full' ? 'طاقم كامل' : 'مبارزات 1 ضد 1'}${w.status === 'accepted' && w.rounds ? ' · الجولة ' + w.round + '/' + w.rounds : ''}${w.status === 'pending' ? (w.asAttacker ? ' · بانتظار القبول' : ' · بانتظار قبول قبطانك') : ''}</span></div></div>`
         warsHtml = `<div class="sh-sec">⚔️ حروب السفينة<span>تتجدد 12:00 ص (السعودية)</span></div>
-<div class="sh-row${wars.left <= 0 ? ' lock' : ''}"><span class="e">⚔️</span><div class="m"><b>المحاولات المتبقية اليوم</b><span>رصيد واحد مشترك للطاقم كله (.حرب_سفينة و .حرب_طاقم_كامل)</span></div><span class="sh-tag${wars.left <= 0 ? ' x' : ''}">${wars.left}/${wars.max}</span></div>
+<div class="sh-row${wars.left <= 0 ? ' lock' : ''}"><span class="e">⚔️</span><div class="m"><b>الحروب الفردية المتبقية اليوم</b><span>رصيد مشترك للطاقم كله (.حرب_سفينة)</span></div><span class="sh-tag${wars.left <= 0 ? ' x' : ''}">${wars.left}/${wars.max}</span></div>
+<div class="sh-row${(wars.crewLeft ?? wars.crewMax ?? 5) <= 0 ? ' lock' : ''}"><span class="e">🛡️</span><div class="m"><b>حروب الطاقم المتبقية اليوم</b><span>رصيد مستقل (.حرب_طاقم_كامل)</span></div><span class="sh-tag${(wars.crewLeft ?? wars.crewMax ?? 5) <= 0 ? ' x' : ''}">${wars.crewLeft ?? wars.crewMax ?? 5}/${wars.crewMax ?? 5}</span></div>
 ${warRow}<div class="sh-note">إعلان الحرب وقبولها من الواتس (يحتاج قبول قبطان السفينة الثانية)</div>`
     }
 

@@ -42,7 +42,7 @@ const GRANTERS = {
     boxes5: p => { addBox(p, 'sss_chance', 3); addBox(p, 'sss_high', 2) },
 
     // 5 تذاكر سحب = نفس رصيد .اسحب
-    pulls5: (p, n) => { p.pulls = (p.pulls || 0) + n },
+    pulls5: (p, n) => { p.bonusPulls = (p.bonusPulls || 0) + n }, // فوق السحبات الحالية ولا تتصفّر مع تجديد الساعة
 
     revive: (p, n) => { p.infinityTokens = { ...(p.infinityTokens || {}), revive: ((p.infinityTokens || {}).revive || 0) + n }; if (p.markModified) p.markModified('infinityTokens') },
     rush:   (p, n) => { p.infinityTokens = { ...(p.infinityTokens || {}), rush: ((p.infinityTokens || {}).rush || 0) + n };   if (p.markModified) p.markModified('infinityTokens') },
