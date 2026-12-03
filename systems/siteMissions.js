@@ -1,4 +1,5 @@
 'use strict'
+const boxCap = require('./boxCap')
 /**
  * 🎯 المهام اليومية والأسبوعية بالموقع — systems/siteMissions.js
  *
@@ -201,8 +202,8 @@ function createSiteMissions(d) {
             await player.addMoney(applyHappyBonus ? applyHappyBonus(player, DAILY_REWARD.money) : DAILY_REWARD.money, { save: false }) // 🐈 رفيق هابي
             player.xp += applyDogBonus(player, DAILY_REWARD.xp)
             if (!player.boxes) player.boxes = {}
-            player.boxes.legendary = (player.boxes.legendary || 0) + DAILY_REWARD.legendary
-            player.boxes.sss_chance = (player.boxes.sss_chance || 0) + DAILY_REWARD.sssChance
+            boxCap.giveBoxes(player, 'legendary', DAILY_REWARD.legendary)
+            boxCap.giveBoxes(player, 'sss_chance', DAILY_REWARD.sssChance)
             m.claimed = true
             player.markModified('dailyMissions')
             await player.save()
@@ -265,8 +266,8 @@ function createSiteMissions(d) {
             await player.addMoney(WEEKLY_REWARD.money, { save: false })
             player.xp += applyDogBonus(player, WEEKLY_REWARD.xp)
             if (!player.boxes) player.boxes = {}
-            player.boxes.legendary = (player.boxes.legendary || 0) + WEEKLY_REWARD.legendary
-            player.boxes.sss_chance = (player.boxes.sss_chance || 0) + WEEKLY_REWARD.sssChance
+            boxCap.giveBoxes(player, 'legendary', WEEKLY_REWARD.legendary)
+            boxCap.giveBoxes(player, 'sss_chance', WEEKLY_REWARD.sssChance)
             if (sssChar) {
                 player.characters = player.characters || []
                 player.characters.push(sssChar)

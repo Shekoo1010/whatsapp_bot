@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/siteBoxes.js
 // 🎁 صفحة الصناديق بالموقع — /u/:code/boxes + POST /boxes/open
@@ -56,12 +57,15 @@ function create(deps) {
         if (count > MAX_PER_REQUEST) count = MAX_PER_REQUEST
 
         // قراءة خفيفة: الحقول المطلوبة فقط (بدون مصفوفة الشخصيات)
-        const player = await Player.findOne({ userId }).select('userId boxes companion')
+        const player = await Player.findOne({ userId }).select('userId boxes companion maxCharacters characters.name')
         if (!player) return { ok: false, code: 'NOACC', message: 'لا يوجد حساب' }
 
         const have = Number(player.boxes && player.boxes[type]) || 0
         if (have < 1) return { ok: false, code: 'NONE', message: 'لا تملك هذا الصندوق', boxes: boxesOut(player) }
         if (count > have) count = have
+        const room = boxCap.charRoom(player)
+        if (room < 1) return { ok: false, code: 'FULL', message: boxCap.charFullMessage, boxes: boxesOut(player) }
+        if (count > room) count = room
 
         const duckBonus = duckBonusOf(player)
         const rewards = []
@@ -81,7 +85,7 @@ function create(deps) {
         // ⚛️ تحديث ذري: يخصم ويضيف بعملية وحدة، بشرط أن الرصيد لسا يكفي
         // (لو فتحت من الواتس بنفس اللحظة ما ينعطى شي زيادة)
         const updated = await Player.findOneAndUpdate(
-            { userId, [`boxes.${type}`]: { $gte: n } },
+            { userId, [`boxes.${type}`]: { $gte: n }, $expr: boxCap.roomExpr(n) },
             { $inc: inc, $push: { characters: { $each: rewards } } },
             { new: true }
         )

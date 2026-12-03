@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/siteBrawl.js
 // 🥊 .مضاربة من الموقع — نفس منطق startBrawl في index.js بالضبط:
@@ -286,7 +287,7 @@ function create(deps) {
             if (!up) { rank.push({ who, up: false, from: oldTier, to: p.rankTier }); return }
             const reward = rankTierInfo(p.rankTier)
             p.boxes = p.boxes || {}
-            p.boxes[reward.boxKey] = (p.boxes[reward.boxKey] || 0) + 1
+            boxCap.giveBoxes(p, reward.boxKey, 1)
             await p.addMoney(reward.money) // تحفظ اللاعب بنفسها
             rank.push({ who, up: true, from: oldTier, to: p.rankTier, money: reward.money, box: reward.boxLabel })
         }

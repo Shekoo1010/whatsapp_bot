@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =========================
 // 🏟️ ARENA SYSTEM — CORE LOGIC
 // =========================
@@ -455,10 +456,10 @@ async function grantPromotionReward(player, newRankName) {
     player.xp = (player.xp || 0) + xp
 
     if (!player.boxes) player.boxes = {}
-    player.boxes.epic = (player.boxes.epic || 0) + 1
+    boxCap.giveBoxes(player, 'epic', 1)
 
     if (newRankName === 'قائد') {
-        player.boxes.sss_high = (player.boxes.sss_high || 0) + 1
+        boxCap.giveBoxes(player, 'sss_high', 1)
     }
 }
 

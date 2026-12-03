@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/giftSystem.js
 // منطق الإهداء الموحّد — يستخدمه أمر .اهداء (واتساب) وموقع الشخصيات.
@@ -99,7 +100,7 @@ function createGiftSystem({ mongoose, Player, giftLocks, resortPlayerCharacters,
                 }
 
                 const target = await Player.findOne({ userId: targetId })
-                    .select('characters giftInbox giftLog name username')
+                    .select('characters maxCharacters giftInbox giftLog name username')
                     .session(session)
                     .lean()
                 _mark('read target')
@@ -143,6 +144,9 @@ function createGiftSystem({ mongoose, Player, giftLocks, resortPlayerCharacters,
 
                 // 🌌 Ω ما تُهدى
                 if (selected.some(c => c && c.evolutionLevel >= 7)) throw new GiftError('OMEGA')
+
+                // 📦 المستلم: سعته + 100 كحد أقصى
+                if (selected.length > boxCap.charRoom(target)) throw new GiftError('TARGET_FULL')
 
                 const cost = viaUsername ? usernameCost : 0
                 if (cost && (sender.money || 0) < cost) {

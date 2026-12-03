@@ -1,4 +1,5 @@
 'use strict'
+const boxCap = require('./boxCap')
 // =====================================================================
 // 🚀 الأكثر نمواً — ترتيب أسبوعي بالقوة المكتسبة (وليس مجموع القوة)
 //
@@ -149,12 +150,10 @@ async function grantPrize(userId, pos, week) {
     }
     const col = ctx.Player.collection // نفس أسلوب kingdomGroups: منح ذرّي بدون تحميل المستند
     await col.updateOne({ userId, boxes: null }, { $set: { boxes: {} } }) // يصلح الحقل الناقص أو null
-    const inc = {}
-    for (const [k, v] of Object.entries(p.boxes || {})) inc['boxes.' + k] = v
     const push = { giftInbox: entry }
     if (ch) push.characters = { ...ch, _id: new ctx.Player.base.Types.ObjectId() }
     // الشرط يمنع التكرار: لو الإشعار موجود مسبقاً ما يتغيّر شي
-    const r = await col.updateOne({ userId, 'giftInbox.id': { $ne: id } }, { $inc: inc, $push: push })
+    const r = await col.updateOne({ userId, 'giftInbox.id': { $ne: id } }, boxCap.grantPipeline({ boxes: p.boxes || {}, push }))
     const ok = (r.matchedCount || r.modifiedCount || 0) > 0
     if (ok) {
         try {

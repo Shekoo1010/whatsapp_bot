@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/bossAttackSystem.js
 // هجوم الزعيم من الموقع — نفس منطق أمر .هجوم بالواتس (index.js) بالضبط:
@@ -36,7 +37,7 @@ function bossFmt(n) { return Number(n || 0).toLocaleString('en') }
 function bossGiveBoxes(player, boxes) {
     player.boxes = player.boxes || {}
     for (const [k, n] of Object.entries(boxes || {})) {
-        player.boxes[k] = (player.boxes[k] || 0) + n
+        boxCap.giveBoxes(player, k, n)
     }
 }
 // أسطر نصية: "📦 1 SSS Chance Box"

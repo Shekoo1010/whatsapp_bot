@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/coopShopSystem.js
 // متجر الكو اوب: يصرف player.coopCoins على عناصر data/coopShop.js
@@ -21,6 +22,7 @@ function weekKey(now = Date.now()) {
 
 function addBox(player, key, n) {
     if (!player.boxes) player.boxes = {}
+    if (!boxCap.canFit(player, n)) throw Object.assign(new Error(boxCap.fullMessage.replace('❌ ', '')), { code: 'TARGET' })
     player.boxes[key] = (player.boxes[key] || 0) + n
     if (typeof player.markModified === 'function') player.markModified('boxes')
 }

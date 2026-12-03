@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/infinityShopSystem.js — متجر زعيم انفينتي
 // يصرف player.infinityCoins على عناصر data/infinityShop.js مع حد أسبوعي
@@ -39,7 +40,12 @@ const GRANTERS = {
     },
 
     // 5 صناديق: 3 SSS Chance + 2 SSS High
-    boxes5: p => { addBox(p, 'sss_chance', 3); addBox(p, 'sss_high', 2) },
+    boxes5: p => {
+        // نفحص مجموع الخمسة قبل أي إضافة
+        if (!boxCap.canFit(p, 5))
+            throw Object.assign(new Error(boxCap.fullMessage.replace('❌ ', '')), { code: 'TARGET' })
+        addBox(p, 'sss_chance', 3); addBox(p, 'sss_high', 2)
+    },
 
     // 5 تذاكر سحب = نفس رصيد .اسحب
     pulls5: (p, n) => { p.bonusPulls = (p.bonusPulls || 0) + n }, // فوق السحبات الحالية ولا تتصفّر مع تجديد الساعة

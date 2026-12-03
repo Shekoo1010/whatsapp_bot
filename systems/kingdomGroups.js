@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/kingdomGroups.js
 // قروبات المملكة: Tsuki 🔆 · Yama ⛰️ · Nakama ⚡
@@ -201,11 +202,9 @@ async function grant(entry) {
     const col = deps.Player.collection
     const { userId, key } = entry
     await col.updateOne({ userId, boxes: null }, { $set: { boxes: {} } }) // يطابق الحقل الناقص أو null
-    const inc = {}
-    for (const [k, v] of Object.entries(entry.rewards.boxes || {})) inc['boxes.' + k] = v
     const push = { rankRewardKeys: key }
     if (entry.rewards.character) push.characters = { ...entry.rewards.character, _id: new mongoose.Types.ObjectId() }
-    const r = await col.updateOne({ userId, rankRewardKeys: { $ne: key } }, { $inc: inc, $push: push })
+    const r = await col.updateOne({ userId, rankRewardKeys: { $ne: key } }, boxCap.grantPipeline({ boxes: entry.rewards.boxes || {}, push }))
     if (r.matchedCount === 0) {
         const done = await col.findOne({ userId, rankRewardKeys: key }, { projection: { _id: 1 } })
         if (done) return 'already'

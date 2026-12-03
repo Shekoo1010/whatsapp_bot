@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/galleryRewards.js
 // -----------------------------------------------------------------
@@ -167,7 +168,7 @@ async function grantPrize(entry, pos, period) {
 
     player.boxes = player.boxes || {}
     for (const [key, count] of Object.entries(prize.boxes)) {
-        player.boxes[key] = (player.boxes[key] || 0) + count
+        boxCap.giveBoxes(player, key, count)
     }
 
     const items = [`💰 ${prize.money.toLocaleString('en-US')} مال`]

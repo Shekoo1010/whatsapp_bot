@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // 📖 كتاب المجموعة (SSS فقط) — /u/:code/book
 // - كل لاعب يبدأ من الصفر: التسجيل فقط عند سحب شخصية SSS بعد تفعيل النظام (الإهداء/الصناديق/الشراء لا تُحتسب)
 // - الجوائز تُستلم يدوياً من الصفحة، مرة واحدة لكل أنمي ولا تتكرر مهما تغيّرت الفئة أو أُضيفت شخصيات
@@ -170,9 +171,7 @@ async function claim(userId, animeKey) {
         try {
             const inc = { money: c.cash, totalEarnedMoney: c.cash }
             if (c.coins) inc.bonusPulls = c.coins
-            for (const [b, n] of Object.entries(c.boxes)) inc['boxes.' + b] = n
-            const upd = { $inc: inc }
-            if (t.title) upd.$addToSet = { titles: t.title }
+            const upd = boxCap.grantPipeline({ boxes: c.boxes, inc, addToSet: t.title ? { titles: t.title } : {} })
             const r = await Player.collection.updateOne({ userId }, upd)
             if (!r.matchedCount) throw new Error('player not found')
             if (t.bonus && t.bonus.key === 'inv') {

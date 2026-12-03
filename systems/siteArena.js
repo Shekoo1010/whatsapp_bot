@@ -1,4 +1,5 @@
 'use strict'
+const boxCap = require('./boxCap')
 
 // 🏟️ أرينا PvP (النسخة 3) على الموقع — /u/<كود>/pvp  (ليس /arena: هذا المسار لساحة قتال التحدي بـ siteChallenge.js)
 // نفس منطق أمر الواتساب `.قتال pvp` بالضبط: نفس systems/pvpBattle.js (فرق 3 شخصيات + معدات + سلاح + إيكو)،
@@ -553,7 +554,7 @@ module.exports = function createSiteArena(deps) {
 
                 const boxInfo = RANK_BOX_MAP[rankKeyOf(winner.rank)] || RANK_BOX_MAP['برونزي']
                 winner.boxes = winner.boxes || {}
-                winner.boxes[boxInfo.key] = (winner.boxes[boxInfo.key] || 0) + 1
+                boxCap.giveBoxes(winner, boxInfo.key, 1)
 
                 // 🎯 مهمة الفوز اليومية/الأسبوعية (للمهاجم فقط — المدافع ما شارك)
                 if (winner === attacker && trackWin) { try { await trackWin(attacker) } catch (e) {} }

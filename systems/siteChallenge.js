@@ -8,6 +8,7 @@
 // =====================================================================
 
 'use strict'
+const boxCap = require('./boxCap')
 
 const crypto = require('crypto')
 const UI = require('./siteChallengeUI')
@@ -216,9 +217,9 @@ module.exports = function createSiteChallenge(deps) {
 
         let boxReward = ''
         const randomBox = Math.random()
-        if (randomBox < 0.60) { winnerData.boxes.basic += 1; boxReward = '📦 صندوق عادي' }
-        else if (randomBox < 0.90) { winnerData.boxes.rare += 1; boxReward = '🎁 صندوق نادر' }
-        else { winnerData.boxes.epic += 1; boxReward = '✨ صندوق ملحمي' }
+        if (randomBox < 0.60) { boxCap.giveBoxes(winnerData, 'basic', 1); boxReward = '📦 صندوق عادي' }
+        else if (randomBox < 0.90) { boxCap.giveBoxes(winnerData, 'rare', 1); boxReward = '🎁 صندوق نادر' }
+        else { boxCap.giveBoxes(winnerData, 'epic', 1); boxReward = '✨ صندوق ملحمي' }
 
         loserData.losses += 1
         const loseXp = addCommandXp(loserData, COMMAND_XP.challengeLose)

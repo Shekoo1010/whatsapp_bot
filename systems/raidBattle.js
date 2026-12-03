@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 const Player =
 require('../models/Player')
 
@@ -1689,17 +1690,11 @@ ${raid.bossName}
 
             if (reward.boxes) {
 
-                targetPlayer.boxes.sss_chance =
-                    (targetPlayer.boxes.sss_chance || 0) +
-                    (reward.boxes.sss_chance || 0)
+                boxCap.giveBoxes(targetPlayer, 'sss_chance', reward.boxes.sss_chance)
 
-                targetPlayer.boxes.sss_high =
-                    (targetPlayer.boxes.sss_high || 0) +
-                    (reward.boxes.sss_high || 0)
+                boxCap.giveBoxes(targetPlayer, 'sss_high', reward.boxes.sss_high)
 
-                targetPlayer.boxes.legendary =
-                    (targetPlayer.boxes.legendary || 0) +
-                    (reward.boxes.legendary || 0)
+                boxCap.giveBoxes(targetPlayer, 'legendary', reward.boxes.legendary)
 
             }
 

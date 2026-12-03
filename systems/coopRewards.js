@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 const Player = require('../models/Player')
 
 const rewards = require('../data/coopRewards')
@@ -191,9 +192,7 @@ async function giveRewards(coop) {
 
             const key = BOX_KEYS[box.id] || box.id
 
-            player.boxes[key] =
-                (player.boxes[key] || 0)
-                + box.amount
+            boxCap.giveBoxes(player, key, box.amount)
 
         }
 

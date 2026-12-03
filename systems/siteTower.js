@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/siteTower.js
 // 🗼 برج الأبطال من الموقع — /u/:code/tower  +  POST /tower/climb
@@ -91,7 +92,7 @@ module.exports = function createSiteTower(deps) {
 
         if (reward.box) {
             if (!player.boxes) player.boxes = {}
-            player.boxes[reward.box] = (player.boxes[reward.box] || 0) + 1
+            boxCap.giveBoxes(player, reward.box, 1)
         }
 
         if (floor.floor <= 30) player.attackBonus = (player.attackBonus || 0) + 5

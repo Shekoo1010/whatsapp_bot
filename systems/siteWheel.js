@@ -1,4 +1,5 @@
 'use strict'
+const boxCap = require('./boxCap')
 
 /**
  * 🎡 عجلة الحظ اليومية — /u/:code/wheel
@@ -149,7 +150,7 @@ function createSiteWheel({ Player, getRandomCharacterByRarity, getCharByNameRari
                 p.bonusPulls = (p.bonusPulls || 0) + pd.v
             } else if (BOX_FIELD[pd.k]) {
                 p.boxes = p.boxes || {}
-                p.boxes[BOX_FIELD[pd.k]] = (p.boxes[BOX_FIELD[pd.k]] || 0) + 1
+                boxCap.giveBoxes(p, BOX_FIELD[pd.k], 1)
             } else if (pd.k === 'xp') {
                 p.xp = (p.xp || 0) + pd.v // رفع المستوى تلقائي بـ pre-save بـ Player.js
             } else if (pd.k === 'money') {

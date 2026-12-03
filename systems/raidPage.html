@@ -714,7 +714,7 @@ function setCoins(n){const t='🪙 '+nf(n);q('#shopC').textContent=t;q('#shopFab
 function render(){
  if(!ST)return;setCoins(ST.coins);
  q('#shopL').innerHTML=ST.items.map(it=>{const can=!it.used&&ST.coins>=it.cost;
-  return '<div class="it'+(it.used?' used':'')+'"><div class="ic">'+it.icon+'</div><div><b>'+se(it.name)+'<span class="bd '+(it.period==='daily'?'d':'w')+'">'+(it.period==='daily'?'يومي':'أسبوعي')+'</span></b><small>'+se(it.desc)+'</small>'+(it.used?'<small>يتجدد بعد <span class="tm" data-r="'+it.resetAt+'"></span></small>':'')+'</div><button class="by" data-b="'+it.id+'"'+(can?'':' disabled')+'>'+(it.used?'تم الشراء':(it.pick?'اختيار':'شراء'))+'<i>🪙 '+it.cost+'</i></button></div>'}).join('')}
+  return '<div class="it'+(it.used?' used':'')+'"><div class="ic">'+it.icon+'</div><div><b>'+se(it.name)+'<span class="bd '+(it.period==='daily'?'d':'w')+'">'+(it.period==='daily'?'يومي':'أسبوعي')+'</span></b><small>'+se(it.desc)+'</small>'+(it.pick?'<small style="color:#ff3b4e;font-weight:800">⚠️ تنبيه: هذه الشخصية تُحسب ضمن كتاب المجموعة</small>':'')+(it.used?'<small>يتجدد بعد <span class="tm" data-r="'+it.resetAt+'"></span></small>':'')+'</div><button class="by" data-b="'+it.id+'"'+(can?'':' disabled')+'>'+(it.used?'تم الشراء':(it.pick?'اختيار':'شراء'))+'<i>🪙 '+it.cost+'</i></button></div>'}).join('')}
 async function load(){const r=await api('/raid/shop/state');if(r&&r.ok){ST=r;render()}else toast((r&&r.message)||'تعذّر تحميل المتجر')}
 function open(){q('#shop').classList.add('on');document.body.style.overflow='hidden';load()}
 function close(){q('#shop').classList.remove('on');document.body.style.overflow=''}

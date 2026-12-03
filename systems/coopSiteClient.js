@@ -400,7 +400,7 @@ module.exports = String.raw`
       if(it.needsTarget==='character'){sel='<select data-t="'+esc(it.id)+'">'+((TARGETS||[]).map(function(n){return '<option>'+esc(n)+'</option>'}).join('')||'<option value="">لا شخصيات SSS</option>')+'</select>'}
       if(it.needsTarget==='sssCatalog'){sel='<input class="sssq" data-t="'+esc(it.id)+'" list="sssdl" placeholder="اكتب اسم شخصية SSS…" autocomplete="off"><datalist id="sssdl">'+(SSSLIST||[]).map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
       var dis=!it.available||it.left<=0||s.coins<it.price;
-      return '<div class="si"><div class="nm">'+esc(it.name)+'<div class="sm">متبقي هذا الأسبوع: '+it.left+' / '+it.weeklyLimit+(it.available?'':' · غير متاح')+'</div></div>'+sel+'<button data-id="'+esc(it.id)+'"'+(dis?' disabled':'')+'>🪙 '+fmt(it.price)+'</button></div>'}).join('');
+      return '<div class="si"><div class="nm">'+esc(it.name)+'<div class="sm">متبقي هذا الأسبوع: '+it.left+' / '+it.weeklyLimit+(it.available?'':' · غير متاح')+'</div>'+(it.needsTarget==='sssCatalog'?'<div class="sm" style="color:#ff3b4e;font-weight:800">⚠️ تنبيه: هذه الشخصية تُحسب ضمن كتاب المجموعة</div>':'')+'</div>'+sel+'<button data-id="'+esc(it.id)+'"'+(dis?' disabled':'')+'>🪙 '+fmt(it.price)+'</button></div>'}).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#shopv button[data-id]'),function(b){
       b.onclick=function(){
         var id=b.getAttribute('data-id'),body={id:id},sel=document.querySelector('#shopv [data-t="'+id+'"]');

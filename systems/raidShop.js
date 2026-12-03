@@ -1,3 +1,4 @@
+const boxCap = require('./boxCap')
 // =====================================================================
 // systems/raidShop.js — 🛒 متجر الرايد (عملات الرايد 🪙)
 //
@@ -83,8 +84,8 @@ function createRaidShop({ Player, getCatalog }) {
         if (it.id === 'duel')        { upd.$inc.duelPulls = 5; got = '+5 سحبات ديول' }
         else if (it.id === 'money')  { upd.$inc.money = 200000; got = '+200,000 مال' }
         else if (it.id === 'pulls')  { upd.$inc.bonusPulls = 5; got = '+5 سحبات شخصيات' }
-        else if (it.id === 'high')   { upd.$inc['boxes.sss_high'] = 5; got = '+5 صناديق SSS High' }
-        else if (it.id === 'chance') { upd.$inc['boxes.sss_chance'] = 5; got = '+5 صناديق SSS Chance' }
+        else if (it.id === 'high')   { upd.$inc['boxes.sss_high'] = 5; filter.$expr = boxCap.shopExpr(5); got = '+5 صناديق SSS High' }
+        else if (it.id === 'chance') { upd.$inc['boxes.sss_chance'] = 5; filter.$expr = boxCap.shopExpr(5); got = '+5 صناديق SSS Chance' }
         else if (it.id === 'shards') {
             let owned = null
             try { owned = (await Player.findOne({ userId }).select('shards').lean() || {}).shards } catch (e) { owned = null }
@@ -114,10 +115,12 @@ function createRaidShop({ Player, getCatalog }) {
         } catch (e) { console.error('raid shop buy error:', e); return { ok: false, code: 'SERVER', message: 'خطأ بالخادم' } }
 
         if (!after) { // نحدد سبب الرفض بدون ما نغيّر شي
-            const p = await Player.findOne({ userId }).select('raidCoins raidShop maxCharacters characters.name').lean()
+            const p = await Player.findOne({ userId }).select('raidCoins raidShop maxCharacters characters.name boxes').lean()
             if (!p) return { ok: false, code: 'NO_PLAYER', message: 'لا يوجد حساب.' }
             if ((Number(p.raidCoins) || 0) < it.cost) return { ok: false, code: 'COINS', message: 'عملات الرايد غير كافية.' }
             if (p.raidShop && p.raidShop[it.id] && p.raidShop[it.id].k === key) return { ok: false, code: 'LIMIT', message: it.period === 'daily' ? 'اشتريته اليوم — يتجدد منتصف الليل.' : 'اشتريته هذا الأسبوع — يتجدد الجمعة.' }
+            const boxType = { high: 'sss_high', chance: 'sss_chance' }[it.id]
+            if (boxType && !boxCap.canFit(p, 5)) return { ok: false, code: 'BOXFULL', message: boxCap.fullMessage }
             if (it.id === 'char') {
                 if ((p.characters || []).some(c => c.name === opt.name)) return { ok: false, code: 'OWNED', message: 'تملك هذه الشخصية مسبقاً.' }
                 if ((p.characters || []).length >= (p.maxCharacters || 30)) return { ok: false, code: 'FULL', message: 'مخزون الشخصيات ممتلئ.' }

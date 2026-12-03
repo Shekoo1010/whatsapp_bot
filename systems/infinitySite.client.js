@@ -505,7 +505,7 @@ function renderShop() {
     var el = $('#ps'); if (!SHOP) { el.innerHTML = '<div class="muted">تعذر تحميل المتجر</div>'; return; }
     el.innerHTML = '<div class="coins"><div>🪙 عملات المتجر: ' + fm(SHOP.coins) + '</div><div>♾️ عملات انفينتي: ' + fm(SHOP.stock) + '</div></div>' +
         SHOP.items.map(function (it) {
-            return '<div class="item"><div class="t"><b>' + esc(it.name) + '</b><small>' + esc(it.desc) + ' · 🪙 ' + fm(it.price) + ' · متبقي ' + it.left + '/' + it.weeklyLimit + (it.weeklyLimit && !it.owned ? ' هذا الأسبوع' : '') + '</small>' +
+            return '<div class="item"><div class="t"><b>' + esc(it.name) + '</b><small>' + esc(it.desc) + ' · 🪙 ' + fm(it.price) + ' · متبقي ' + it.left + '/' + it.weeklyLimit + (it.weeklyLimit && !it.owned ? ' هذا الأسبوع' : '') + '</small>' + (it.needsTarget === 'sssCatalog' ? '<small style="color:#ff3b4e;font-weight:800;display:block">⚠️ تنبيه: هذه الشخصية تُحسب ضمن كتاب المجموعة</small>' : '') +
                 (it.needsTarget === 'sssCatalog' ? '<input data-t="' + it.id + '" list="sssdl" placeholder="اكتب اسم شخصية SSS…" autocomplete="off" style="max-width:180px"><datalist id="sssdl">' + SSSLIST.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' : it.needsTarget ? '<select data-t="' + it.id + '"><option value="">اختر الشخصية</option>' + TARGETS.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
                 '<button data-b="' + it.id + '"' + (it.left <= 0 || !it.available || SHOP.coins < it.price ? ' disabled' : '') + '>' + (it.owned ? 'مملوك' : 'شراء') + '</button></div>';
         }).join('');
