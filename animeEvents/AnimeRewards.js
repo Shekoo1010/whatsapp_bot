@@ -1,3 +1,4 @@
+const boxCap = require('../systems/boxCap')
 const Player = require("../models/Player")
 const characters = require("../characters.json")
 
@@ -151,7 +152,7 @@ return {
     // =========================
     if (roll < 85) {
 
-        player.boxes.legendary = (player.boxes.legendary || 0) + 1
+        boxCap.giveBoxes(player, 'legendary', 1)
 
         await player.save()
 
@@ -208,7 +209,7 @@ return {
     // =========================
     if (roll < 95) {
 
-        player.boxes.sss_high = (player.boxes.sss_high || 0) + 1
+        boxCap.giveBoxes(player, 'sss_high', 1)
 
         await player.save()
 
@@ -229,7 +230,7 @@ return {
     // 📦 صندوق SSS Chance 5%
     // =========================
 
-    player.boxes.sss_chance = (player.boxes.sss_chance || 0) + 1
+    boxCap.giveBoxes(player, 'sss_chance', 1)
 
     await player.save()
 
