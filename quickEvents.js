@@ -1,3 +1,4 @@
+const boxCap = require('./systems/boxCap')
 const crypto = require('crypto')
 const Player = require('./models/Player')
 const characters = require('./characters.json')
@@ -256,10 +257,7 @@ async function giveQuickReward(userId) {
 
     const [boxKey, boxText] = boxMap[reward.type] || boxMap.box_legendary
 
-    await Player.updateOne(
-        { userId },
-        { $inc: { [`boxes.${boxKey}`]: 1 } }
-    )
+    await Player.collection.updateOne({ userId }, boxCap.grantPipeline({ boxes: { [boxKey]: 1 } }))
 
     return boxText
 }

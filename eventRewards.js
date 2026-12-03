@@ -1,3 +1,4 @@
+const boxCap = require('./systems/boxCap')
 const Player =
 require('./models/Player')
 
@@ -69,7 +70,7 @@ else if (roll < 70) {
 // Basic
 else if (roll < 78) {
 
-    player.boxes.basic += 1
+    boxCap.giveBoxes(player, 'basic', 1)
 
     rewardText =
         '📦 صندوق Basic'
@@ -78,7 +79,7 @@ else if (roll < 78) {
 // Rare
 else if (roll < 84) {
 
-    player.boxes.rare += 1
+    boxCap.giveBoxes(player, 'rare', 1)
 
     rewardText =
         '📦 صندوق Rare'
@@ -87,7 +88,7 @@ else if (roll < 84) {
 // Epic
 else if (roll < 89) {
 
-    player.boxes.epic += 1
+    boxCap.giveBoxes(player, 'epic', 1)
 
     rewardText =
         '📦 صندوق Epic'
@@ -96,7 +97,7 @@ else if (roll < 89) {
 // Legendary
 else if (roll < 93) {
 
-    player.boxes.legendary += 1
+    boxCap.giveBoxes(player, 'legendary', 1)
 
     rewardText =
         '📦 صندوق Legendary'
@@ -105,7 +106,7 @@ else if (roll < 93) {
 // SSS Chance
 else if (roll < 96) {
 
-    player.boxes.sss_chance += 1
+    boxCap.giveBoxes(player, 'sss_chance', 1)
 
     rewardText =
         '💎 صندوق SSS Chance'
@@ -114,7 +115,7 @@ else if (roll < 96) {
 // SSS High
 else if (roll < 98) {
 
-    player.boxes.sss_high += 1
+    boxCap.giveBoxes(player, 'sss_high', 1)
 
     rewardText =
         '💎 صندوق SSS High'

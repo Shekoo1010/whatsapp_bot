@@ -1,3 +1,4 @@
+const boxCap = require('./systems/boxCap')
 // =========================================================================
 // shipActions.js — منطق السفينة المشترك بين أوامر الواتس والموقع
 // =========================================================================
@@ -137,6 +138,12 @@ async function buyShipItem(userId, sel = {}) {
             }
 
             shardName = names[Math.floor(Math.random() * names.length)]
+        }
+
+        // 📦 حد الصناديق: نرفض الشراء بدون خصم
+        const boxType = { legendary_box: 'legendary', sss_chance: 'sss_chance', sss_high: 'sss_high' }[item.id]
+        if (boxType && !boxCap.canFit(player, 1)) {
+            return fail('BOX_FULL', boxCap.fullMessage)
         }
 
         // ─── التنفيذ ───

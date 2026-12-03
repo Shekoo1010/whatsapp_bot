@@ -1,3 +1,4 @@
+const boxCap = require('./systems/boxCap')
 const mongoose = require('mongoose')
 const Player = require('./models/Player')
 const characters = require('./characters.json')
@@ -895,7 +896,7 @@ async function giveReward(member, reward) {
     if (reward.boxes) {
         member.boxes = member.boxes || {}
         for (const [k, n] of Object.entries(reward.boxes)) {
-            member.boxes[k] = (member.boxes[k] || 0) + n
+            boxCap.giveBoxes(member, k, n)
         }
         if (typeof member.markModified === 'function') member.markModified('boxes')
     }

@@ -1,3 +1,4 @@
+const boxCap = require('./systems/boxCap')
 require('./groupRemap') // 🔁 يوحّد ايدي القروب في كل الملفات (لازم أول سطر)
 // 🔇 يمنع سيل سجلات libsignal (Closing/Opening session ...) — تطبع كائنات جلسات كاملة (فيها مفاتيح) وتملأ اللوج وتستهلك ذاكرة
 {
@@ -2446,9 +2447,7 @@ async function checkAndGrantAchievement(
 
             for (const boxType in tierDef.boxes) {
 
-                player.boxes[boxType] =
-                    (player.boxes[boxType] || 0) +
-                    tierDef.boxes[boxType]
+                boxCap.giveBoxes(player, boxType, tierDef.boxes[boxType])
             }
         }
 
@@ -3813,8 +3812,7 @@ ${oldTier} ⬅️ ${playerData.rankTier}`
     const reward = rankTierInfo(playerData.rankTier)
 
     playerData.boxes = playerData.boxes || {}
-    playerData.boxes[reward.boxKey] =
-        (playerData.boxes[reward.boxKey] || 0) + 1
+    boxCap.giveBoxes(playerData, reward.boxKey, 1)
 
     // addMoney تحفظ اللاعب بنفسها (وتشمل تغيير الصناديق أعلاه بما أنها نفس المستند)
     await playerData.addMoney(reward.money)
@@ -4135,8 +4133,9 @@ async function processLevelUps(me) {
     const specialLines = []
 
     const addBox = (type, amount) => {
-        me.boxes[type] = (me.boxes[type] || 0) + amount
-        gained.boxes[type] += amount
+        const r = boxCap.giveBoxes(me, type, amount)
+        gained.boxes[type] += r.added
+        gained.money += r.converted * boxCap.MONEY_PER_BOX
     }
 
     while ((me.level || 1) < MAX && (me.xp || 0) >= Player.xpForLevel(me.level || 1)) {
@@ -7437,8 +7436,7 @@ async function distributeDailyContributionRewards(sock) {
 
             player.boxes = player.boxes || {}
 
-            player.boxes.sss_high =
-                (player.boxes.sss_high || 0) + 1
+            boxCap.giveBoxes(player, 'sss_high', 1)
 
             extras += `\n📦 +1 صندوق SSS High`
             siteBoxes = 1
@@ -7553,8 +7551,7 @@ async function distributeDailyContributionRewards(sock) {
 
             player.boxes = player.boxes || {}
 
-            player.boxes.sss_high =
-                (player.boxes.sss_high || 0) + 1
+            boxCap.giveBoxes(player, 'sss_high', 1)
 
             const ent = entOf(player)
             ent.roles.push('killer')
@@ -17493,17 +17490,17 @@ const randomBox = Math.random()
 
 if (randomBox < 0.60) {
 
-    winnerData.boxes.basic += 1
+    boxCap.giveBoxes(winnerData, 'basic', 1)
     boxReward = '📦 صندوق عادي'
 
 } else if (randomBox < 0.90) {
 
-    winnerData.boxes.rare += 1
+    boxCap.giveBoxes(winnerData, 'rare', 1)
     boxReward = '🎁 صندوق نادر'
 
 } else {
 
-    winnerData.boxes.epic += 1
+    boxCap.giveBoxes(winnerData, 'epic', 1)
     boxReward = '✨ صندوق ملحمي'
 }
 
@@ -17929,17 +17926,17 @@ const randomBox = Math.random()
 
 if (randomBox < 0.60) {  
 
-    winnerData.boxes.basic += 1  
+    boxCap.giveBoxes(winnerData, 'basic', 1)  
     boxReward = '📦 صندوق عادي'
 
 } else if (randomBox < 0.90) {
 
-winnerData.boxes.rare += 1  
+boxCap.giveBoxes(winnerData, 'rare', 1)  
     boxReward = '🎁 صندوق نادر'  
 
 } else {  
 
-    winnerData.boxes.epic += 1  
+    boxCap.giveBoxes(winnerData, 'epic', 1)  
     boxReward = '✨ صندوق ملحمي'  
 }  
 
@@ -18448,17 +18445,17 @@ const randomBox = Math.random()
 
 if (randomBox < 0.60) {  
 
-    winnerData.boxes.basic += 1  
+    boxCap.giveBoxes(winnerData, 'basic', 1)  
     boxReward = '📦 صندوق عادي'
 
 } else if (randomBox < 0.90) {
 
-winnerData.boxes.rare += 1  
+boxCap.giveBoxes(winnerData, 'rare', 1)  
     boxReward = '🎁 صندوق نادر'  
 
 } else {  
 
-    winnerData.boxes.epic += 1  
+    boxCap.giveBoxes(winnerData, 'epic', 1)  
     boxReward = '✨ صندوق ملحمي'  
 }  
 
@@ -19883,8 +19880,7 @@ ${floor.power}`
                 player.boxes = {}
             }
 
-            player.boxes[reward.box] =
-                (player.boxes[reward.box] || 0) + 1
+            boxCap.giveBoxes(player, reward.box, 1)
         }
 
         if (floor.floor <= 30) {
@@ -22307,6 +22303,10 @@ if (text === '.بيع_رفيق') {
             companionsData.getCompanionBonus('duck', player.companion.level)
     }
 
+    if (boxCap.charRoom(player) < 1) {
+        return sock.sendMessage(msg.key.remoteJid, { text: boxCap.charFullMessage })
+    }
+
     const character = getRandomCharacterByBox(boxType, duckBonus)
 
     // ⚛️ تحديث ذري واحد: ينقص الصندوق + يضيف الشخصية + العداد + الخبرة بنفس العملية،
@@ -22315,7 +22315,7 @@ if (text === '.بيع_رفيق') {
     const _openXp = addCommandXp(player, COMMAND_XP.openBox)
 
     const _updated = await Player.findOneAndUpdate(
-        { userId, [`boxes.${boxType}`]: { $gt: 0 } },
+        { userId, [`boxes.${boxType}`]: { $gt: 0 }, $expr: boxCap.roomExpr(1) },
         {
             $inc: { [`boxes.${boxType}`]: -1, boxesOpened: 1, xp: _openXp , __v: 1 },
             // إضافة الشخصية حتى لو كانت مكررة
@@ -22387,6 +22387,8 @@ ${character.anime}
         {
             text:
 `🎁 ════〔 صناديقك 〕════
+
+♻️ الحد 100 لمجموع كل الأنواع، والزائد يتحول 10,000 مال
 
 📦 Basic: ${player.boxes.basic || 0}${_bh('.فتحبكج basic')}
 
@@ -22516,11 +22518,15 @@ ${WA_BOX_OPEN_DISABLED ? '🌐 الفتح من الموقع فقط — اكتب 
 
     // ⚛️ تحديث ذري (نفس أسلوب .فتح): لا يعطي شخصيتين من صندوق واحد لو وصلت رسالتان معاً
     // (boxType هنا مضمون من القائمة المسموحة: default بالـ switch أعلاه يرجع قبل هذا السطر)
+    if (boxCap.charRoom(player) < 1) {
+        return sock.sendMessage(msg.key.remoteJid, { text: boxCap.charFullMessage })
+    }
+
     // ⭐ خبرة الفتح (نفس .فتح)
     const _packXp = addCommandXp(player, COMMAND_XP.openBox)
 
     const _updatedPack = await Player.findOneAndUpdate(
-        { userId, [`boxes.${boxType}`]: { $gt: 0 } },
+        { userId, [`boxes.${boxType}`]: { $gt: 0 }, $expr: boxCap.roomExpr(1) },
         {
             $inc: { [`boxes.${boxType}`]: -1, boxesOpened: 1, xp: _packXp , __v: 1 },
             $push: { characters: character }
@@ -23282,6 +23288,10 @@ if (player.towerTickets < prices[item]) {
 })
 }
 
+if (!boxCap.canFit(player, 1)) {
+    return sock.sendMessage(msg.key.remoteJid, { text: boxCap.fullMessage })
+}
+
 player.towerTickets -= prices[item]
 
 player.boxes[item] =
@@ -23574,14 +23584,14 @@ const charName = args.slice(1).join(' ')
         }
 
         // 💰 حدود سعر المزاد حسب الندرة والتطوير
-        // شخصية SSS عادية (بدون تطوير): 10,000,000
+        // شخصية SSS عادية (بدون تطوير): 5,000,000
         // كل خطوة تطوير (SSS+، SSS++، UR I...) تزيد الحد مليون، بحد أقصى 20,000,000
         let auctionPriceLimit
 
         if (character.rarity === 'SSS') {
 
             const evolutionLevel = character.evolutionLevel || 0
-            const baseLimit = 10000000
+            const baseLimit = 5000000
             const evolutionBonus = evolutionLevel * 1000000
 
             auctionPriceLimit =
@@ -25811,7 +25821,13 @@ ${borrowedToday}
 
     }
 
-    const totalBoxes = player.boxes[boxType]
+    const room = boxCap.charRoom(player)
+    if (room < 1) {
+        return sock.sendMessage(msg.key.remoteJid, { text: boxCap.charFullMessage })
+    }
+
+    const ownedBoxes = player.boxes[boxType]
+    const totalBoxes = Math.min(ownedBoxes, room) // الباقي يبقى بمخزون الصناديق
 
     const rewards = []
 
@@ -25847,9 +25863,9 @@ ${borrowedToday}
     const _allXp = addCommandXp(player, COMMAND_XP.openBox * totalBoxes)
 
     const _updatedAll = await Player.findOneAndUpdate(
-        { userId, [`boxes.${boxType}`]: totalBoxes },
+        { userId, [`boxes.${boxType}`]: ownedBoxes, $expr: boxCap.roomExpr(totalBoxes) },
         {
-            $set: { [`boxes.${boxType}`]: 0 },
+            $set: { [`boxes.${boxType}`]: ownedBoxes - totalBoxes },
             $inc: { boxesOpened: totalBoxes, xp: _allXp , __v: 1 },
             $push: { characters: { $each: rewards } }
         },
@@ -29493,6 +29509,7 @@ if (!giftResult.ok) {
         BAD_INDEX: '❌ رقم شخصية غير صحيح ضمن الأرقام اللي كتبتها.',
         DUP_INDEX: '❌ فيه رقم شخصية مكرر بالطلب، اكتب كل رقم مرة وحدة.',
         TOO_MANY: `❌ الحد الأقصى ${MAX_GIFT_CHARACTERS} شخصيات بكل عملية إهداء.`,
+        TARGET_FULL: '❌ لا يمكن الإهداء: مخزون المستلم وصل الحد الأقصى (السعة + 100). لم يُخصم منك شيء.',
         STALE: '⚠️ تغيّرت شخصياتك منذ طلب الإهداء، أعد كتابة أمر .اهداء.',
         TX_FAILED: '❌ صار خطأ تقني أثناء تنفيذ الإهداء.\n\n✅ لم يُخصم منك أي شيء، ولا شيء وصل للطرف الآخر — حاول مرة ثانية.'
     }
@@ -33805,9 +33822,9 @@ await player.addMoney(happyMissionMoney)
 
 player.xp += applyDogBonus(player, 5000)
 
-player.boxes.legendary += 1
+boxCap.giveBoxes(player, 'legendary', 1)
 
-player.boxes.sss_chance += 1
+boxCap.giveBoxes(player, 'sss_chance', 1)
 
 m.claimed = true
 
@@ -34137,9 +34154,9 @@ if (text === '.استلام_الاسبوعية') {
 
         if (!player.boxes) player.boxes = {}
 
-        player.boxes.legendary = (player.boxes.legendary || 0) + 2
+        boxCap.giveBoxes(player, 'legendary', 2)
 
-        player.boxes.sss_chance = (player.boxes.sss_chance || 0) + 2
+        boxCap.giveBoxes(player, 'sss_chance', 2)
 
         w.claimed = true
 
@@ -37065,19 +37082,19 @@ if (!player) {
 
             await player.addMoney(500000, { save: false })
             player.xp += applyDogBonus(player, 100000)
-            player.boxes.sss_high += 1
+            boxCap.giveBoxes(player, 'sss_high', 1)
 
         } else if (i === 1) {
 
             await player.addMoney(250000, { save: false })
             player.xp += applyDogBonus(player, 50000)
-            player.boxes.sss_chance += 1
+            boxCap.giveBoxes(player, 'sss_chance', 1)
 
         } else if (i === 2) {
 
             await player.addMoney(100000, { save: false })
             player.xp += applyDogBonus(player, 25000)
-            player.boxes.legendary += 1
+            boxCap.giveBoxes(player, 'legendary', 1)
         }
 
         await player.save()
@@ -39579,7 +39596,7 @@ ${rosterText(teamB)}
                 const boxInfo = rankBoxMap[winnerRankName] || rankBoxMap['برونزي']
 
                 winner.boxes = winner.boxes || {}
-                winner.boxes[boxInfo.key] = (winner.boxes[boxInfo.key] || 0) + 1
+                boxCap.giveBoxes(winner, boxInfo.key, 1)
 
                 await attacker.save()
                 await defender.save()
@@ -39761,15 +39778,15 @@ for (let i = 5; i <= Math.min(me.level, 100); i += 5) {
 
   switch (i) {
     case 10:
-      me.boxes.basic += 5
+      boxCap.giveBoxes(me, 'basic', 5)
       break
 
     case 20:
-      me.boxes.rare += 3
+      boxCap.giveBoxes(me, 'rare', 3)
       break
 
     case 30:
-      me.boxes.rare += 5
+      boxCap.giveBoxes(me, 'rare', 5)
       break
   }
 
@@ -41397,11 +41414,9 @@ if (first) {
 
     firstDoc.boxes = firstDoc.boxes || {}
 
-    firstDoc.boxes.sss_high =
-        (firstDoc.boxes.sss_high || 0) + 1
+    boxCap.giveBoxes(firstDoc, 'sss_high', 1)
 
-    firstDoc.boxes.sss_chance =
-        (firstDoc.boxes.sss_chance || 0) + 1
+    boxCap.giveBoxes(firstDoc, 'sss_chance', 1)
 
     let firstRewardChar = null
 
@@ -41436,24 +41451,24 @@ if (first) {
 }
 
 if (second) {
-    boxOps.push({ updateOne: { filter: { userId: second.userId }, update: { $inc: { 'boxes.sss_high': 2, 'boxes.legendary': 2 } } } })
+    boxOps.push({ updateOne: { filter: { userId: second.userId }, update: boxCap.grantPipeline({ boxes: { sss_high: 2, legendary: 2 } }) } })
 }
 
 if (third) {
-    boxOps.push({ updateOne: { filter: { userId: third.userId }, update: { $inc: { 'boxes.sss_high': 1, 'boxes.legendary': 2 } } } })
+    boxOps.push({ updateOne: { filter: { userId: third.userId }, update: boxCap.grantPipeline({ boxes: { sss_high: 1, legendary: 2 } }) } })
 }
 
 for (let i = 3; i < top15.length; i++) {
 
     const inc = i <= 9
-        ? { 'boxes.legendary': 2, 'boxes.epic': 2 }
-        : { 'boxes.epic': 2, 'boxes.rare': 2 }
+        ? { legendary: 2, epic: 2 }
+        : { epic: 2, rare: 2 }
 
-    boxOps.push({ updateOne: { filter: { userId: top15[i].userId }, update: { $inc: inc } } })
+    boxOps.push({ updateOne: { filter: { userId: top15[i].userId }, update: boxCap.grantPipeline({ boxes: inc }) } })
 }
 
 if (boxOps.length) {
-    await Player.bulkWrite(boxOps, { ordered: false })
+    await Player.collection.bulkWrite(boxOps, { ordered: false })
 }
 
 let result =
