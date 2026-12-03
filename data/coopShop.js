@@ -45,7 +45,15 @@ module.exports = [
     name: "🧩 Character Shard",
     price: 400,
     amount: 1,
-    weeklyLimit: 10
+    weeklyLimit: 5
+},
+
+{
+    id: "sssChar",
+    name: "🌟 شخصية SSS من اختيارك",
+    price: 500,
+    amount: 1,
+    weeklyLimit: 1
 },
 
 {

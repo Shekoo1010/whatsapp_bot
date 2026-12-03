@@ -19,6 +19,8 @@ module.exports = [
 
 { id: 'gold10m', name: '💰 10,000,000 ذهب',        desc: 'تساعدك على متطلب الـ 50 مليون',               price: 150,  amount: 10000000, weeklyLimit: 3 },
 
+{ id: 'sssChar', name: '🌟 شخصية SSS من اختيارك', desc: 'اختر أي شخصية SSS وتُضاف لمخزونك وتفتح مكانها بكتاب المجموعة', price: 150, amount: 1, weeklyLimit: 1, needsTarget: 'sssCatalog' },
+
 { id: 'badge',   name: '🏅 لقب «حارس اللانهاية»',  desc: 'لقب حصري (مرة واحدة فقط)',                    price: 800,  amount: 1,  weeklyLimit: 1, lifetime: true }
 
 ]
