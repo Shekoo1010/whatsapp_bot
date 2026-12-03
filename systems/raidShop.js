@@ -78,6 +78,7 @@ function createRaidShop({ Player, getCatalog }) {
         const filter = { userId, raidCoins: { $gte: it.cost }, [`raidShop.${it.id}.k`]: { $ne: key } }
         const upd = { $inc: { raidCoins: -it.cost }, $set: { [`raidShop.${it.id}.k`]: key } }
         let got = ''
+        let grantedChar = null // 📖 لتسجيل شخصية SSS بكتاب المجموعة بعد نجاح الشراء
 
         if (it.id === 'duel')        { upd.$inc.duelPulls = 5; got = '+5 سحبات ديول' }
         else if (it.id === 'money')  { upd.$inc.money = 200000; got = '+200,000 مال' }
@@ -104,6 +105,7 @@ function createRaidShop({ Player, getCatalog }) {
             filter['characters.name'] = { $ne: base.name }
             filter.$expr = { $lt: [{ $size: { $ifNull: ['$characters', []] } }, { $ifNull: ['$maxCharacters', 30] }] }
             got = `🌟 ${base.name}`
+            grantedChar = base
         }
 
         let after = null
@@ -121,6 +123,11 @@ function createRaidShop({ Player, getCatalog }) {
                 if ((p.characters || []).length >= (p.maxCharacters || 30)) return { ok: false, code: 'FULL', message: 'مخزون الشخصيات ممتلئ.' }
             }
             return { ok: false, code: 'FAILED', message: 'تعذّر الشراء، حاول مرة ثانية.' }
+        }
+
+        // 📖 شخصية SSS من «شخصية من اختيارك» تفتح مكانها بكتاب المجموعة (نفس تسجيل السحب)
+        if (grantedChar && grantedChar.rarity === 'SSS') {
+            try { await require('./siteCodexBook').recordPull(userId, grantedChar) } catch (e) { /* الكتاب ما يكسر الشراء */ }
         }
 
         try { // سجل الجوائز بالموقع

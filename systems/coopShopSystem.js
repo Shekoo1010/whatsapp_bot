@@ -48,11 +48,44 @@ const GRANTERS = {
 }
 
 // عناصر تحتاج اختيار هدف من اللاعب قبل الشراء
-const NEEDS_TARGET = { characterShard: 'character' }
+// sssCatalog = يختار أي شخصية SSS من كل شخصيات البوت (وليس فقط التي يملكها)
+const NEEDS_TARGET = { characterShard: 'character', sssChar: 'sssCatalog' }
 
-function createCoopShopSystem({ Player, extraGranters = {}, onXp = null } = {}) {
+function createCoopShopSystem({ Player, getCatalog = null, extraGranters = {}, onXp = null } = {}) {
 
-    const granters = { ...GRANTERS, ...extraGranters }
+    const catalog = () => {
+        try { return (typeof getCatalog === 'function' ? getCatalog() : require('../characters.json')) || [] } catch (e) { return [] }
+    }
+
+    // 🌟 شخصية SSS اختيارية: تُضاف لمخزون اللاعب (نفس طريقة متجر الرايد) — لا تُخصم العملات لو فشل الاختيار
+    const sssCharGranter = (p, n, opts) => {
+        const name = String((opts && opts.character) || '').trim()
+        if (!name) throw Object.assign(new Error('اختر الشخصية'), { code: 'TARGET' })
+        const base = catalog().find(c => c && c.name === name && c.rarity === 'SSS')
+        if (!base) throw Object.assign(new Error('اختر شخصية SSS من القائمة'), { code: 'TARGET' })
+        const chars = p.characters || []
+        if (chars.some(c => c && c.name === base.name)) throw Object.assign(new Error('تملك هذه الشخصية مسبقاً'), { code: 'TARGET' })
+        if (chars.length >= (p.maxCharacters || 30)) throw Object.assign(new Error('مخزون الشخصيات ممتلئ'), { code: 'TARGET' })
+        const c = JSON.parse(JSON.stringify(base))
+        c.originalPower = c.power; c.evolutionLevel = 0; c.urAbilities = []; c.currentHp = c.power; c.dead = false
+        p.characters.push(c)
+        if (typeof p.markModified === 'function') p.markModified('characters')
+        if (opts) opts.__granted = base // لتسجيلها بكتاب المجموعة بعد الحفظ
+    }
+
+    const granters = { ...GRANTERS, sssChar: sssCharGranter, ...extraGranters }
+
+    // قائمة أسماء SSS (A-Z، بدون تكرار) لاختيار الشخصية الاختيارية
+    let sssCache = null, sssLen = -1
+    function getSssList() {
+        const cat = catalog()
+        if (sssCache && sssLen === cat.length) return sssCache
+        const set = new Set()
+        for (const c of cat) if (c && c.rarity === 'SSS' && c.name) set.add(String(c.name))
+        sssCache = [...set].sort((a, b) => a.localeCompare(b))
+        sssLen = cat.length
+        return sssCache
+    }
     const locks = new Set()
 
     function boughtMap(player, now = Date.now()) {
@@ -141,6 +174,11 @@ function createCoopShopSystem({ Player, extraGranters = {}, onXp = null } = {}) 
 
             await player.save()
 
+            // 📖 شخصية SSS الاختيارية تفتح مكانها بكتاب المجموعة (نفس تسجيل السحب)
+            if (item.id === 'sssChar' && opts.__granted) {
+                try { await require('./siteCodexBook').recordPull(userId, opts.__granted) } catch (e) {}
+            }
+
             if (item.id === 'xp' && onXp) {
                 try { await onXp(player, item.amount) } catch (e) {}
             }
@@ -154,7 +192,7 @@ function createCoopShopSystem({ Player, extraGranters = {}, onXp = null } = {}) 
         }
     }
 
-    return { getShop, getShardTargets, buy, weekKey }
+    return { getShop, getShardTargets, getSssList, buy, weekKey }
 }
 
 module.exports = { createCoopShopSystem, weekKey }

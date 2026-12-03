@@ -471,7 +471,7 @@ function renderEvolve(done) {
     if (EV.done) { el.innerHTML = '<div class="card2 idle"><div class="big">∞</div><h3>طوّرت انفينتي</h3><div class="muted">الشخصية: <b style="color:#ffe27a">' + esc(EV.done) + '</b><br>تطوير واحد فقط لكل لاعب.</div></div>' + (done || ''); return; }
     var N = EV.need, om = EV.omegas || [], ex = EV.exs || [];
     el.innerHTML = '<div class="card2"><h3>♾️ تطوير انفينتي</h3>' +
-        '<div class="muted">أوميقا Ω ← ∞ · القوة ' + fm(N.power) + ' · ' + N.abilityCount + ' قدرات عشوائية بنسبة موحّدة ' + N.pctMin + '–' + N.pctMax + '%</div>' +
+        '<div class="muted">أوميقا Ω ← ∞ · القوة ' + fm(N.power) + ' · ' + 'قدرة عشوائية (ضرر الزعماء أو هجوم 50/50) بنسبة ' + N.pctMin + '–' + N.pctMax + '%</div>' +
         '<div style="margin-top:8px" class="muted">اختر شخصية الأوميقا:</div><select id="evt">' + (om.length ? om.map(function (o) { return '<option value="' + o.i + '">' + esc(o.name) + ' · ' + fm(o.power) + ' · 🧩' + o.shards + '</option>'; }).join('') : '<option value="">لا توجد شخصية أوميقا</option>') + '</select>' +
         '<div class="muted">اختر ' + N.sacrifice + ' شخصيات EX للتخلي عنها:</div><div class="cl" id="evx">' + (ex.length ? ex.map(function (e) { return '<label><input type="checkbox" value="' + e.i + '"> ' + esc(e.name) + '<em>' + fm(e.power) + '</em></label>'; }).join('') : '<div class="muted">لا توجد شخصيات EX</div>') + '</div>' +
         '<div id="evr"></div><button class="btn gold" id="evgo">♾️ طوّر الآن</button></div>';
@@ -499,19 +499,19 @@ function renderEvolve(done) {
 }
 
 /* ═══════════════════════ تبويب المتجر ═══════════════════════ */
-var TARGETS = [];
-async function loadShop() { var r = await api('GET', '/infinity/shop'); if (r.ok) { SHOP = r.shop; TARGETS = r.targets || []; } renderShop(); }
+var TARGETS = [], SSSLIST = [];
+async function loadShop() { var r = await api('GET', '/infinity/shop'); if (r.ok) { SHOP = r.shop; TARGETS = r.targets || []; SSSLIST = r.sssList || []; } renderShop(); }
 function renderShop() {
     var el = $('#ps'); if (!SHOP) { el.innerHTML = '<div class="muted">تعذر تحميل المتجر</div>'; return; }
     el.innerHTML = '<div class="coins"><div>🪙 عملات المتجر: ' + fm(SHOP.coins) + '</div><div>♾️ عملات انفينتي: ' + fm(SHOP.stock) + '</div></div>' +
         SHOP.items.map(function (it) {
             return '<div class="item"><div class="t"><b>' + esc(it.name) + '</b><small>' + esc(it.desc) + ' · 🪙 ' + fm(it.price) + ' · متبقي ' + it.left + '/' + it.weeklyLimit + (it.weeklyLimit && !it.owned ? ' هذا الأسبوع' : '') + '</small>' +
-                (it.needsTarget ? '<select data-t="' + it.id + '"><option value="">اختر الشخصية</option>' + TARGETS.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+                (it.needsTarget === 'sssCatalog' ? '<input data-t="' + it.id + '" list="sssdl" placeholder="اكتب اسم شخصية SSS…" autocomplete="off" style="max-width:180px"><datalist id="sssdl">' + SSSLIST.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' : it.needsTarget ? '<select data-t="' + it.id + '"><option value="">اختر الشخصية</option>' + TARGETS.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
                 '<button data-b="' + it.id + '"' + (it.left <= 0 || !it.available || SHOP.coins < it.price ? ' disabled' : '') + '>' + (it.owned ? 'مملوك' : 'شراء') + '</button></div>';
         }).join('');
     el.querySelectorAll('[data-b]').forEach(function (b) {
         b.onclick = async function () {
-            var id = b.getAttribute('data-b'), sel = el.querySelector('[data-t="' + id + '"]'), ch = sel ? sel.value : '';
+            var id = b.getAttribute('data-b'), sel = el.querySelector('[data-t="' + id + '"]'), ch = sel ? String(sel.value || '').trim() : '';
             b.disabled = true;
             var r = await api('POST', '/infinity/shop/buy', { id: id, character: ch });
             if (!r.ok) { toast(r.message || 'تعذر الشراء', 'bad'); return renderShop(); }

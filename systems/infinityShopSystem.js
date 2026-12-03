@@ -55,8 +55,40 @@ const GRANTERS = {
     }
 }
 
-function createInfinityShopSystem({ Player }) {
+function createInfinityShopSystem({ Player, getCatalog = null }) {
     const locks = new Set()
+
+    const catalog = () => {
+        try { return (typeof getCatalog === 'function' ? getCatalog() : require('../characters.json')) || [] } catch (e) { return [] }
+    }
+
+    // 🌟 شخصية SSS من اختيارك: تُضاف للمخزون (نفس متجر الكو اوب) — لو فشل الاختيار لا تُخصم العملات
+    GRANTERS.sssChar = (p, n, opts) => {
+        const name = String((opts && opts.character) || '').trim()
+        if (!name) throw Object.assign(new Error('اختر الشخصية'), { code: 'TARGET' })
+        const base = catalog().find(c => c && c.name === name && c.rarity === 'SSS')
+        if (!base) throw Object.assign(new Error('اختر شخصية SSS من القائمة'), { code: 'TARGET' })
+        const chars = p.characters || []
+        if (chars.some(c => c && c.name === base.name)) throw Object.assign(new Error('تملك هذه الشخصية مسبقاً'), { code: 'TARGET' })
+        if (chars.length >= (p.maxCharacters || 30)) throw Object.assign(new Error('مخزون الشخصيات ممتلئ'), { code: 'TARGET' })
+        const c = JSON.parse(JSON.stringify(base))
+        c.originalPower = c.power; c.evolutionLevel = 0; c.urAbilities = []; c.currentHp = c.power; c.dead = false
+        p.characters.push(c)
+        if (typeof p.markModified === 'function') p.markModified('characters')
+        if (opts) opts.__granted = base // لتسجيلها بكتاب المجموعة بعد الحفظ
+        return '🌟 ' + base.name
+    }
+
+    let sssCache = null, sssLen = -1
+    function getSssList() {
+        const cat = catalog()
+        if (sssCache && sssLen === cat.length) return sssCache
+        const set = new Set()
+        for (const c of cat) if (c && c.rarity === 'SSS' && c.name) set.add(String(c.name))
+        sssCache = [...set].sort((a, b) => a.localeCompare(b))
+        sssLen = cat.length
+        return sssCache
+    }
 
     const boughtMap = (player, now = Date.now()) => {
         const d = player.infinityShopBought || {}
@@ -115,12 +147,16 @@ function createInfinityShopSystem({ Player }) {
             // نمنح أولاً: لو فشل الهدف لا تُخصم العملات
             let got
             try { got = GRANTERS[item.id](player, item.amount, opts) }
-            catch (e) { if (e.code === 'EMPTY' || e.code === 'OWNED') return fail(e.code, `❌ ${e.message}`); throw e }
+            catch (e) { if (e.code === 'EMPTY' || e.code === 'OWNED' || e.code === 'TARGET') return fail(e.code, `❌ ${e.message}`); throw e }
 
             player.infinityCoins = (player.infinityCoins || 0) - item.price
             player.infinityShopBought = { week: wk, items: { ...bought, [item.id]: count + 1 } }
             player.markModified('infinityShopBought')
             await player.save()
+            // 📖 شخصية SSS الاختيارية تفتح مكانها بكتاب المجموعة (نفس تسجيل السحب)
+            if (item.id === 'sssChar' && opts.__granted) {
+                try { await require('./siteCodexBook').recordPull(userId, opts.__granted) } catch (e) {}
+            }
             return { ok: true, item: { id: item.id, name: item.name }, got: typeof got === 'string' ? got : '', shop: view(player) }
         } catch (err) {
             console.error('infinity shop buy error:', err)
@@ -130,7 +166,7 @@ function createInfinityShopSystem({ Player }) {
         }
     }
 
-    return { getShop, getShardTargets, buy }
+    return { getShop, getShardTargets, getSssList, buy }
 }
 
 module.exports = { createInfinityShopSystem, weekKey }

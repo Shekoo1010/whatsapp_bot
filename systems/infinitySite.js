@@ -28,7 +28,7 @@ const rankOf = c => (Number(c.evolutionLevel) || 0) > 0 ? (RANKS[c.evolutionLeve
 
 function registerInfinitySite(app, ctx) {
     const { Player, auth, jsonBody, esc, securityHeaders, html404, CODE_RE, ownerSession, bossSession, safeImageUrl, shell } = ctx
-    const shop = createInfinityShopSystem({ Player })
+    const shop = createInfinityShopSystem({ Player, getCatalog: ctx.getCatalog || null })
     const evolution = createInfinityEvolution({ Player })
 
     // حد الطلبات لكل لاعب
@@ -173,7 +173,7 @@ ${shell.head}
     }, 20, 'revive'))
 
     app.get('/infinity/shop', guard(async (req, res, sess) => {
-        res.json({ ok: true, shop: await shop.getShop(sess.u), targets: await shop.getShardTargets(sess.u) })
+        res.json({ ok: true, shop: await shop.getShop(sess.u), targets: await shop.getShardTargets(sess.u), sssList: shop.getSssList() })
     }))
 
     app.post('/infinity/shop/buy', jsonBody, guard(async (req, res, sess, fail) => {

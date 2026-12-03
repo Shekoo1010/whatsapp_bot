@@ -1742,6 +1742,11 @@ ${raid.bossName}
 
             await targetPlayer.save()
 
+            // 📖 شخصية SSS من جائزة الرايد تفتح مكانها بكتاب المجموعة (نفس تسجيل السحب)
+            if (reward.character && reward.character.rarity === 'SSS') {
+                try { await require('./siteCodexBook').recordPull(targetId, reward.character) } catch (e) { /* الكتاب ما يكسر الجوائز */ }
+            }
+
             // 🎁 سجل الجوائز بالموقع
             try {
                 const _rl = [`💰 ${Number(reward.money || 0).toLocaleString('en')} مال`, `🪙 ${reward.coins} عملة رايد`]

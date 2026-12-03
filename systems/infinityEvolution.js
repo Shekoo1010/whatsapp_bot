@@ -6,7 +6,7 @@
 //   • 30 شظية لنفس الشخصية  +  50 مليون ذهب  +  عملة انفينتي (من المتجر بـ 600)
 //   • التخلي عن 3 شخصيات EX (evolutionLevel = 6)
 //   • تطوير واحد فقط لكل لاعب مدى الحياة
-// النتيجة: evolutionLevel = 8 · power = 60000 · قدرة واحدة عشوائية بنسبة 60–80%
+// النتيجة: evolutionLevel = 8 · power = 60000 · قدرة واحدة عشوائية (ضرر زعيم أو هجوم 50/50) بنسبة 60–80%
 // =====================================================================
 const { EVOLVE } = require('../data/infinityConfig')
 
@@ -15,20 +15,15 @@ const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
 const shardKey = name => String(name).replace(/\./g, '．')
 
 // نوع القدرة → اسم + وصف (نفس الأنواع اللي يقرأها utils/useEXAbilities.js)
+// ✂️ التطوير يعطي قدرة واحدة عشوائية: ضرر ضد الزعماء أو هجوم (50% / 50%) — بقية الأنواع محذوفة
 const POOL = {
-    attack:     { name: '♾️ سيادة اللانهاية', label: 'هجوم' },
     bossDamage: { name: '♾️ لعنة اللانهاية',  label: 'ضرر ضد الزعماء' },
-    defense:    { name: '♾️ جدار اللانهاية',  label: 'دفاع' },
-    shield:     { name: '♾️ درع اللانهاية',   label: 'درع' },
-    critRate:   { name: '♾️ عين اللانهاية',   label: 'فرصة ضربة حرجة' },
-    dodge:      { name: '♾️ خطوة اللانهاية',  label: 'مراوغة' },
-    reflect:    { name: '♾️ مرآة اللانهاية',  label: 'عكس ضرر' },
-    lifesteal:  { name: '♾️ نهم اللانهاية',   label: 'امتصاص حياة' }
+    attack:     { name: '♾️ سيادة اللانهاية', label: 'هجوم' }
 }
 
-function rollAbilities(count = EVOLVE.abilityCount) {
-    const pct = rint(EVOLVE.pctMin, EVOLVE.pctMax)               // نسبة واحدة موحّدة
-    const types = Object.keys(POOL).sort(() => Math.random() - 0.5).slice(0, count)
+function rollAbilities() {
+    const pct = rint(EVOLVE.pctMin, EVOLVE.pctMax)               // نفس الطريقة: نسبة عشوائية 60–80 موحّدة
+    const types = [Math.random() < 0.5 ? 'bossDamage' : 'attack']   // قدرة واحدة عشوائية 50% ضرر زعيم / 50% هجوم
     return {
         pct,
         abilities: types.map(t => ({

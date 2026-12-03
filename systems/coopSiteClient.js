@@ -1,7 +1,7 @@
 module.exports = String.raw`
 (function(){
   var CODE=__CODE__, CSRF=__CSRF__, D=__DATA__;
-  var S=D.state, SH=D.shop, TARGETS=null, tab='raid', busy=false;
+  var S=D.state, SH=D.shop, TARGETS=null, SSSLIST=null, tab='raid', busy=false;
   var sig='', fxBusy=false, pending=null, polling=false, pollSeq=0, skipFx=false, hiddenAt=0;
   var endAt=0, startAt=0, spawnAt=0, turnKey='', logR=[], wakeT=0, pollT=0, lbStr='';
   var RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -398,12 +398,13 @@ module.exports = String.raw`
     $('shopv').innerHTML=s.items.map(function(it){
       var sel='';
       if(it.needsTarget==='character'){sel='<select data-t="'+esc(it.id)+'">'+((TARGETS||[]).map(function(n){return '<option>'+esc(n)+'</option>'}).join('')||'<option value="">لا شخصيات SSS</option>')+'</select>'}
+      if(it.needsTarget==='sssCatalog'){sel='<input class="sssq" data-t="'+esc(it.id)+'" list="sssdl" placeholder="اكتب اسم شخصية SSS…" autocomplete="off"><datalist id="sssdl">'+(SSSLIST||[]).map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>'}
       var dis=!it.available||it.left<=0||s.coins<it.price;
       return '<div class="si"><div class="nm">'+esc(it.name)+'<div class="sm">متبقي هذا الأسبوع: '+it.left+' / '+it.weeklyLimit+(it.available?'':' · غير متاح')+'</div></div>'+sel+'<button data-id="'+esc(it.id)+'"'+(dis?' disabled':'')+'>🪙 '+fmt(it.price)+'</button></div>'}).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#shopv button[data-id]'),function(b){
       b.onclick=function(){
-        var id=b.getAttribute('data-id'),body={id:id},sel=document.querySelector('#shopv select[data-t="'+id+'"]');
-        if(sel){body.character=sel.value;if(!body.character){say('اختر شخصية');return}}
+        var id=b.getAttribute('data-id'),body={id:id},sel=document.querySelector('#shopv [data-t="'+id+'"]');
+        if(sel){body.character=String(sel.value||'').trim();if(!body.character){say('اختر شخصية');return}}
         b.disabled=true;
         api('/coop/shop/buy',body).then(function(res){
           if(res.ok){SH=res.shop;say('✅ تم شراء '+res.item.name,1)}else say(res.message||'تعذر الشراء');
@@ -416,7 +417,7 @@ module.exports = String.raw`
     tab=t;$('tr').className=t==='raid'?'on':'';$('ts').className=t==='shop'?'on':'';
     $('view').hidden=t!=='raid';$('shop').hidden=t!=='shop';say('');
     if(t==='raid'){skipFx=true;build(S);poll()}
-    else{shopRender();api('/coop/shop').then(function(res){if(res.ok){SH=res.shop;TARGETS=res.targets;shopRender()}})}
+    else{shopRender();api('/coop/shop').then(function(res){if(res.ok){SH=res.shop;TARGETS=res.targets;SSSLIST=res.sssList;shopRender()}})}
   }
   $('tr').onclick=function(){setTab('raid')};$('ts').onclick=function(){setTab('shop')};
 

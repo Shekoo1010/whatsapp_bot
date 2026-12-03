@@ -244,7 +244,7 @@ function registerCoopSite(app, ctx) {
 
     app.get('/coop/shop', guard(async (req, res, sess) => {
         dropCoins(sess.u)
-        res.json({ ok: true, shop: await shop.getShop(sess.u), targets: await shop.getShardTargets(sess.u) })
+        res.json({ ok: true, shop: await shop.getShop(sess.u), targets: await shop.getShardTargets(sess.u), sssList: shop.getSssList() })
     }))
 
     app.post('/coop/shop/buy', jsonBody, guard(async (req, res, sess, fail) => {
