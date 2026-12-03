@@ -5788,7 +5788,7 @@ const siteIdsPage = require('./systems/siteIds').createSiteIds({ Player })
 
 // 🤝 متجر الكو اوب (systems/coopShopSystem.js) + حساب ضرر الكو اوب (systems/coopGear.js)
 const { createCoopShopSystem } = require('./systems/coopShopSystem')
-const coopShop = createCoopShopSystem({ Player })
+const coopShop = createCoopShopSystem({ Player, getCatalog: () => characters })
 
 require('./systems/coopGear').setDeps({
     Player, equipmentSystem, getWeaponBonusForCharacter, companionsData,
@@ -15365,7 +15365,9 @@ ${exList}`
         return safeSend(msg.key.remoteJid, { text: infRes.message })
     }
 
-    const infAbility = (infRes.abilities && infRes.abilities[0]) || { name: '—', description: '—' }
+    const infAbilityText = (infRes.abilities && infRes.abilities.length)
+        ? infRes.abilities.map(a => `⌬ ${a.name}\n⌬ 📈 ${a.description}`).join('\n\n')
+        : '⌬ —'
 
     const infCatalog = characters.find(
         c => c.name === infRes.character.name && c.rarity === 'SSS'
@@ -15396,9 +15398,8 @@ ${exList}`
 
 ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
 
-⌬ قدرة انفينتي
-⌬ ${infAbility.name}
-⌬ 📈 ${infAbility.description}
+⌬ قدرات انفينتي
+${infAbilityText}
 
 ▱▱ 🏆 1/1 تطوير مدى الحياة ▱▱
 
