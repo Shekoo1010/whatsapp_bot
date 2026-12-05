@@ -3,15 +3,15 @@
 const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
+const { seasonKey } = require('./duelSeason')
 const { create: createCatalog } = require('./duelCatalog')
 
 const DAILY_RANKED = 10      // مباريات مصنفة تُحتسب باليوم
 const MIN_MATCH_MS = 40000   // أقصر مدة مقبولة لمباراة (ضد التلاعب)
-const K = 24
 
 const ek = s => String(s).replace(/%/g, '%25').replace(/\./g, '%2E').replace(/\$/g, '%24')
 const dk = s => String(s).replace(/%24/g, '$').replace(/%2E/g, '.').replace(/%25/g, '%')
-const { rankOf, today, TIERS } = require('./duelRanks')
+const { rankOf, today, TIERS, START, winPoints, afterLoss } = require('./duelRanks')
 const jfs = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 
 function create({ Player, getCatalog }) {
@@ -35,7 +35,7 @@ function create({ Player, getCatalog }) {
         const st = cat.starter(), cards = {}
         st.forEach(c => { cards[ek(c.n)] = 1 })
         cat.stKeys().forEach(k => { cards['k:' + k] = 1 }) // 🎴 نسخة من كل سحر/فخ للبداية — الباقي بالسحب
-        const duel = { pid: crypto.randomBytes(5).toString('hex'), cards, deck: cat.autoDeck(st), deckOk: true, stv: 1, rating: 1000, wins: 0, losses: 0, defW: 0, defL: 0, aiWins: 0, pity: 0, daily: { day: '', n: 0 }, used: [] }
+        const duel = { pid: crypto.randomBytes(5).toString('hex'), cards, deck: cat.autoDeck(st), deckOk: true, stv: 1, season: seasonKey(), rating: START, wins: 0, losses: 0, defW: 0, defL: 0, aiWins: 0, pity: 0, daily: { day: '', n: 0 }, used: [] }
         const r = await Player.updateOne({ userId: player.userId, duel: null }, { $set: { duel } })
         if (r.modifiedCount || r.nModified) return duel
         const p2 = await Player.findOne({ userId: player.userId }).select('duel').lean()
@@ -130,7 +130,7 @@ function create({ Player, getCatalog }) {
     const CSS = `
 .dh{display:flex;align-items:center;gap:10px;padding:12px 14px;font:900 17px Cairo,sans-serif}
 #dv{max-width:520px;margin:0 auto;padding:0 12px 110px;font-family:Cairo,sans-serif}
-.tb{display:flex;gap:6px;margin:4px 0 10px}.tb button{flex:1;padding:9px;border-radius:12px;border:1px solid #2b3a78;background:#0c1430;color:#cfd6ee;font:800 13px Cairo}.tb button.on{background:#f0c04a;color:#111;border-color:#f0c04a}
+.tb{display:flex;gap:6px;margin:4px 0 10px}.tb button{flex:1;padding:9px;border-radius:12px;border:1px solid #2b3a78;background:#0c1430;color:#cfd6ee;font:800 13px Cairo}.tb a{flex:1;padding:9px;border-radius:12px;border:1px solid #f0c04a;background:#0c1430;color:#f0c04a;font:800 13px Cairo;text-align:center;text-decoration:none}.tb button.on{background:#f0c04a;color:#111;border-color:#f0c04a}
 .bx{display:flex;gap:12px;align-items:center;background:#101a3d;border:1px solid #2b3a78;border-radius:14px;padding:12px;margin:8px 0;color:#eef1f8}.bx.c{display:block;text-align:center}.bx small{color:#8d97b5}.rt{font:900 34px 'Reem Kufi',Cairo;color:#f0c04a}
 .bt{display:block;width:100%;text-align:center;text-decoration:none;background:#f0c04a;color:#111;border:0;border-radius:12px;padding:11px;font:900 14px Cairo;margin:8px 0;cursor:pointer}.bt.s{width:auto;padding:6px 14px;margin:0}.bt.g{background:linear-gradient(90deg,#ff4d6d,#f0c04a)}.bt:disabled{opacity:.35}
 h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{color:#ff8a80;font-weight:800}.ok{color:#6dffa8;font-weight:800}
@@ -150,8 +150,12 @@ h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{co
 #ts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#101a3d;border:1px solid #f0c04a;color:#fff;padding:8px 16px;border-radius:99px;font:800 13px Cairo;opacity:0;pointer-events:none;transition:.3s;z-index:60}#ts.on{opacity:1}
 #fx{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;background:radial-gradient(circle,var(--c),transparent 70%)}#fx.on{animation:fxa 1.1s}@keyframes fxa{20%{opacity:.85}to{opacity:0}}`
 
+    const season = require('./duelSeason').createSeason({ Player, getCatalog })
+
     function mount(app, ctx) {
         const { auth, jsonBody, securityHeaders, CODE_RE, html404, ownerSession, esc, navDrawerHTML, NAV_BTN, shellHead } = ctx
+        // قبل كل مسارات الديول (ومنها المباشر)
+        app.use((req, res, next) => /\/duel(\/|$)/i.test(req.path) ? season.roll().then(() => next(), next) : next())
         const sel = 'userId name username siteCode sessionVersion bonusPulls money duel duelPulls'
 
         async function pageUser(req, res) {
@@ -174,7 +178,7 @@ h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{co
                     .select('name username duel.pid duel.rating').lean()).map(o => ({ pid: o.duel.pid, name: o.username || o.name || 'لاعب', rating: o.duel.rating ?? 1000, r: rankOf(o.duel.rating) }))
                 const top = (await Player.find({ 'duel.deckOk': true, $or: [{ 'duel.wins': { $gt: 0 } }, { 'duel.losses': { $gt: 0 } }] }).sort({ 'duel.rating': -1 }).limit(20)
                     .select('userId name username duel.rating duel.wins duel.losses').lean()).map(o => ({ name: o.username || o.name || 'لاعب', rating: o.duel.rating ?? 1000, w: o.duel.wins || 0, l: o.duel.losses || 0, me: o.userId === player.userId, r: rankOf(o.duel.rating) }))
-                const rank = 1 + await Player.countDocuments({ 'duel.deckOk': true, 'duel.rating': { $gt: d.rating || 1000 } })
+                const rank = 1 + await Player.countDocuments({ 'duel.deckOk': true, 'duel.rating': { $gt: d.rating ?? START } })
                 const D = {
                     base: `/u/${code}/duel`, play: `/u/${code}/duel/play`, csrf: auth.csrfForSession(sess),
                     cards: ownedList(d), deck: d.deck || [], st: cat.ALL_ST.map(x => ({ k: x.k, n: x.n, e: x.e, t: x.t, c: ownedMap(d)['k:' + x.k] || 0 })), stRate: Math.round(cat.ST_RATE * 100),
@@ -187,7 +191,7 @@ h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{co
                 res.send(`${shellHead('الديول')}
 <style>${CSS}</style>
 <body><div class="dh">${NAV_BTN}<span>🃏 ديول الشخصيات</span></div>
-<div id="dv"><div class="tb"><button data-t="arena">⚔️ الساحة</button><button data-t="deck">🛠️ الدوك</button><button data-t="pull">✨ السحب</button><button data-t="top">🏆 الأقوى</button></div><div id="v"></div></div>
+<div id="dv"><div class="tb"><button data-t="arena">⚔️ الساحة</button><button data-t="deck">🛠️ الدوك</button><button data-t="pull">✨ السحب</button><a href="/u/${code}/duel/top">🏆 التوب</a></div><div id="v"></div></div>
 <div id="ts"></div><div id="fx"></div>
 ${navDrawerHTML(code, D.csrf, 'duel', player.name)}
 <script>window.__D=${jfs(D)};</script>
@@ -217,7 +221,9 @@ ${navDrawerHTML(code, D.csrf, 'duel', player.name)}
             } catch (err) { console.error('duel play error:', err); res.status(500).send('خطأ بالخادم') }
         })
 
-        require('./duelLive').mount(app, ctx, { Player, cat, GAME, ensureDuel, jfs }) // ⚡ المباشر
+        require('./duelLive').mount(app, ctx, { Player, cat, GAME, ensureDuel, jfs, season }) // ⚡ المباشر
+
+        season.mount(app, ctx, postAuth) // 🏆 التوب والجوائز
 
         // ───── POST helpers ─────
         async function postAuth(req, res) {
@@ -277,13 +283,15 @@ ${navDrawerHTML(code, D.csrf, 'duel', player.name)}
                 if (dl >= DAILY_RANKED) { await Player.updateOne({ userId: sess.u, ...mark }, pushUsed); return res.json({ ok: true, message: `وصلت حد المباريات المصنفة اليوم (${DAILY_RANKED}).` }) }
                 const o = await Player.findOne({ 'duel.pid': t.o }).select('userId duel.rating').lean()
                 if (!o) return res.json({ ok: true, message: 'الخصم غير موجود.' })
-                const Rm = me.duel.rating || 1000, Ro = o.duel.rating || 1000
-                const delta = Math.round(K * ((win ? 1 : 0) - 1 / (1 + Math.pow(10, (Ro - Rm) / 400))))
-                const newR = Math.max(0, Rm + delta), oppDelta = -Math.round(delta / 2)
+                const Rm = me.duel.rating ?? START, Ro = o.duel.rating ?? START
+                const newR = win ? Rm + winPoints(Rm, Ro) : afterLoss(Rm, 15), delta = newR - Rm
+                const newOpp = win ? afterLoss(Ro, 5) : Ro + 5 // المدافع: نقاط قليلة
                 const r = await Player.updateOne({ userId: sess.u, ...mark }, { ...pushUsed, $set: { 'duel.rating': newR, 'duel.daily': { day, n: dl + 1 } }, $inc: win ? { 'duel.wins': 1 } : { 'duel.losses': 1 } })
                 if (!(r.modifiedCount || r.nModified)) return res.json({ ok: true, message: 'سبق احتساب هذه المباراة.' })
-                await Player.updateOne({ userId: o.userId }, { $set: { 'duel.rating': Math.max(0, Ro + oppDelta) }, $inc: win ? { 'duel.defL': 1 } : { 'duel.defW': 1 } })
-                res.json({ ok: true, message: `التصنيف ${Rm} ← ${newR} (${delta >= 0 ? '+' : ''}${delta})` })
+                await Player.updateOne({ userId: o.userId }, { $set: { 'duel.rating': newOpp }, $inc: win ? { 'duel.defL': 1 } : { 'duel.defW': 1 } })
+                await (win ? season.win : season.lose)(sess.u)
+                const got = await season.grantRanks(sess.u)
+                res.json({ ok: true, message: `التصنيف ${Rm} ← ${newR} (${delta >= 0 ? '+' : ''}${delta}) 💰 ${win ? '+' : '-'}50,000${got.length ? ' 🎁 ' + got.join('، ') : ''}` })
             } catch (err) { console.error('duel result error:', err); res.status(500).json({ ok: false, message: 'خطأ بالخادم' }) }
         })
     }

@@ -1,7 +1,7 @@
 // ⚡ الديول المباشر: لاعب ضد لاعب (غرف بالذاكرة + مزامنة HTTP، بدون مكتبات جديدة)
 const crypto = require('crypto')
-const { rankOf, today } = require('./duelRanks')
-const GONE = 45000, DAILY = 10, K = 24
+const { rankOf, today, START, winPoints, afterLoss } = require('./duelRanks')
+const GONE = 45000, DAILY = 10
 const rooms = new Map(), queue = new Map()
 
 // يعمل داخل صفحة اللعبة ويستبدل دوال الذكاء الاصطناعي بأوامر الخصم الحقيقي
@@ -110,7 +110,7 @@ function liveClient() {
     }, 800)
 }
 
-function mount(app, ctx, { Player, cat, GAME, ensureDuel, jfs }) {
+function mount(app, ctx, { Player, cat, GAME, ensureDuel, jfs, season }) {
     const { auth, jsonBody, securityHeaders, CODE_RE, html404, ownerSession, shellHead } = ctx
     async function page(req, res) {
         securityHeaders(res)
@@ -202,11 +202,13 @@ function mount(app, ctx, { Player, cat, GAME, ensureDuel, jfs }) {
         const [a, c] = await Promise.all([w, l].map(p => Player.findOne({ userId: p.u }).select('duel.rating duel.daily').lean()))
         const n = x => x.duel.daily && x.duel.daily.day === day ? x.duel.daily.n : 0
         if (n(a) >= DAILY || n(c) >= DAILY) return res.json({ ok: true, message: r.done = 'انتهت المباراة (أحدكما وصل الحد اليومي).' })
-        const Rw = a.duel.rating || 1000, Rl = c.duel.rating || 1000, d = Math.round(K * (1 - 1 / (1 + 10 ** ((Rl - Rw) / 400))))
+        const Rw = a.duel.rating ?? START, Rl = c.duel.rating ?? START, d = winPoints(Rw, Rl), newL = afterLoss(Rl, 15)
         await Player.updateOne({ userId: w.u }, { $set: { 'duel.rating': Rw + d, 'duel.daily': { day, n: n(a) + 1 } }, $inc: { 'duel.wins': 1 } })
-        await Player.updateOne({ userId: l.u }, { $set: { 'duel.rating': Math.max(0, Rl - d), 'duel.daily': { day, n: n(c) + 1 } }, $inc: { 'duel.losses': 1 } })
-        const rw = rankOf(Rw + d), rl = rankOf(Math.max(0, Rl - d))
-        res.json({ ok: true, message: r.done = `الفائز +${d} ${rw.icon} ${rw.name} · الخاسر -${d} ${rl.icon} ${rl.name}` })
+        await Player.updateOne({ userId: l.u }, { $set: { 'duel.rating': newL, 'duel.daily': { day, n: n(c) + 1 } }, $inc: { 'duel.losses': 1 } })
+        await season.win(w.u); await season.lose(l.u)
+        await season.grantRanks(w.u)
+        const rw = rankOf(Rw + d), rl = rankOf(newL)
+        res.json({ ok: true, message: r.done = `الفائز +${d} و+50 ألف ${rw.icon} ${rw.name} · الخاسر -${Rl - newL} و-50 ألف ${rl.icon} ${rl.name}` })
     }))
 }
 
