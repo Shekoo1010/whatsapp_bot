@@ -103,7 +103,6 @@ function createRaidShop({ Player, getCatalog }) {
             const c = JSON.parse(JSON.stringify(base))
             c.originalPower = c.power; c.evolutionLevel = 0; c.urAbilities = []; c.currentHp = c.power; c.dead = false
             upd.$push = { characters: c }
-            filter['characters.name'] = { $ne: base.name }
             filter.$expr = { $lt: [{ $size: { $ifNull: ['$characters', []] } }, { $ifNull: ['$maxCharacters', 30] }] }
             got = `🌟 ${base.name}`
             grantedChar = base
@@ -122,7 +121,6 @@ function createRaidShop({ Player, getCatalog }) {
             const boxType = { high: 'sss_high', chance: 'sss_chance' }[it.id]
             if (boxType && !boxCap.canFit(p, 5)) return { ok: false, code: 'BOXFULL', message: boxCap.fullMessage }
             if (it.id === 'char') {
-                if ((p.characters || []).some(c => c.name === opt.name)) return { ok: false, code: 'OWNED', message: 'تملك هذه الشخصية مسبقاً.' }
                 if ((p.characters || []).length >= (p.maxCharacters || 30)) return { ok: false, code: 'FULL', message: 'مخزون الشخصيات ممتلئ.' }
             }
             return { ok: false, code: 'FAILED', message: 'تعذّر الشراء، حاول مرة ثانية.' }

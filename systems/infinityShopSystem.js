@@ -75,7 +75,6 @@ function createInfinityShopSystem({ Player, getCatalog = null }) {
         const base = catalog().find(c => c && c.name === name && c.rarity === 'SSS')
         if (!base) throw Object.assign(new Error('اختر شخصية SSS من القائمة'), { code: 'TARGET' })
         const chars = p.characters || []
-        if (chars.some(c => c && c.name === base.name)) throw Object.assign(new Error('تملك هذه الشخصية مسبقاً'), { code: 'TARGET' })
         if (chars.length >= (p.maxCharacters || 30)) throw Object.assign(new Error('مخزون الشخصيات ممتلئ'), { code: 'TARGET' })
         const c = JSON.parse(JSON.stringify(base))
         c.originalPower = c.power; c.evolutionLevel = 0; c.urAbilities = []; c.currentHp = c.power; c.dead = false

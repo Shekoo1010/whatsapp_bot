@@ -74,6 +74,8 @@ h1{text-align:center;font-size:26px;font-weight:900;background:linear-gradient(9
 .btn[disabled]{background:#222a40;color:#667;box-shadow:none;cursor:not-allowed}
 .btn.om{background:linear-gradient(135deg,#fff3b0,#ffc933,#ff8a00);animation:pu 1.4s infinite}
 .empty{text-align:center;color:var(--dim);padding:50px 0}
+.sq{width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;border:1.5px solid var(--gold-dim);background:var(--bg2);color:var(--text);font:700 16px 'Cairo'}
+.searching .card{animation:none}
 .pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:20px 0 8px}
 .pager button{min-width:92px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--gold-dim);background:var(--bg2);color:var(--gold);font:800 13px 'Cairo';cursor:pointer;transition:.2s}
 .pager button:disabled{opacity:.35;cursor:default}
@@ -194,7 +196,10 @@ function clientMain(INIT, CODE, CSRF) {
     const gems = (a, t) => Array.from({ length: t }, (_, i) => '<span class="gem ' + (i < a ? 'f' : '') + '" style="animation-delay:' + (i * .18) + 's"></span>').join('')
 
     // ───────── صفحات: 12 بطاقة بالصفحة (الأرقام الأصلية off+i محفوظة للتطوير/التحويل) ─────────
-    function pageOf(list, tab) {
+    const match = c => !S.q || (String(c.name) + ' ' + String(c.anime || '')).toLowerCase().indexOf(S.q) >= 0
+    const none = '<div class="empty">🔍 ما لقينا شخصية بهذا الاسم</div>'
+    function pageOf(all, tab) {
+        const list = all.filter(match)
         const pages = Math.max(1, Math.ceil(list.length / PER))
         if (S.pg[tab] > pages - 1) S.pg[tab] = pages - 1
         if (S.pg[tab] < 0) S.pg[tab] = 0
@@ -223,6 +228,7 @@ function clientMain(INIT, CODE, CSRF) {
     function shardsView() {
         if (!S.shards.length) return '<div class="empty">📭 لا تملك أي شظايا</div>'
         const P = pageOf(S.shards, 1)
+        if (!P.items.length) return none
         return '<div class="grid">' + P.items.map((c, i) => {
             const t = c.target, ok = c.amount >= t, lv = c.lv
             return '<div class="card" data-k="' + esc(c.key) + '" style="--t:' + COL[lv] + ';animation-delay:' + (i * .09) + 's">' +
@@ -239,8 +245,9 @@ function clientMain(INIT, CODE, CSRF) {
     function evoView() {
         if (!S.evo.length) return '<div class="empty">📭 لا توجد شخصيات SSS قابلة للتطوير</div>'
         const P = pageOf(S.evo, 2)
+        if (!P.items.length) return none
         return '<div class="grid">' + P.items.map((c, k) => {
-            const i = P.off + k
+            const i = S.evo.indexOf(c)
             const om = c.level === 6
             const okS = c.have >= c.need, okM = S.money >= c.cost
             const can = okS && okM && !c.omegaLimit && !c.blocked
@@ -266,13 +273,14 @@ function clientMain(INIT, CODE, CSRF) {
             const note = '<div class="cvnote">تظهر هنا فقط الشخصيات اللي <b>تقدر تحوّلها فعلًا</b> (SSS غير مطورة ولها نسخة ثانية على الأقل، أو لها نسخة مطورة). كل تحويل = <b>+1 شظية</b>.</div>'
             if (!S.conv.length) return sub + note + '<div class="empty">📭 لا توجد شخصيات قابلة للتحويل</div>'
             const P = pageOf(S.conv, 3)
+            if (!P.items.length) return sub + note + none
             return sub + note + '<div class="grid">' + P.items.map((c, k) =>
                 '<div class="card" style="--t:' + COL[0] + ';animation-delay:' + (k * .07) + 's">' +
                 '<div class="pic" style="background-image:' + pic(c, COL[0]) + '"></div>' +
                 '<span class="tag">' + esc(c.rarity || 'SSS') + '</span><span class="cp">×' + c.copies + '</span>' +
                 '<div class="bd"><h3>' + esc(c.name) + '</h3><small>' + esc(c.anime) + '</small>' +
                 '<div class="st ok">✅ قابلة للتحويل</div>' +
-                '<button class="rbtn" onclick="window.__sx.cvAsk(' + (P.off + k) + ')">💎 حوّل إلى شظية</button></div></div>'
+                '<button class="rbtn" onclick="window.__sx.cvAsk(' + S.conv.indexOf(c) + ',' + k + ')">💎 حوّل إلى شظية</button></div></div>'
             ).join('') + '</div>' + pagerHTML(P)
         }
         const n = S.convAll.length
@@ -288,6 +296,8 @@ function clientMain(INIT, CODE, CSRF) {
     function render() {
         head()
         const m = $('main')
+        $('sq').style.display = S.tab === 3 && S.cvMode === 'all' ? 'none' : ''
+        m.classList.toggle('searching', !!S.q)
         m.innerHTML = S.tab === 1 ? shardsView() : S.tab === 2 ? evoView() : convView()
         requestAnimationFrame(() => setTimeout(() => m.querySelectorAll('.bar i').forEach(e => { e.style.width = e.dataset.w + '%' }), 50))
     }
@@ -331,6 +341,12 @@ function clientMain(INIT, CODE, CSRF) {
             if (r.status === 401) { location.href = '/login?code=' + CODE; return { ok: false, code: 'AUTH', message: '' } }
             return await r.json()
         } catch (e) { return { ok: false, code: 'NET', message: '❌ تعذّر الاتصال بالخادم' } }
+    }
+
+    let qt = 0
+    $('sq').oninput = () => {
+        clearTimeout(qt)
+        qt = setTimeout(() => { S.q = $('sq').value.trim().toLowerCase(); S.pg = { 1: 0, 2: 0, 3: 0 }; render() }, 200)
     }
 
     $('tabs').onclick = e => {
@@ -471,10 +487,10 @@ function clientMain(INIT, CODE, CSRF) {
     function cvClose() { const d = $('cm'); if (d) d.remove(); CV = null }
     function cvMode(m) { if (busy) return; S.cvMode = m; render() }
 
-    function cvAsk(i) {
+    function cvAsk(i, dom) {
         const c = S.conv[i]
         if (!c || busy) return
-        CV = { index: c.index, name: c.name, i: i }
+        CV = { index: c.index, name: c.name, i: dom }
         cvModal('<h3>💎 تحويل إلى شظية</h3><p>👑 ' + esc(c.name) + '\n\nسيتم حذف هذه النسخة وإضافة شظية واحدة.\n♻️ تقدر ترجعها لاحقًا من تبويب الشظايا.</p>' +
             '<div class="row"><button class="btn ln" onclick="window.__sx.cvClose()">إلغاء</button><button class="btn" onclick="window.__sx.cvDo()">تأكيد</button></div>')
     }
@@ -562,6 +578,7 @@ ${navDrawerHTML(code, viewer.csrf, 'shards', viewer.name)}
   <div class="stats"><span class="pill" id="money"></span><span class="pill" id="omg"></span></div>
   <div class="tabs" id="tabs"><span class="glider"></span><button class="on" data-t="1">🧩 شظاياي</button><button data-t="2">🌌 التطوير</button><button data-t="3">🔄 حول</button></div>
 </header>
+<input id="sq" class="sq" type="search" placeholder="🔍 ابحث باسم الشخصية أو الأنمي" autocomplete="off" aria-label="بحث">
 <main id="main"></main>
 </div>
 <div class="ov" id="ov"></div>

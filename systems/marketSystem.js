@@ -18,6 +18,11 @@ const mongoose = require('mongoose')
 const Market = require('../models/Market')
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const MAX_LISTINGS = 100 // أقصى عدد عروض لكل لاعب بنفس الوقت (الموقع + .مزاد)
+// قفل مشترك بين الموقع والواتس حتى ما يتجاوز أحد الحد بطلبين متزامنين
+const sellLocks = new Set()
+
+const countActive = seller => Market.countDocuments({ seller, createdAt: { $not: { $lte: new Date(Date.now() - DAY_MS) } } })
 
 const ERRORS = {
     BAD_ID: '❌ العرض غير صحيح، حدّث الصفحة.',
@@ -25,6 +30,7 @@ const ERRORS = {
     NO_ACCOUNT: '❌ لا تملك حساباً',
     NO_MONEY: '❌ لا تملك مالاً كافياً',
     FULL: '❌ المخزون ممتلئ',
+    MARKET_LIMIT: `❌ وصلت الحد: ${MAX_LISTINGS} شخصية معروضة بالسوق.\nتقدر تعرض غيرها بعد ما تنباع أو تسترجع أو تنتهي مدة عرض.`,
     BAD_PRICE: '❌ اكتب سعراً صحيحاً (رقم أكبر من صفر).',
     PRICE_LIMIT: '❌ السعر أعلى من الحد المسموح',
     OMEGA: '🌌 شخصية أوميقا Ω ما تقدر تعرضها بالمزاد أبداً.',
@@ -78,6 +84,24 @@ function createMarketSystem({ Player, resortPlayerCharacters, charHash, locks = 
         await expireOld()
         return Market.find().sort({ price: 1, _id: 1 }).lean()
     }
+
+    // 📄 صفحة من السوق (للموقع): بحث بالاسم + 40 بالصفحة من قاعدة البيانات مباشرة
+    let lastExpire = 0
+    const liveFilter = () => ({ createdAt: { $not: { $lte: new Date(Date.now() - DAY_MS) } } })
+
+    async function listPage({ q = '', page = 1, per = 40 } = {}) {
+        if (Date.now() - lastExpire > 20000) { lastExpire = Date.now(); await expireOld() }
+        const filter = liveFilter()
+        const term = String(q).trim().slice(0, 50)
+        if (term) filter['character.name'] = { $regex: term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+        const total = await Market.countDocuments(filter)
+        const pages = Math.max(1, Math.ceil(total / per))
+        const cur = Math.min(pages, Math.max(1, Math.floor(Number(page)) || 1))
+        const list = await Market.find(filter).sort({ price: 1, _id: 1 }).skip((cur - 1) * per).limit(per).lean()
+        return { list, total, pages, page: cur }
+    }
+
+    const listBySeller = userId => Market.find({ ...liveFilter(), seller: userId }).sort({ price: 1, _id: 1 }).lean()
 
     async function restore(raw) {
         try {
@@ -170,11 +194,14 @@ function createMarketSystem({ Player, resortPlayerCharacters, charHash, locks = 
     // 🔨 عرض شخصية (نفس .مزاد): key = hash:رقم_التكرار (نفس مفاتيح صفحة البيع)
     async function sellItem({ userId, key, price }) {
         const lockSet = locks[0]
-        if (isBusy(userId)) return { ok: false, code: 'BUSY' }
+        if (isBusy(userId) || sellLocks.has(userId)) return { ok: false, code: 'BUSY' }
+        sellLocks.add(userId)
         if (lockSet && lockSet.add) lockSet.add(userId)
         try {
             price = Number(price)
             if (!Number.isFinite(price) || price <= 0 || Math.floor(price) !== price) return { ok: false, code: 'BAD_PRICE' }
+
+            if (await countActive(userId) >= MAX_LISTINGS) return { ok: false, code: 'MARKET_LIMIT' }
 
             const doc = await Player.findOne({ userId })
             if (!doc) return { ok: false, code: 'NO_ACCOUNT' }
@@ -219,11 +246,14 @@ function createMarketSystem({ Player, resortPlayerCharacters, charHash, locks = 
             console.error('market sellItem error:', err)
             return { ok: false, code: 'SERVER' }
         } finally {
+            sellLocks.delete(userId)
             if (lockSet && lockSet.delete) lockSet.delete(userId)
         }
     }
 
-    return { listMarket, buyItem, sellItem, expireOld, expiresAtOf, priceLimit, ERRORS }
+    return { listPage, listBySeller, listMarket, buyItem, sellItem, expireOld, expiresAtOf, priceLimit, ERRORS }
 }
 
 module.exports = { createMarketSystem, priceLimit, ERRORS, DAY_MS }
+
+Object.assign(module.exports, { MAX_LISTINGS, sellLocks, countActive })

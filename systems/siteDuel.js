@@ -152,7 +152,7 @@ h3{color:#f0c04a;margin:14px 0 6px;font:900 14px Cairo}.dim{color:#8d97b5}.er{co
 
     function mount(app, ctx) {
         const { auth, jsonBody, securityHeaders, CODE_RE, html404, ownerSession, esc, navDrawerHTML, NAV_BTN, shellHead } = ctx
-        const sel = 'userId name username siteCode sessionVersion bonusPulls money duel'
+        const sel = 'userId name username siteCode sessionVersion bonusPulls money duel duelPulls'
 
         async function pageUser(req, res) {
             securityHeaders(res)

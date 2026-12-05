@@ -82,7 +82,7 @@ function createSiteWeaponBanner({
     }
 
     // 🎯 نفس .سحب_سلاح بالضبط
-    async function pullWeapon({ userId }) {
+    async function pullWeapon({ userId, count = 1 }) {
         if (typeof isBanned === 'function' && isBanned(userId)) return { ok: false, code: 'BANNED' }
 
         if (weaponPullLocks.has(userId)) return { ok: false, code: 'BUSY' }
@@ -110,9 +110,11 @@ function createSiteWeaponBanner({
                 { $set: { weaponPulls: myDailyPulls } },
                 { strict: false }
             )
+            // سحب ×10: يسحب 10 أو كل المتبقي لو أقل
+            const n = Math.max(1, Math.min(count === 10 ? 10 : 1, player.weaponPulls))
             const claim = await Player.findOneAndUpdate(
-                { userId, weaponPulls: { $gt: 0 } },
-                { $inc: { weaponPulls: -1 } },
+                { userId, weaponPulls: { $gte: n } },
+                { $inc: { weaponPulls: -n } },
                 { new: true, strict: false }
             )
             if (!claim) {
@@ -122,6 +124,8 @@ function createSiteWeaponBanner({
             player.weaponPulls = claim.weaponPulls
             player.unmarkModified('weaponPulls')
 
+            const results = []
+            for (let i = 0; i < n; i++) {
             const guaranteed = player.weaponPity >= pityCap
             const won = guaranteed || (Math.random() * 100 < successChance)
 
@@ -145,15 +149,18 @@ function createSiteWeaponBanner({
                 player.weaponPity = (player.weaponPity || 0) + 1
             }
 
-            player.markModified('weaponsInventory')
+            results.push({ won, guaranteed: won && guaranteed, weapon: resultWeapon ? publicWeapon(resultWeapon) : null })
             addCommandXp(player, commandXp)
+            }
+
+            player.markModified('weaponsInventory')
             await player.save()
 
             // 🌍 نقاط العوالم (أسبوعية): كل 5 سحبات سلاح = نقطة
             let worldText = null
             if (worlds && typeof worlds.awardCounter === 'function') {
                 try {
-                    worldText = await worlds.awardCounter(player, null, null, 'weapon_pull', 1)
+                    worldText = await worlds.awardCounter(player, null, null, 'weapon_pull', n)
                     if (worldText) worldText = String(worldText).replace(/@\d+/g, '').trim()
                 } catch (e) { console.error('weapon world points error:', e) }
             }
@@ -161,9 +168,8 @@ function createSiteWeaponBanner({
             return {
                 ok: true,
                 worldText,
-                won,
-                guaranteed: won && guaranteed,
-                weapon: resultWeapon ? publicWeapon(resultWeapon) : null,
+                ...results[0],
+                results,
                 state: { pulls: player.weaponPulls, pity: player.weaponPity }
             }
         } catch (err) {
@@ -243,7 +249,18 @@ function createSiteWeaponBanner({
 .wb-mt{font:900 24px 'Cairo',sans-serif;animation:wbfi .6s both}
 .wb-ms{color:#9aa4c6;font-size:14px;line-height:1.8;animation:wbfi .6s .15s both}
 .wb-ok{margin-top:6px;min-width:150px;height:46px;border:0;border-radius:12px;background:#fff;color:#050814;font:900 16px 'Cairo',sans-serif;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.wb-slide.on img,.wb-rays{animation:none}}
+.wb-btns{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+#wb-pull10{height:60px;border:0;border-radius:14px;font:900 19px 'Cairo',sans-serif;background:linear-gradient(110deg,#ffd873,#ff9a4a);color:#1a0d00;box-shadow:0 0 30px -6px #ffb44a;cursor:pointer}
+#wb-pull10:disabled{opacity:.4;cursor:default;box-shadow:none}
+.wb-ten{position:absolute;inset:0;z-index:3;display:none;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 56px) 10px calc(env(safe-area-inset-bottom,0px) + 24px);text-align:center}
+.wb-tg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:420px;margin:14px auto}
+.wb-tc{position:relative;height:112px;border-radius:12px;overflow:hidden;border:1.5px solid #2b3350;background:#0b0f1e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:#7f89aa;animation:wbflip .55s cubic-bezier(.2,1.3,.4,1) both}
+.wb-tc.win{border-color:var(--wc);box-shadow:0 0 22px -4px var(--wc);color:#fff}
+.wb-tc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.wb-tc b{position:absolute;bottom:0;left:0;right:0;background:#000c;padding:4px;font-size:12px}
+.wb-tc i{font-style:normal;font-size:26px}
+@keyframes wbflip{from{transform:rotateY(95deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.wb-slide.on img,.wb-rays,.wb-tc{animation:none}}
 </style>
 <body><div style="padding:30px 16px 60px">
   <div class="topbar">
@@ -261,12 +278,12 @@ function createSiteWeaponBanner({
     <div class="wb-note">يظهر أي سلاح من المجموعة عشوائياً</div>
     <div class="wb-pity"><div class="wb-prow"><span>🎯 عداد الضمان <b id="wb-pc"></b></span><span id="wb-pl"></span></div><div class="wb-track"><div class="wb-fill" id="wb-pf"></div></div></div>
     <div class="wb-err" id="wb-msg" hidden></div>
-    <button id="wb-pull" type="button"></button>
+    <div class="wb-btns"><button id="wb-pull" type="button"></button><button id="wb-pull10" type="button"></button></div>
     <div class="wb-hint" id="wb-hint"></div>
   </div>
 </div>
 <div id="wb-bgs"></div>
-<div id="wb-fx"><canvas></canvas><div class="wb-orb"></div><div class="wb-flash"></div><button id="wb-skip" type="button">تخطي</button><div class="wb-rev" id="wb-rev"></div><div class="wb-miss" id="wb-miss"></div></div>
+<div id="wb-fx"><canvas></canvas><div class="wb-orb"></div><div class="wb-flash"></div><button id="wb-skip" type="button">تخطي</button><div class="wb-rev" id="wb-rev"></div><div class="wb-miss" id="wb-miss"></div><div class="wb-ten" id="wb-ten"></div></div>
 <script>
 (function(){
   var CODE=${jsonForScript(code)}, CSRF=${jsonForScript(viewer.csrf)}, D=${jsonForScript(data)};
@@ -314,8 +331,9 @@ function createSiteWeaponBanner({
     $('#wb-pp').textContent='سحبات اليوم '+ST.pulls+'/'+DAILY;
     $('#wb-pc').textContent=ST.pity+'/'+CAP; $('#wb-pl').textContent='المتبقي '+Math.max(0,CAP-ST.pity)+' سحبة';
     $('#wb-pf').style.width=Math.min(100,ST.pity/CAP*100)+'%';
-    var b=$('#wb-pull'); b.disabled=ST.pulls<1; b.textContent=ST.pulls>0?'سحب سلاح':'انتهت سحبات اليوم';
-    $('#wb-hint').textContent=ST.pulls>0?'سحبة واحدة تخصم من سحبات اليوم':'تتجدد 12:00 صباحاً بتوقيت السعودية';
+    var b=$('#wb-pull'); b.disabled=ST.pulls<1; b.textContent=ST.pulls>0?'سحب ×1':'انتهت السحبات';
+    var t=$('#wb-pull10'); t.disabled=ST.pulls<2; t.textContent='سحب ×'+(ST.pulls>1?Math.min(10,ST.pulls):10);
+    $('#wb-hint').textContent=ST.pulls>0?'كل سلاح يُسحب يخصم سحبة من رصيد اليوم':'تتجدد 12:00 صباحاً بتوقيت السعودية';
   }
   function showMsg(t){ var m=$('#wb-msg'); if(!t){ m.hidden=true; return; } m.textContent=t; m.hidden=false; }
   upd();
@@ -361,13 +379,30 @@ function createSiteWeaponBanner({
   }
   function closeFx(){ mode='idle'; fx.style.display='none'; busy=false; upd(); }
 
-  async function run(){
+  function showTen(list){
+    var box=$('#wb-ten'); box.textContent='';
+    var wins=list.filter(function(x){ return x.won; }).length;
+    box.appendChild(el('div','wb-mt',wins?'حصلت على '+wins+' من الأسلحة':'ما نزل سلاح هذه المرة'));
+    box.appendChild(el('div','wb-ms','عداد الضمان '+ST.pity+'/'+CAP));
+    var grid=el('div','wb-tg');
+    list.forEach(function(x,i){
+      var c=el('div','wb-tc'+(x.won?' win':'')); c.style.animationDelay=(i*.14)+'s';
+      if(x.won){ c.style.setProperty('--wc',x.weapon.c); if(x.weapon.img){ var im=new Image(); im.alt=''; im.src=x.weapon.img; c.appendChild(im); } else c.appendChild(el('i',null,'⚔️')); c.appendChild(el('b',null,x.weapon.name+(x.guaranteed?' 🎯':''))); }
+      else { c.appendChild(el('i',null,'💨')); c.appendChild(el('span',null,'السحبة '+(i+1))); }
+      grid.appendChild(c);
+    });
+    box.appendChild(grid);
+    var ok=el('button','wb-ok','حسناً'); ok.type='button'; ok.onclick=closeFx; box.appendChild(ok);
+    box.style.display='block';
+  }
+
+  async function run(count){
     if(busy||ST.pulls<1) return;
     busy=true; skip=false; showMsg('');
-    var rp=fetch('/weapons/pull',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:CSRF,code:CODE})})
+    var rp=fetch('/weapons/pull',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:CSRF,code:CODE,count:count})})
       .then(function(r){ return r.json().catch(function(){ return {ok:false,message:'تعذر قراءة رد الخادم.'}; }); })
       .catch(function(){ return {ok:false,message:'تعذر الاتصال بالخادم، حاول مرة ثانية.'}; });
-    fx.style.display='block'; rev.style.display=miss.style.display='none'; skipB.style.display='block';
+    fx.style.display='block'; rev.style.display=miss.style.display=$('#wb-ten').style.display='none'; skipB.style.display='block';
     size(); g.clearRect(0,0,VW,VH);
     col='#7fb4ff'; fx.style.setProperty('--c',col); orb.className='wb-orb'; orb.style.opacity=.5;
     initWarp(); speed=.7; start('warp');
@@ -378,6 +413,15 @@ function createSiteWeaponBanner({
       showMsg(r.message||'تعذر تنفيذ السحب.'); upd(); return;
     }
     ST=r.state;
+    if(count===10){
+      var any=r.results.some(function(x){ return x.won; });
+      col=any?'#ffd873':'#7fb4ff'; fx.style.setProperty('--c',col); orb.style.opacity=1; orb.classList.add('go');
+      for(var q=0;q<22&&!skip;q++){ speed=.7+q*.09; await sleep(100); }
+      skipB.style.display='none'; mode='idle'; g.clearRect(0,0,VW,VH); orb.className='wb-orb'; orb.style.opacity=0;
+      fl.className='wb-flash'; void fl.offsetWidth; fl.className='wb-flash go';
+      if(any){ initBurst(); start('burst'); }
+      showTen(r.results); upd(); return;
+    }
     if(r.won){
       col='#ffd873'; fx.style.setProperty('--c',col); orb.style.opacity=1; orb.classList.add('go');
       var pre=preload(r.weapon.img);
@@ -408,7 +452,8 @@ function createSiteWeaponBanner({
     upd();
   }
   skipB.onclick=function(){ skip=true; };
-  $('#wb-pull').onclick=run;
+  $('#wb-pull').onclick=function(){ run(1); };
+  $('#wb-pull10').onclick=function(){ run(10); };
 })();
 </script>
 </body></html>`
@@ -468,12 +513,12 @@ function createSiteWeaponBanner({
                 const me = await require('./sessionCache').get(Player, sess.u)
                 if (!me || (me.sessionVersion || 0) !== sess.v) return fail(401, 'AUTH', 'انتهت الجلسة — سجّل الدخول من جديد.')
 
-                const r = await pullWeapon({ userId: sess.u })
+                const r = await pullWeapon({ userId: sess.u, count: Number(b.count) === 10 ? 10 : 1 })
                 if (!r.ok) {
                     const status = r.code === 'BUSY' ? 409 : r.code === 'SERVER' ? 500 : 400
                     return fail(status, r.code, ERRORS[r.code] || ERRORS.SERVER, r.state ? { state: r.state } : {})
                 }
-                res.json({ ok: true, won: r.won, guaranteed: r.guaranteed, weapon: r.weapon, state: r.state, worldText: r.worldText || null })
+                res.json({ ok: true, results: r.results, won: r.won, guaranteed: r.guaranteed, weapon: r.weapon, state: r.state, worldText: r.worldText || null })
             } catch (err) {
                 console.error('weapon pull route error:', err)
                 return fail(500, 'SERVER', ERRORS.SERVER)

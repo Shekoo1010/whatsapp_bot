@@ -3046,7 +3046,7 @@ function marketItemOut(d, catIdx) {
     }
 }
 
-function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
+function marketPageHTML({ viewer, code, market, own, money, count, cap }) {
     return `${shellHead('السوق')}
 <body><div style="padding:30px 16px 90px">
   <div class="topbar">
@@ -3065,6 +3065,10 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
 .mk-tab{flex:1;border:0;background:transparent;color:var(--text-dim);padding:10px 4px;border-radius:12px;font:900 13px 'Cairo',sans-serif;cursor:pointer}
 .mk-tab.on{background:linear-gradient(90deg,var(--gold-dim),var(--gold));color:#0a0d16}
 .mk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.mk-q{width:100%;margin-bottom:12px;padding:11px 14px;border-radius:14px;border:1.5px solid #222a42;background:#0f1422;color:var(--text);font:700 16px 'Cairo',sans-serif}
+.mk-pg{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0;font-weight:800;font-size:13px;color:var(--text-dim)}
+.mk-pg button{padding:10px 16px;border-radius:12px;border:1.5px solid #222a42;background:#0f1422;color:var(--gold);font:900 13px 'Cairo',sans-serif}
+.mk-pg button:disabled{opacity:.35}
 .mk-c{--t:#8b93a1;position:relative;display:flex;flex-direction:column;border-radius:16px;border:2px solid var(--t);background:#0f1422;overflow:hidden;box-shadow:0 0 14px color-mix(in srgb,var(--t) 30%,transparent);transition:opacity .3s,filter .3s}
 .mk-c.sss{border-color:transparent;background:linear-gradient(#0f1422,#0f1422) padding-box,conic-gradient(from var(--a,0deg),#ff3860,#f0c04a,#3ea8ff,#c04aff,#ff3860) border-box;animation:rot 5s linear infinite}
 .mk-c.gone{opacity:.5;filter:grayscale(.7)}
@@ -3099,6 +3103,7 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
   <div class="mk">
     <div class="mk-bar"><div><small>💳 رصيدك</small><b id="mk-money">0</b></div><div><small>📦 شخصياتك</small><b id="mk-cnt">0</b></div></div>
     <div class="mk-tabs"><button class="mk-tab on" type="button" data-t="m">🛒 السوق</button><button class="mk-tab" type="button" data-t="s">🔨 المزاد — اعرض شخصيتك</button></div>
+    <input class="mk-q" id="mk-q" type="search" placeholder="🔍 ابحث باسم الشخصية" autocomplete="off" aria-label="بحث">
     <div id="mk-v"></div>
   </div>
 </div>
@@ -3112,7 +3117,7 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
 <script>
 (function(){
   var CODE=${jsonForScript(code)}, CSRF=${jsonForScript(viewer.csrf)};
-  var items=${jsonForScript(items)}, own=${jsonForScript(own)}, money=${Number(money) || 0}, count=${Number(count) || 0}, cap=${Number(cap) || 30};
+  var M=${jsonForScript(market)}, items=M.items, mine=M.mine, total=M.total, pages=M.pages, page=M.page, q='', ownPg=1, seq=0, last='', own=${jsonForScript(own)}, money=${Number(money) || 0}, count=${Number(count) || 0}, cap=${Number(cap) || 30};
   var tab='m', busy={}, gone={}, polling=false, th=0, pick=null;
   function $(i){ return document.getElementById(i); }
   function fm(n){ return Number(n).toLocaleString('en-US'); }
@@ -3133,20 +3138,26 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
       +'<div class="mk-pr">💰 '+fm(it.price)+'</div>'
       +'<button class="mk-btn'+(it.mine?' rt':'')+'" type="button" data-id="'+esc(it.id)+'"'+dis+'>'+(full&&!g?'المخزون ممتلئ':label)+'</button></article>';
   }
+  function pager(kind,cur,n){
+    if(n<=1) return '';
+    return '<div class="mk-pg"><button type="button" data-pg="'+kind+'" data-d="-1"'+(cur<=1?' disabled':'')+'>السابق</button><span>'+cur+' / '+n+'</span><button type="button" data-pg="'+kind+'" data-d="1"'+(cur>=n?' disabled':'')+'>التالي</button></div>';
+  }
   function draw(){
     $('mk-money').textContent=fm(money); $('mk-cnt').textContent=count+'/'+cap;
     var h='';
     if(tab==='m'){
       h='<p class="mk-sub">شخصيات معروضة من اللاعبين — السعر ثابت والأسرع يشتري<br>كل عرض يبقى 24 ساعة ثم يرجع لصاحبه تلقائياً</p>'
-       +(items.length?'<div class="mk-grid">'+items.map(offer).join('')+'</div>':'<div class="mk-empty">🛍️ السوق فارغ حالياً</div>');
+       +(q?'<p class="mk-sub">نتائج البحث: '+total+'</p>':'')
+       +(items.length?'<div class="mk-grid">'+items.map(offer).join('')+'</div>'+pager('m',page,pages):'<div class="mk-empty">'+(q?'🔍 ما في شخصية معروضة بهذا الاسم':'🛍️ السوق فارغ حالياً')+'</div>');
     } else {
-      var mine=items.filter(function(i){ return i.mine; });
+      var found=own.map(function(it,i){ return {it:it,i:i}; }).filter(function(o){ return !q||o.it.name.toLowerCase().indexOf(q.toLowerCase())>=0; });
+      var on=Math.max(1,Math.ceil(found.length/40)); ownPg=Math.min(ownPg,on);
       h='<p class="mk-sub">اعرض شخصياتك بسعر ثابت — تنسحب منك وتظهر بالسوق<br>ترجع لك تلقائياً بعد 24 ساعة لو ما انباعت، وتقدر تسترجعها مجاناً بأي وقت</p>'
-       +(own.length?'<div class="mk-grid">'+own.map(function(it,i){
+       +(found.length?'<div class="mk-grid">'+found.slice((ownPg-1)*40,ownPg*40).map(function(o){ var it=o.it, i=o.i;
           return '<article class="'+cls(it)+'" style="--t:'+esc(it.color)+'">'+head(it)
             +'<div class="mk-by">'+(it.omega?'🌌 أوميقا لا تُعرض':'🔝 الحد: '+fm(it.limit))+'</div>'
             +'<button class="mk-btn" type="button" data-sell="'+i+'" style="margin-top:8px"'+(it.omega?' disabled':'')+'>'+(it.omega?'غير متاحة':'اعرضها')+'</button></article>';
-        }).join('')+'</div>':'<div class="mk-empty">ما عندك شخصيات للعرض</div>')
+        }).join('')+'</div>'+pager('s',ownPg,on):'<div class="mk-empty">'+(q?'🔍 ما عندك شخصية بهذا الاسم':'ما عندك شخصيات للعرض')+'</div>')
        +'<div class="mk-h">📋 عروضي الحالية</div>'
        +(mine.length?'<div class="mk-grid">'+mine.map(offer).join('')+'</div>':'<div class="mk-empty" style="padding:16px">ما عرضت شيء بعد</div>');
     }
@@ -3165,7 +3176,7 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
       if(x.j.ok){
         toast(x.j.message,'good');
         if(x.j.retrieved){ setTimeout(function(){ location.reload(); },900); return; }
-        items=items.filter(function(i){ return i.id!==id; });
+        items=items.filter(function(i){ return i.id!==id; }); mine=mine.filter(function(i){ return i.id!==id; });
         if(x.j.money!=null) money=x.j.money; count++;
       } else { if(x.j.code==='GONE') gone[id]=1; toast(x.j.message||'فشل الشراء','bad'); }
       draw(); poll(true);
@@ -3198,21 +3209,35 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
   });
   $('mk-v').addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('button'); if(!b||b.disabled) return;
-    if(b.hasAttribute('data-id')) buy(b.getAttribute('data-id'));
+    if(b.hasAttribute('data-pg')){
+      var d=Number(b.getAttribute('data-d'));
+      if(b.getAttribute('data-pg')==='s'){ ownPg+=d; draw(); } else { page+=d; poll(true); }
+      window.scrollTo(0,0);
+    }
+    else if(b.hasAttribute('data-id')) buy(b.getAttribute('data-id'));
     else if(b.hasAttribute('data-sell')) openSell(Number(b.getAttribute('data-sell')));
   });
   document.querySelectorAll('.mk-tab').forEach(function(b){ b.addEventListener('click',function(){
     tab=b.getAttribute('data-t'); document.querySelectorAll('.mk-tab').forEach(function(x){ x.classList.toggle('on',x===b); }); draw();
   }); });
   function poll(force){
-    if(polling||(document.hidden&&!force)||!$('mk-mod').hidden) return; polling=true;
-    fetch('/market/state',{credentials:'same-origin',cache:'no-store'})
+    if((polling&&!force)||(document.hidden&&!force)||!$('mk-mod').hidden) return; polling=true;
+    var mySeq=++seq;
+    fetch('/market/state?page='+page+'&q='+encodeURIComponent(q),{credentials:'same-origin',cache:'no-store'})
     .then(function(r){ if(r.status===401){ location.href='/login?code='+CODE; return null; } return r.ok?r.json():null; })
     .then(function(j){
+      if(mySeq!==seq) return;
       polling=false; if(!j||!j.ok) return;
-      money=j.money; count=j.count; cap=j.cap; items=j.items; gone={}; draw();
-    }).catch(function(){ polling=false; });
+      var sig=JSON.stringify(j), had=Object.keys(gone).length;
+      if(sig===last&&!had) return; last=sig;
+      money=j.money; count=j.count; cap=j.cap; items=j.items; mine=j.mine; total=j.total; pages=j.pages; page=j.page; gone={}; draw();
+    }).catch(function(){ if(mySeq===seq) polling=false; });
   }
+  var qt=0;
+  $('mk-q').addEventListener('input',function(){
+    var v=this.value.trim(); clearTimeout(qt);
+    qt=setTimeout(function(){ q=v; page=1; ownPg=1; last=''; if(tab==='s') draw(); poll(true); },350);
+  });
   function tick(){
     var now=Date.now(), exp=false;
     document.querySelectorAll('.mk-tm').forEach(function(e){
@@ -3220,7 +3245,7 @@ function marketPageHTML({ viewer, code, items, own, money, count, cap }) {
     });
     if(exp) poll(true);
   }
-  draw(); setInterval(tick,1000); setInterval(poll,5000);
+  draw(); setInterval(tick,1000); setInterval(function(){ poll(false); },10000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) poll(true); });
 })();
 </script></body></html>`
@@ -9600,8 +9625,7 @@ function registerCharacterSite(app, Player, opts = {}) {
         if (r.code === 'PRICE_LIMIT' && r.limit) m += `: ${Number(r.limit).toLocaleString('en-US')}`
         return m
     }
-    async function marketItemsFor(userId) {
-        const list = await marketSystem.listMarket()
+    async function marketItemsFor(userId, list) {
         const sellerIds = [...new Set(list.map(d => d.seller).filter(Boolean))]
         const ps = sellerIds.length
             ? await Player.find({ userId: { $in: sellerIds } }).select('userId name username').lean()
@@ -9616,6 +9640,22 @@ function registerCharacterSite(app, Player, opts = {}) {
             seller: String(names.get(d.seller) || 'لاعب'),
             expiresAt: marketSystem.expiresAtOf(d)
         }))
+    }
+
+    async function marketPageData(userId, query = {}) {
+        const r = await marketSystem.listPage({ q: String(query.q || ''), page: query.page, per: 40 })
+        return {
+            items: await marketItemsFor(userId, r.list),
+            mine: await marketItemsFor(userId, await marketSystem.listBySeller(userId)),
+            total: r.total, pages: r.pages, page: r.page
+        }
+    }
+    const marketHits = new Map()
+    function marketRate(userId) {
+        const now = Date.now()
+        const arr = (marketHits.get(userId) || []).filter(t => now - t < 60 * 1000)
+        if (arr.length >= 90) return false
+        arr.push(now); marketHits.set(userId, arr); return true
     }
 
     app.get('/u/:code/market', async (req, res) => {
@@ -9644,7 +9684,7 @@ function registerCharacterSite(app, Player, opts = {}) {
             res.send(marketPageHTML({
                 viewer: { name: player.name || player.username || 'لاعب', csrf: auth.csrfForSession(sess) },
                 code,
-                items: await marketItemsFor(player.userId),
+                market: await marketPageData(player.userId),
                 own,
                 money: Number(player.money) || 0,
                 count: (player.characters || []).length,
@@ -9663,7 +9703,7 @@ function registerCharacterSite(app, Player, opts = {}) {
             if (!marketSystem || !auth.authEnabled()) return res.status(503).json({ ok: false })
             const sess = auth.readSession(req)
             if (!sess) return res.status(401).json({ ok: false })
-            if (!shopPollRate(sess.u)) return res.status(429).json({ ok: false })
+            if (!marketRate(sess.u)) return res.status(429).json({ ok: false })
             const p = await Player.findOne({ userId: sess.u }).select('money characters maxCharacters sessionVersion').lean()
             if (!p || (p.sessionVersion || 0) !== sess.v) return res.status(401).json({ ok: false })
             res.json({
@@ -9671,7 +9711,7 @@ function registerCharacterSite(app, Player, opts = {}) {
                 money: Number(p.money) || 0,
                 count: (p.characters || []).length,
                 cap: Number(p.maxCharacters) > 0 ? Number(p.maxCharacters) : 30,
-                items: await marketItemsFor(sess.u)
+                ...(await marketPageData(sess.u, req.query))
             })
         } catch (err) {
             console.error('market state error:', err)
