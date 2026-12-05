@@ -3646,8 +3646,8 @@ const HOME_TIER_KEY = c => resolveTierKey(c.rarity, c.evolutionLevel)
 const HOME_FILTERS = [
     { k: 'all',   label: 'الكل',          test: () => true },
     { k: 'evo',   label: '⭐ المطوّرة',    test: c => (Number(c.evolutionLevel) || 0) > 0 },
-    { k: 'omega', label: 'Ω أوميقا',      test: c => HOME_TIER_KEY(c) === 'Ω OMEGA' },
     { k: 'inf',   label: '∞ انفينتي',      test: c => HOME_TIER_KEY(c) === '∞ INFINITY' },
+    { k: 'omega', label: 'Ω أوميقا',      test: c => HOME_TIER_KEY(c) === 'Ω OMEGA' },
     { k: 'ex',    label: 'EX',            test: c => HOME_TIER_KEY(c) === 'EX' },
     { k: 'ur',    label: 'UR',            test: c => /^UR /.test(HOME_TIER_KEY(c)) },
     { k: 'sssp',  label: 'SSS+ / SSS++',  test: c => ['SSS+', 'SSS++'].includes(HOME_TIER_KEY(c)) },
@@ -3740,6 +3740,8 @@ a.chip{text-decoration:none;display:inline-block}
 .cd.om{box-shadow:0 0 24px rgba(255,201,51,.45)}
 .st small{display:block;font-size:10px;color:var(--gold-dim);margin-top:2px}
 .st.om b{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.st.inf{grid-column:1/-1;border-color:#c13bff}
+.st.inf b{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .emp{grid-column:1/-1;text-align:center;color:var(--dim);padding:34px 10px;font-size:14px;line-height:1.9;border:1px dashed rgba(255,255,255,.14);border-radius:16px}
 /* ───── بطاقة بصورة كاملة: الصورة تمتد لآخر الإطار والاسم فوقها (نفس ارتفاع الإطار القديم) ───── */
 .cd .ar,.cd.sss .ar{position:absolute;inset:0;height:auto;z-index:0;overflow:hidden}
@@ -7667,6 +7669,9 @@ function registerCharacterSite(app, Player, opts = {}) {
                 [all.filter(c => (Number(c.evolutionLevel) || 0) > 0).length, 'شخصية مطوّرة'],
                 [all.filter(c => HOME_TIER_KEY(c) === 'Ω OMEGA').length, 'شخصية أوميقا Ω', 'om']
             ]
+            // ∞ انفينتي: تظهر أول إحصائية بالصفحة الرئيسية لمن طوّر (تطوير واحد لكل لاعب)
+            const _infCount = all.filter(c => HOME_TIER_KEY(c) === '∞ INFINITY').length
+            if (_infCount > 0) stats.unshift([_infCount, 'شخصية انفينتي ∞', 'inf'])
 
             // بطاقة اللاعب: المستوى + شريط الخبرة (نفس مصدر أمر البوت)
             const level = Number(player.level) || 1

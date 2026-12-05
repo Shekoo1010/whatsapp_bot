@@ -76,8 +76,8 @@ function registerCoopSite(app, ctx) {
     const dropCoins = userId => { coinsCache.delete(userId) }
 
     // 🎯 فريقي: قائمة خفيفة (اسم + قوة + رتبة، بدون صور) لأقوى نسخة من كل اسم
-    const RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω']
-    const rankOf = c => (Number(c.evolutionLevel) || 0) > 0 ? (RANKS[c.evolutionLevel] || 'Ω') : String(c.rarity || '')
+    const RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω', '∞']
+    const rankOf = c => (Number(c.evolutionLevel) || 0) > 0 ? (RANKS[c.evolutionLevel] || '∞') : String(c.rarity || '')
     function teamPayload(player) {
         const best = new Map()
         for (const c of (player && player.characters) || []) {
@@ -300,7 +300,7 @@ function teamBlockHTML(shell, team, csrf) {
 <script>
 (function(){
   var T=${shell.jsonForScript(team)}, CSRF=${shell.jsonForScript(csrf)};
-  var COL={'SSS':'#ff3860','SSS+':'#ff6b3d','SSS++':'#ff2f92','UR I':'#b83fff','UR II':'#7c4dff','UR III':'#4d7cff','EX':'#00e5ff','Ω':'#ffc933','اسطوري':'#f0c04a','ممتاز':'#3ea8ff','عادي':'#8b93a1'};
+  var COL={'SSS':'#ff3860','SSS+':'#ff6b3d','SSS++':'#ff2f92','UR I':'#b83fff','UR II':'#7c4dff','UR III':'#4d7cff','EX':'#00e5ff','Ω':'#ffc933','∞':'#c13bff','اسطوري':'#f0c04a','ممتاز':'#3ea8ff','عادي':'#8b93a1'};
   var by={}, i; for(i=0;i<T.chars.length;i++) by[T.chars[i].n]=T.chars[i];
   var saved=T.names.slice(), sel=saved.slice(), tt=0, busy=false;
   function $(id){ return document.getElementById(id); }

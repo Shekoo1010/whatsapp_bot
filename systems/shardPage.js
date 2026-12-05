@@ -176,8 +176,8 @@ h1{text-align:center;font-size:26px;font-weight:900;background:linear-gradient(9
 
 // الواجهة (تُحقن كنص عبر toString فلا حاجة لتهريب أي شيء)
 function clientMain(INIT, CODE, CSRF) {
-    const RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω']
-    const COL = ['#ff3860', '#ff6b3d', '#ff2f92', '#b83fff', '#7c4dff', '#4d7cff', '#00e5ff', '#ffc933']
+    const RANKS = ['SSS', 'SSS+', 'SSS++', 'UR I', 'UR II', 'UR III', 'EX', 'Ω', '∞']
+    const COL = ['#ff3860', '#ff6b3d', '#ff2f92', '#b83fff', '#7c4dff', '#4d7cff', '#00e5ff', '#ffc933', '#c13bff']
     const S = { tab: 1, money: 0, omegaUsed: 0, maxOmega: 10, shards: [], evo: [], conv: [], convAll: [], charCount: 0, maxCharacters: 30, cvMode: 'single', pg: { 1: 0, 2: 0, 3: 0 } }
     const PER = 12
     let busy = false
