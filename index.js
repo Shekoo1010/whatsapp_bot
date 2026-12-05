@@ -5270,6 +5270,7 @@ async function siteNotifyOwner(text) {
 // ========================================
 
 const CHARACTER_RANK_ORDER = [
+    "∞",
     "Ω",
     "EX",
     "UR III",
@@ -5292,7 +5293,8 @@ const _EVOLUTION_RANKS = [
     "UR II",
     "UR III",
     "EX",
-    "Ω"
+    "Ω",
+    "∞"
 ]
 
 // أول ظهور لكل رتبة (نفس سلوك indexOf)
@@ -5303,9 +5305,10 @@ CHARACTER_RANK_ORDER.forEach((r, i) => {
 
 function getCharacterRank(c) {
 
-    return (c.evolutionLevel || 0) > 0
-        ? _EVOLUTION_RANKS[c.evolutionLevel]
-        : c.rarity
+    const lvl = c.evolutionLevel || 0
+    if (lvl <= 0) return c.rarity
+    // ∞ انفينتي = المستوى 8 (وأي مستوى أعلى يُعامل كانفينتي)
+    return _EVOLUTION_RANKS[lvl] || _EVOLUTION_RANKS[_EVOLUTION_RANKS.length - 1]
 }
 
 
@@ -13425,7 +13428,8 @@ const characters = Array.isArray(player.characters)
     "UR II",
     "UR III",
     "EX",
-    "Ω"
+    "Ω",
+    "∞"
 ]
 
 const displayRank =
@@ -14290,7 +14294,7 @@ if (text === '.شخصياتي') {
                 if (r !== tRank) {
                     if (tRank !== null) tLines.push('━━━━━━━━━━━━━━━\n')
                     tRank = r
-                    tLines.push(`${r === 'Ω' ? '🌌' : '🌟'} ${r}\n`)
+                    tLines.push(`${r === '∞' ? '♾️' : r === 'Ω' ? '🌌' : '🌟'} ${r}\n`)
                 }
                 tLines.push(`${i + 1}. ${c.name} ⚔️${c.power}\n`)
             })
@@ -14388,6 +14392,7 @@ if (text === '.شخصياتي') {
         }
 
         const rankIcons = {
+            "∞": "♾️",
             "Ω": "🌌"
         }
 
@@ -16637,7 +16642,9 @@ ${names.join('\n')}
                 "UR I",
                 "UR II",
                 "UR III",
-                "EX"
+                "EX",
+                "Ω",
+                "∞"
             ]
 
             let rank =
@@ -25470,15 +25477,17 @@ ${maxPower.toLocaleString()}`
 
         const rank =
             c.evolutionLevel > 0
-                ? [
+                ? ([
                     "SSS",
                     "SSS+",
                     "SSS++",
                     "UR I",
                     "UR II",
                     "UR III",
-                    "EX"
-                ][c.evolutionLevel]
+                    "EX",
+                    "Ω",
+                    "∞"
+                ][c.evolutionLevel] || "∞")
                 : c.rarity
 
         txt +=
@@ -40136,7 +40145,8 @@ const evolutionRankNames = [
     "UR II",
     "UR III",
     "EX",
-    "Ω"
+    "Ω",
+    "∞"
 ]
 
 const currentRankLabel =
@@ -40273,7 +40283,8 @@ const evolutionRankNames = [
     "UR II",
     "UR III",
     "EX",
-    "Ω"
+    "Ω",
+    "∞"
 ]
 
 const currentRankLabel =
