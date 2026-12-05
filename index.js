@@ -7349,11 +7349,24 @@ async function distributeDailyContributionRewards(sock) {
   try {
 
     // 🥇 ترتيب المساهمين حسب الضرر اليومي ضد الزعيم
+    // ⚡ تحسين الأداء: نجيب كل المساهمين بحقول خفيفة فقط (lean)،
+    // ونحمّل الملف الكامل لأول 3 فقط (لأنهم يمرون على save() بكل فحوصاته).
+    // باقي المساهمين تُكتب جوائزهم دفعة وحدة بـ bulkWrite (أسفل).
     const contributors =
         await Player.find({ dailyBossDamage: { $gt: 0 } })
+            .select('userId username name dailyBossDamage companion')
             .sort({ dailyBossDamage: -1 })
+            .lean()
 
-    const topThree = contributors.slice(0, 3)
+    const topIds = contributors.slice(0, 3).map(p => p.userId)
+
+    const topDocs = topIds.length
+        ? await Player.find({ userId: { $in: topIds } })
+        : []
+
+    const topById = new Map(topDocs.map(p => [p.userId, p]))
+
+    const topThree = topIds.map(id => topById.get(id)).filter(Boolean)
     const rest = contributors.slice(3)
 
     // 🌐 بيانات النتيجة اللي تنحفظ للموقع (قائمة + هدية كل لاعب)
@@ -7469,34 +7482,43 @@ async function distributeDailyContributionRewards(sock) {
     // 👥 جوائز باقي المساهمين
     // =========================
 
+    // ⚡ نفس الجوائز بالضبط (500 ألف مال + شخصية أسطورية) لكن بتحديث ذري
+    // $inc / $push دفعات من 200 بدل save() كامل لكل لاعب.
+    const restOps = []
+
     for (const player of rest) {
 
         const restMoney = applyCatBonus(player, 500000)
 
-        player.money =
-            (player.money || 0) + restMoney
-
-        player.totalEarnedMoney =
-            (player.totalEarnedMoney || 0) + restMoney
-
         const ent = entOf(player)
         ent.roles.push('rest')
         ent.money += restMoney
+
+        const upd = {
+            $inc: { money: restMoney, totalEarnedMoney: restMoney }
+        }
 
         const legendChar =
             getRandomCharacterByBox('legendary')
 
         if (legendChar) {
 
-            player.characters =
-                player.characters || []
-
-            player.characters.push(legendChar)
+            upd.$push = { characters: legendChar }
 
             ent.chars.push({ name: legendChar.name, rarity: 'legendary' })
         }
 
-        await player.save()
+        restOps.push({
+            updateOne: { filter: { userId: player.userId }, update: upd }
+        })
+    }
+
+    for (let i = 0; i < restOps.length; i += 200) {
+        try {
+            await Player.bulkWrite(restOps.slice(i, i + 200), { ordered: false })
+        } catch (err) {
+            console.log('❌ خطأ bulkWrite جوائز باقي المساهمين:', err)
+        }
     }
 
     if (rest.length) {
@@ -7518,15 +7540,22 @@ async function distributeDailyContributionRewards(sock) {
     // 🗡️ جائزة أكثر ضربة قاضية (آخر ضربة تقتل الزعيم)
     // =========================
 
-    const killersRaw =
-        await Player.find({ dailyLastHits: { $gt: 0 } })
+    // ⚡ نجيب فقط اللاعبين اللي عندهم أعلى عدد ضربات قاضية (بدل كل من له ضربة).
+    // ملاحظة: يتم هذا بعد bulkWrite الباقين، فأي قاتل من الباقين يُقرأ ملفه
+    // وفيه جائزته، فما تنكتب نسخة قديمة فوقها.
+    const topKillRow =
+        await Player.findOne({ dailyLastHits: { $gt: 0 } })
             .sort({ dailyLastHits: -1 })
+            .select('dailyLastHits')
+            .lean()
 
-    // 🔧 إصلاح: لو القاتل نفسه من المساهمين (مثلاً المركز الثاني) نستخدم نفس نسخة
-    // الـdocument اللي حفظنا عليها جوائزه فوق. قبل كذا كانت نسخة ثانية قديمة
-    // (money/boxes قبل الجوائز) تنحفظ فوقها فتضيع جائزة المركز (2,000,000 مال).
-    const contribById = new Map(contributors.map(p => [p.userId, p]))
-    const killers = killersRaw.map(k => contribById.get(k.userId) || k)
+    const killersRaw = topKillRow
+        ? await Player.find({ dailyLastHits: topKillRow.dailyLastHits })
+        : []
+
+    // 🔧 لو القاتل من أول 3 نستخدم نفس نسخة الـdocument اللي حفظنا عليها جوائزه
+    // (قبل كذا نسخة قديمة كانت تنحفظ فوقها فتضيع جائزة المركز).
+    const killers = killersRaw.map(k => topById.get(k.userId) || k)
 
     let topKillers = []
 
@@ -7654,7 +7683,7 @@ ${topKillers.map(p => `@${p.userId.split('@')[0]}`).join('\n')}
     // 🔄 تصفير المساهمات اليومية لجميع اللاعبين
     // (يعمل دائمًا حتى لو فشل حساب/إرسال الجوائز أعلاه)
     await Player.updateMany(
-        {},
+        { $or: [{ dailyBossDamage: { $gt: 0 } }, { dailyBossHits: { $gt: 0 } }, { dailyLastHits: { $gt: 0 } }] }, // ⚡ نصفّر فقط من عنده قيم
         {
             $set: {
                 dailyBossDamage: 0,
@@ -10216,6 +10245,33 @@ if (!text) return;
             await sock.sendMessage(_infJid, { text: '❌ فشل استدعاء الزعيم، حاول مرة ثانية.' }).catch(() => {})
         }
         return
+    }
+
+    // =========================
+    // ♾️ .انفينتي — للمطور فقط: يعطيك "عملة انفينتي" المطلوبة للتطوير فقط (للتجربة)
+    // العدد من data/infinityConfig.js (EVOLVE.coins) — ما يعطيك شظايا ولا مال ولا EX
+    // =========================
+    if (text.trim() === '.انفينتي') {
+        if (!isOwner(msg)) return
+        const _infCfg = require('./data/infinityConfig').EVOLVE
+        try {
+            const _infUp = await Player.findOneAndUpdate(
+                { userId },
+                { $inc: { infinityCoinStock: _infCfg.coins } },
+                { new: true }
+            ).select('infinityCoinStock').lean()
+
+            if (!_infUp) {
+                return safeSend(msg.key.remoteJid, { text: '❌ ما لقيت حسابك بقاعدة اللاعبين' })
+            }
+
+            return safeSend(msg.key.remoteJid, {
+                text: `♾️ +${_infCfg.coins} عملة انفينتي\n🪙 رصيدك الآن: ${Number(_infUp.infinityCoinStock) || 0}`
+            })
+        } catch (err) {
+            console.log('.انفينتي error:', err.message)
+            return safeSend(msg.key.remoteJid, { text: '❌ صار خطأ، حاول مرة ثانية.' })
+        }
     }
 
     // =========================
