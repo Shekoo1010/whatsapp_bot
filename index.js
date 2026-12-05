@@ -9444,7 +9444,7 @@ const commandExplanations = {
         '.سحب_بنر': 'يسحب من البنر: .سحب_بنر = سحبة (160 أورب) — .سحب_بنر 10 = عشر سحبات (1600 أورب). ضمان SSS عند 50، و70% للبنر.',
         '.اورب': 'يعرض رصيد الأورب والمهام اليومية (1200 أورب يومياً) والضمان. اللي يفوتك ما يتعوض.',
         '.مرشح': 'يعرض مرشحي البنر القادم والنتائج. للتصويت: .تص 1 أو 2 أو 3 (الصوت نهائي ولا يمكن تغييره).',
-        '.سحب_سلاح': 'يسحب سلاح عشوائي (10 سحبات يومياً، تتجدد 12:00 ص بتوقيت السعودية، عداد ضمان 80).',
+        '.سحب_سلاح': 'يسحب سلاح عشوائي، و«.سحب_سلاح 10» يسحب 10 دفعة وحدة (10 سحبات يومياً، تتجدد 12:00 ص بتوقيت السعودية، عداد ضمان 80).',
         '.تركيب_سلاح': 'يركّب سلاح من مخزونك على إحدى شخصياتك (يفك أي سلاح قديم عليها تلقائياً). استخدم بدون أرقام لعرض القائمة.',
         '.فك_سلاح': 'يفك السلاح المركب على شخصية معينة ويرجعه لحقيبتك دون تركيب غيره.',
         '.سلاحي': 'يعرض السلاح المركب على شخصياتك (أو شخصية محددة برقمها).',
@@ -23615,15 +23615,36 @@ ${auctionPriceLimit.toLocaleString()}`
             })
         }
 
-        await Market.create({
-            seller: userId,
-            character,
-            price
-        })
+        // 🔢 حد العروض لكل لاعب (نفس حد الموقع)
+        const marketRules = require('./systems/marketSystem')
 
-        player.characters.splice(charIndex, 1)
+        if (marketRules.sellLocks.has(userId)) {
+            return safeSend(msg.key.remoteJid, { text: '⏳ انتظر حتى ينتهي عرضك السابق.' })
+        }
 
-        await player.save()
+        marketRules.sellLocks.add(userId)
+
+        try {
+
+            if (await marketRules.countActive(userId) >= marketRules.MAX_LISTINGS) {
+                return await safeSend(msg.key.remoteJid, {
+                    text: `❌ وصلت الحد: ${marketRules.MAX_LISTINGS} شخصية معروضة بالسوق.\nتقدر تعرض غيرها بعد ما تنباع أو تسترجع أو تنتهي مدة عرض.`
+                })
+            }
+
+            await Market.create({
+                seller: userId,
+                character,
+                price
+            })
+
+            player.characters.splice(charIndex, 1)
+
+            await player.save()
+
+        } finally {
+            marketRules.sellLocks.delete(userId)
+        }
 
     return safeSend(msg.key.remoteJid, {
         text: `╔════════════════════╗
@@ -31028,7 +31049,9 @@ if (text === '.سحب_بنر' || text.startsWith('.سحب_بنر ')) {
     // -------------------------
     // .سحب_سلاح
     // -------------------------
-    if (text === '.سحب_سلاح') {
+    if (/^\.سحب_سلاح(\s+(10|١٠))?$/.test(text)) {
+
+    const wantTen = text !== '.سحب_سلاح'
 
     // 🔒 نفس قفل .اسحب — يمنع تنفيذ أكثر من سحبة سلاح بنفس الوقت لنفس
     // اللاعب (بدونه، رسالتين متقاربتين تقرآن نفس weaponPulls قبل ما أي
@@ -31083,9 +31106,11 @@ if (text === '.سحب_بنر' || text.startsWith('.سحب_بنر ')) {
             { $set: { weaponPulls: myWeaponDaily } },
             { strict: false }
         )
+        // سحب ×10: يسحب 10 أو كل المتبقي لو أقل
+        const pullCount = Math.max(1, Math.min(wantTen ? 10 : 1, player.weaponPulls))
         const weaponClaim = await Player.findOneAndUpdate(
-            { userId, weaponPulls: { $gt: 0 } },
-            { $inc: { weaponPulls: -1 } },
+            { userId, weaponPulls: { $gte: pullCount } },
+            { $inc: { weaponPulls: -pullCount } },
             { new: true, strict: false, projection: { weaponPulls: 1 } } // ⚡ الحقل فقط
         )
 
@@ -31101,11 +31126,14 @@ if (text === '.سحب_بنر' || text.startsWith('.سحب_بنر ')) {
         player.weaponPulls = weaponClaim.weaponPulls
         player.unmarkModified('weaponPulls')
 
-        const guaranteed = player.weaponPity >= WEAPON_PITY_CAP
+        const tenResults = []
+        let guaranteed, won, resultWeapon
+        for (let i = 0; i < pullCount; i++) {
+        guaranteed = player.weaponPity >= WEAPON_PITY_CAP
 
-        const won = guaranteed || (Math.random() * 100 < WEAPON_PULL_SUCCESS_CHANCE)
+        won = guaranteed || (Math.random() * 100 < WEAPON_PULL_SUCCESS_CHANCE)
 
-        let resultWeapon = null
+        resultWeapon = null
 
         if (won) {
 
@@ -31130,15 +31158,44 @@ if (text === '.سحب_بنر' || text.startsWith('.سحب_بنر ')) {
             player.weaponPity = (player.weaponPity || 0) + 1
         }
 
-        player.markModified('weaponsInventory')
+        tenResults.push({ weapon: resultWeapon, guaranteed: won && guaranteed })
         addCommandXp(player, COMMAND_XP.weaponPull)
+        }
+
+        player.markModified('weaponsInventory')
         await player.save()
 
         // 🌍 نقاط العوالم (أسبوعية): كل 5 سحبات سلاح = نقطة
-        const weaponWorldText = await worlds.awardCounter(player, sock, msg.key.remoteJid, 'weapon_pull', 1)
+        const weaponWorldText = await worlds.awardCounter(player, sock, msg.key.remoteJid, 'weapon_pull', pullCount)
         const weaponWorldSuffix = weaponWorldText ? `\n\n${weaponWorldText}` : ''
 
         const pityLeft = WEAPON_PITY_CAP - player.weaponPity
+
+        if (wantTen) {
+            const got = tenResults.filter(r => r.weapon)
+            const lines = tenResults.map((r, i) => {
+                const num = String(i + 1).padStart(2, '0')
+                if (!r.weapon) return `${num} ┊ 💨 لا شيء`
+                const w = r.weapon
+                return `${num} ┊ 🗡️ *${w.name}*${r.guaranteed ? ' 🎯' : ''}\n      ${w.type} • ⚡${w.baseAtk} • ${WEAPON_STAT_LABELS[w.subStatType] || w.subStatType} +${w.subStatValue}%`
+            }).join('\n')
+            const tenText =
+`⚔️═══〔 𝗪𝗘𝗔𝗣𝗢𝗡 𝗕𝗔𝗡𝗡𝗘𝗥 ×${pullCount} 〕═══⚔️
+
+${lines}
+
+━━━━━━━━━━━━━━━━━━
+
+🏆 الأسلحة المحصلة ➤ ${got.length}/${pullCount}
+🎟️ سحبات الأسلحة المتبقية ➤ ${player.weaponPulls}/${myWeaponDaily}
+🎯 عداد الضمان ➤ ${player.weaponPity}/${WEAPON_PITY_CAP}
+📌 المتبقي للضمان ➤ ${pityLeft} سحبة${got.length ? '\n\n💡 استخدم .تركيب_سلاح لتركيبه' : ''}${weaponWorldSuffix}
+
+⚔️═══════════════════⚔️`
+            const img = got.map(r => r.weapon.image).find(u => u && u.startsWith('http'))
+            if (img) return sock.sendMessage(msg.key.remoteJid, { image: { url: img }, caption: tenText })
+            return safeSend(msg.key.remoteJid, { text: tenText })
+        }
 
         if (!won) {
             return safeSend(msg.key.remoteJid, {
