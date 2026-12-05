@@ -13,7 +13,7 @@ const mongoose = require('mongoose')
 
 const KEEP_DAYS = 30        // حذف النتائج الأقدم من هذه المدة
 const SHOW_DAYS = 3         // أقدم نتيجة تُعرض للاعب لو ما فتح الموقع
-const SHOW_TO_NON_CONTRIBUTORS = true // true: كل لاعب مسجّل دخول يشوف القائمة، false: المساهمون فقط
+const SHOW_TO_NON_CONTRIBUTORS = false // true: كل لاعب مسجّل دخول يشوف القائمة، false: المساهمون فقط
 
 const schema = new mongoose.Schema({
     date: { type: String, unique: true, index: true }, // YYYY-MM-DD (توقيت الرياض)
