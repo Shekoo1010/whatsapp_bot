@@ -7737,12 +7737,12 @@ console.log(
     // 🛡️ لو فشل جلب النسخة (شبكة) لا نوقف تشغيل البوت
     let version
     // نجلب إصدار واتساب ويب الحالي أولاً، والبديل إصدار مكتبة Baileys
-    for (const getVersion of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    for (const getVersion of [fetchLatestWaWebVersion]) {
         if (typeof getVersion !== 'function') continue
         try {
             const r = await getVersion()
             console.log('WA VERSION:', r.version, 'isLatest:', r.isLatest)
-            if (r.isLatest) {
+            if (r.version) {
                 version = r.version
                 break
             }
