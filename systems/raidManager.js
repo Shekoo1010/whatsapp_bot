@@ -2,6 +2,7 @@ const Raid = require('../models/Raid')
 const Player = require('../models/Player')
 const kingdoms = require('./raidKingdoms')
 const characters = require('../characters.json')
+const { drawFromBag } = require('../utils/shuffleBag')
 
 const RAID_GROUPS = [
     '120363020823525909@g.us',
@@ -84,6 +85,24 @@ function randomKingdom() {
 }
 
 // =========================
+// 🎒 اختيار الزعيم التالي بدون تكرار
+// يمر على كل الزعماء مرة وحدة بترتيب عشوائي، وبعد ما يخلصون كلهم
+// يعيد الخلط ويبدأ دورة جديدة بترتيب مختلف (والحالة محفوظة بقاعدة البيانات
+// فما تتصفّر مع ريستارت البوت). لو صار خطأ بالقاعدة نرجع للاختيار العشوائي القديم.
+// =========================
+async function nextKingdom() {
+    try {
+        const i = await drawFromBag('raidBossBag', kingdoms.length)
+        if (i >= 0 && kingdoms[i]) {
+            return kingdoms[i]
+        }
+    } catch (err) {
+        console.log('❌ Raid nextKingdom error:', err?.message || err)
+    }
+    return randomKingdom()
+}
+
+// =========================
 // ♻️ إعادة إحياء شخصيات الجميع عند بداية كل زعيم جديد
 // المشكلة: الإحياء كان يحصل فقط لمن ضرب الزعيم عند قتله، فمن لم يشارك أو انتهى الوقت أو
 // فشل حفظه كانت شخصياته تبقى ميتة ويبدأ من «آخر شخصية حية» عند الزعيم التالي.
@@ -151,7 +170,7 @@ async function createRaid() {
     await resetAllRaidCharacters()
 
     const kingdom =
-        randomKingdom()
+        await nextKingdom()
 
     let raid =
         await Raid.findOne()
