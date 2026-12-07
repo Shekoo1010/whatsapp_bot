@@ -197,6 +197,8 @@ function createSiteWeaponBanner({
 .wb-slide.on{opacity:1}
 .wb-slide img{width:100%;height:100%;object-fit:cover;display:block}
 .wb-slide.on img{animation:wbkb 9s ease-out forwards}
+html.wbfx #wb-bgs{visibility:hidden}
+html.wbfx .wb-slide.on img{animation-play-state:paused}
 @keyframes wbkb{from{transform:scale(1.02)}to{transform:scale(1.12) translateY(-1.5%)}}
 .wb-info{text-align:center}
 .wb-info h2{font:900 23px 'Cairo',sans-serif;margin:0 0 8px}
@@ -233,7 +235,7 @@ function createSiteWeaponBanner({
 @keyframes wbfl{0%{opacity:1}100%{opacity:0}}
 #wb-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;z-index:5;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
 .wb-rev,.wb-miss{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:11px;text-align:center;padding:20px;z-index:3}
-.wb-rays{pointer-events:none;position:absolute;left:50%;top:46%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(rgba(255,216,115,0) 0 9deg,rgba(255,216,115,.2) 9deg 13deg);-webkit-mask-image:radial-gradient(circle,#000 5%,transparent 45%);mask-image:radial-gradient(circle,#000 5%,transparent 45%);animation:wbspin 22s linear infinite;z-index:-1}
+.wb-rays{pointer-events:none;position:absolute;left:50%;top:46%;width:112vmax;height:112vmax;margin:-56vmax 0 0 -56vmax;will-change:transform;background:repeating-conic-gradient(rgba(255,216,115,0) 0 9deg,rgba(255,216,115,.2) 9deg 13deg);-webkit-mask-image:radial-gradient(circle,#000 7.6%,transparent 68.3%);mask-image:radial-gradient(circle,#000 7.6%,transparent 68.3%);animation:wbspin 22s linear infinite;z-index:-1}
 @keyframes wbspin{to{transform:rotate(360deg)}}
 .wb-rstars{display:flex;gap:6px;font-size:32px;color:var(--wgold);direction:ltr}
 .wb-rstars span{display:inline-block;animation:wbsp .55s cubic-bezier(.2,1.6,.4,1) both;text-shadow:0 0 18px var(--wgold)}
@@ -369,7 +371,7 @@ function createSiteWeaponBanner({
   }
   function start(m){ mode=m; if(!looping){ looping=true; requestAnimationFrame(tick); } }
   function sleep(ms){ return new Promise(function(res){ var e=Date.now()+ms; (function w(){ if(skip||Date.now()>=e) return res(); setTimeout(w,40); })(); }); }
-  function preload(url){ return new Promise(function(res){ if(!url) return res(); var i=new Image(); i.onload=i.onerror=function(){ res(); }; i.src=url; setTimeout(res,3000); }); }
+  function preload(url){ return new Promise(function(res){ if(!url) return res(); var i=new Image(); i.onerror=function(){ res(); }; i.onload=function(){ if(i.decode){ i.decode().then(res,res); } else res(); }; i.src=url; setTimeout(res,3000); }); }
   function chips(w){
     var d=el('div','wb-chips');
     d.appendChild(el('span','wb-chip',w.type));
@@ -377,7 +379,8 @@ function createSiteWeaponBanner({
     var s=el('span','wb-chip',w.stat+' '); s.appendChild(el('b',null,'+'+w.val+'%')); d.appendChild(s);
     return d;
   }
-  function closeFx(){ mode='idle'; fx.style.display='none'; busy=false; upd(); }
+  function fxOn(b){ document.documentElement.classList.toggle('wbfx',b); }
+  function closeFx(){ mode='idle'; fx.style.display='none'; fxOn(false); busy=false; upd(); }
 
   function showTen(list){
     var box=$('#wb-ten'); box.textContent='';
@@ -402,13 +405,13 @@ function createSiteWeaponBanner({
     var rp=fetch('/weapons/pull',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:CSRF,code:CODE,count:count})})
       .then(function(r){ return r.json().catch(function(){ return {ok:false,message:'تعذر قراءة رد الخادم.'}; }); })
       .catch(function(){ return {ok:false,message:'تعذر الاتصال بالخادم، حاول مرة ثانية.'}; });
-    fx.style.display='block'; rev.style.display=miss.style.display=$('#wb-ten').style.display='none'; skipB.style.display='block';
+    fx.style.display='block'; fxOn(true); rev.style.display=miss.style.display=$('#wb-ten').style.display='none'; skipB.style.display='block';
     size(); g.clearRect(0,0,VW,VH);
     col='#7fb4ff'; fx.style.setProperty('--c',col); orb.className='wb-orb'; orb.style.opacity=.5;
     initWarp(); speed=.7; start('warp');
     var out=await Promise.all([rp,sleep(700)]), r=out[0];
     if(!r.ok){
-      mode='idle'; fx.style.display='none'; busy=false;
+      mode='idle'; fx.style.display='none'; fxOn(false); busy=false;
       if(r.state){ ST=r.state; }
       showMsg(r.message||'تعذر تنفيذ السحب.'); upd(); return;
     }
