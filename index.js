@@ -5137,6 +5137,18 @@ const marketFile =
 
 const app = express()
 
+// 🗜️ ضغط ردود الموقع (gzip/brotli) — يصغّر صفحات HTML/CSS/JS ~4 أضعاف بدون تغيير أي منطق. يتجاوز بث الأحداث (SSE) والصور.
+try {
+    const compression = require('compression')
+    app.use(compression({
+        filter: (req, res) => {
+            const ct = String(res.getHeader('Content-Type') || '')
+            if (ct.includes('text/event-stream')) return false
+            return compression.filter(req, res)
+        }
+    }))
+} catch (e) { console.log('[compression] غير مثبّتة — تخطّي الضغط:', e.message) }
+
 // 🔕 سياق طلبات الموقع: أي رسالة خاصة بالواتساب تنطلق أثناء/بسبب طلب من الموقع تُمنع (الإشعار يبقى بالموقع)، عدا الأورب
 const { AsyncLocalStorage } = require('async_hooks')
 const siteRequestCtx = new AsyncLocalStorage()
