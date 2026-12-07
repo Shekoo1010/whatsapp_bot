@@ -116,7 +116,7 @@ function createShardSystem(d) {
 
         const shards = all.sort(byName).filter(([, a]) => a > 0).map(([key, amount], i) => {
             const name = key.split('|')[0].replaceAll('_', ' ')
-            const owned = chars.find(c => c.name === name || c.name.replace(/\./g, '．') === key)
+            const owned = chars.find(c => c.rarity === 'SSS' && (c.name === name || c.name.replace(/\./g, '．') === key)) // SSS فقط: نفس الاسم قد يكون بندرة ثانية
             const omega = !!owned && owned.evolutionLevel === 6
             const bare = key.replace(/．/g, '.')
             const cat = catalog.find(c => c.rarity === 'SSS' && (c.name === bare || c.name.replace(/\./g, '．') === key))
@@ -196,7 +196,7 @@ function createShardSystem(d) {
             player.markModified('shards')
             await player.save()
 
-            const owned = player.characters.find(c => c.name === char.name && c.evolutionLevel === 6)
+            const owned = player.characters.find(c => c.rarity === 'SSS' && c.name === char.name && c.evolutionLevel === 6)
             return {
                 ok: true, name: char.name, left: shardData.amount - 1, target: owned ? omegaReq(player.omegaEvolutions).shards : 2,
                 message: `♻️ تم الاسترجاع\n\n👑 ${char.name}\n\n🧩 الشظايا المتبقية:\n\n${shardData.amount - 1}/${owned ? omegaReq(player.omegaEvolutions).shards : 2}`

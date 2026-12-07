@@ -30,7 +30,7 @@ const ITEMS = [
     { id: 'shards',  icon: '🧩', name: 'شظايا عشوائية',      desc: '5 شظايا على 5 شخصيات عشوائية من الشظايا التي لديك',            cost: 300, period: 'weekly' },
     { id: 'high',    icon: '📦', name: 'صناديق SSS High',    desc: '5 صناديق SSS High',                     cost: 300, period: 'weekly' },
     { id: 'chance',  icon: '🎁', name: 'صناديق SSS Chance',  desc: '5 صناديق SSS Chance',                   cost: 300, period: 'weekly' },
-    { id: 'char',    icon: '🌟', name: 'شخصية من اختيارك',   desc: 'اختر أي شخصية من شخصيات البوت',         cost: 500, period: 'weekly', pick: true }
+    { id: 'char',    icon: '🌟', name: 'شخصية SSS من اختيارك', desc: 'اختر أي شخصية SSS من شخصيات البوت',      cost: 500, period: 'weekly', pick: true }
 ]
 const SHARD_COUNT = 5
 const { pickOwnedShards } = require('./randomShards')
@@ -42,14 +42,14 @@ function createRaidShop({ Player, getCatalog }) {
     }
     const shardKey = name => String(name).replace(/\./g, '．') // نفس مفتاح نظام الشظايا بالبوت
 
-    // قائمة مختصرة للبحث بالواجهة (اسم/أنمي/ندرة) — تُبنى مرة وتُعاد بنفس الطول
+    // قائمة مختصرة للبحث بالواجهة (اسم/أنمي/ندرة) — SSS فقط (نفس الاسم موجود بعدة ندرات: عادي/ممتاز/أسطوري/SSS)
     let listCache = null, listLen = -1
     function charList() {
         const cat = catalog()
         if (listCache && listLen === cat.length) return listCache
         const seen = new Set(), out = []
         for (const c of cat) {
-            if (!c || !c.name || seen.has(c.name)) continue
+            if (!c || !c.name || c.rarity !== 'SSS' || seen.has(c.name)) continue
             seen.add(c.name)
             out.push({ n: String(c.name), a: String(c.anime || ''), r: String(c.rarity || '') })
         }
@@ -98,8 +98,8 @@ function createRaidShop({ Player, getCatalog }) {
             got = '+1 شظية لكل من: ' + picked.join('، ')
         } else if (it.id === 'char') {
             const name = String(opt.name || '').trim()
-            const base = catalog().find(c => c && c.name === name)
-            if (!base) return { ok: false, code: 'CHAR', message: 'اختر شخصية من القائمة.' }
+            const base = catalog().find(c => c && c.name === name && c.rarity === 'SSS') // ⚠️ لازم SSS: نفس الاسم موجود بندرات ثانية
+            if (!base) return { ok: false, code: 'CHAR', message: 'اختر شخصية SSS من القائمة.' }
             const c = JSON.parse(JSON.stringify(base))
             c.originalPower = c.power; c.evolutionLevel = 0; c.urAbilities = []; c.currentHp = c.power; c.dead = false
             upd.$push = { characters: c }
