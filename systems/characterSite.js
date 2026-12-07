@@ -1881,8 +1881,9 @@ const INF_CD_CSS = `
 .cd.inf .pw{border-color:#d9ccff;color:#0a0414;background:linear-gradient(90deg,#fff,#d9ccff);box-shadow:0 0 .8em rgba(217,204,255,.6)}
 .cd.inf .pic{background:linear-gradient(135deg,#c13bff,#cdbdff)}
 .cd.inf .no{border-color:#d9ccff}
-.cd.inf .pl{background:linear-gradient(0deg,#0a0414 40%,transparent)}
-.cd.inf .n{background:linear-gradient(90deg,#fff,#cdbdff,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.04em}
+.cd.inf .pl{background:linear-gradient(180deg,rgba(10,4,20,.55),rgba(10,4,20,.94))}
+.cd.inf .pl::before{background:linear-gradient(180deg,rgba(10,4,20,0),rgba(10,4,20,.55))}
+.cd.inf .n{background:linear-gradient(90deg,#fff,#cdbdff,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.04em;text-shadow:none;filter:drop-shadow(0 1px 4px rgba(0,0,0,.85))}
 .cd.inf .a{color:#cdbdff}
 .cd.inf .ev i{background:linear-gradient(90deg,#fff,#c13bff,#26e0ff);box-shadow:0 0 .5em rgba(193,59,255,.8)}
 .cd.inf .star{position:absolute;z-index:5;width:.28em;height:.28em;border-radius:50%;background:#fff;box-shadow:0 0 .5em #fff;animation:infTw 3s ease-in-out infinite}
