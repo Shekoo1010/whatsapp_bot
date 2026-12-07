@@ -65,7 +65,13 @@ const bossOf = id => bosses.find(b => b.id === id) || bosses[0]
 function pickBoss(doc) {
     let cycle = (doc.bossCycle || []).map(String)
     let pool = bosses.filter(b => !cycle.includes(b.id))
-    if (!pool.length) { cycle = []; pool = bosses }
+    if (!pool.length) {
+        // دورة جديدة: نخلط من جديد، لكن ما نسمح أن أول زعيم = آخر زعيم بالدورة السابقة (تكرار متتالي)
+        const last = cycle[cycle.length - 1] || String(doc.bossId || '')
+        cycle = []
+        pool = bosses.filter(b => b.id !== last)
+        if (!pool.length) pool = bosses
+    }
     const b = pool[Math.floor(Math.random() * pool.length)]
     cycle.push(b.id)
     doc.bossCycle = cycle
