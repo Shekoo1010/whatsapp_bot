@@ -25,6 +25,33 @@ const BotStateSchema = new mongoose.Schema({
     lastWeaponResetDate: {
         type: String,
         default: null
+    },
+    // 🔁 جدولة الفعاليات الموحدة (eventRotation.js): وقت الفعالية القادمة + رقمها بالدورة
+    eventRotationNextRunAt: {
+        type: Number,
+        default: 0
+    },
+    eventRotationIndex: {
+        type: Number,
+        default: 0
+    },
+    // 🎒 كيس الأحداث العشوائية (utils/shuffleBag.js): الأرقام المتبقية بالدورة + آخر رقم خرج
+    eventAutoBag: {
+        type: [Number],
+        default: []
+    },
+    eventAutoBagLast: {
+        type: Number,
+        default: -1
+    },
+    // 🎒 كيس زعماء الرايد: الأرقام المتبقية بالدورة + آخر رقم خرج
+    raidBossBag: {
+        type: [Number],
+        default: []
+    },
+    raidBossBagLast: {
+        type: Number,
+        default: -1
     }
 
 })
