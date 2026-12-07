@@ -125,7 +125,7 @@ data.timeout =
                 null
 
         },
-        120000
+        130000
     )
 
 return true
@@ -141,6 +141,10 @@ const data =
     getGroupData(jid)
 
 if (!data.eventRunning)
+    return false
+
+// ⏱️ بعد دقيقتين ما نقبل مشاركين جدد (الفحص الدوري ينهي الحدث ويوزع الجوائز)
+if (Date.now() - data.startedAt >= 120000)
     return false
 
 if (

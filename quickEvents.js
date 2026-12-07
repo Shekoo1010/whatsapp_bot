@@ -3,9 +3,7 @@ const crypto = require('crypto')
 const Player = require('./models/Player')
 const characters = require('./characters.json')
 const repeatQuestions = require('./repeatQuestions')
-const EVENT_GROUPS = [
-'120363409897316453@g.us'
-]
+const { EVENT_GROUPS } = require('./eventGroups')
 
 const quickEvents = {
 
@@ -539,85 +537,10 @@ setTimeout(
 )
 }
 
-// دقيقة بدء فعالية اكتب التالي (القناص 25، رقم الحظ 30)
-const TYPER_MINUTE = 45
-
+// ⚠️ لم تعد الفعاليات السريعة تبدأ بالدقيقة (25 / 30 / 45 كل ساعة).
+// الآن تبدأ من الجدولة الموحدة eventRotation.js: فعالية وحدة كل 20 دقيقة
+// وتمر على كل الفعاليات بالتناوب. هذي الدالة تركناها فاضية عشان index.js ما ينكسر.
 function startQuickEvents(sock) {
-
-// الحارس يعتمد على وجود المؤقت نفسه (index.js يعيّن quickEventsStarted = true
-// قبل ما ينادي هذي الدالة، فلو فحصناه هنا ترجع فوراً ولا يشتغل المؤقت أبداً)
-if (global.quickEventsInterval) {
-    return quickEvents
-}
-
-let lastSniperMinute = null
-let lastLuckyMinute = null
-let lastTyperMinute = null
-
-const interval = setInterval(async () => {
-
-try {
-
-    // 😴 قفل البوت (12 ص → 10 ص): لا فعاليات سريعة جديدة
-    if (global.botNightPaused && global.botNightPaused()) return
-
-    const now = new Date()
-
-    const minute = now.getMinutes()
-    const hour = now.getHours()
-
-    const sniperKey = `${hour}:${minute}`
-
-    if (
-        minute === 25 &&
-        lastSniperMinute !== sniperKey &&
-        !quickEvents.sniper
-    ) {
-
-        lastSniperMinute = sniperKey
-
-        console.log('🎯 SNIPER EVENT STARTED')
-
-        await startSniper(sock)
-    }
-
-    const luckyKey = `${hour}:${minute}`
-
-    if (
-        minute === 30 &&
-        lastLuckyMinute !== luckyKey &&
-        !quickEvents.lucky
-    ) {
-
-        lastLuckyMinute = luckyKey
-
-        console.log('🎲 LUCKY EVENT STARTED')
-
-        await startLucky(sock)
-    }
-
-    const typerKey = `${hour}:${minute}`
-
-    if (
-        minute === TYPER_MINUTE &&
-        lastTyperMinute !== typerKey &&
-        !quickEvents.typer
-    ) {
-
-        lastTyperMinute = typerKey
-
-        console.log('⌨️ TYPER EVENT STARTED')
-
-        await startTyper(sock)
-    }
-
-} catch (err) {
-    console.error('quick events tick error:', err)
-}
-
-}, 5000)
-
-global.quickEventsInterval = interval
 
 return quickEvents
 }

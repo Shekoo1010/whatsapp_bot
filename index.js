@@ -8748,6 +8748,21 @@ if (!global.quickEventsStarted) {
     )
 }
 
+// 🔁 الجدولة الموحدة للفعاليات: فعالية جديدة كل 20 دقيقة وتمر على كل الفعاليات
+// (القناص / رقم الحظ / اكتب التالي / فعاليات الأنمي / الأحداث العشوائية) — شوف eventRotation.js
+// نمرّر السوكيت الحي (Proxy) عشان تكمل الإرسال بعد أي إعادة اتصال بدون ما نعيد تشغيلها.
+if (!global.eventRotationStarted) {
+
+    global.eventRotationStarted = true
+
+    require('./eventRotation').startEventRotation(liveSockProxy)
+
+    console.log(
+        '✅ Event Rotation Started'
+    )
+
+}
+
 // 🔧 إصلاح: نستدعيها بكل اتصال (بدل حصرها بـ !global.pvpIdleStarted) عشان
 // livePvpIdleSock يتحدث؛ الدالة نفسها محمية داخلياً بـ pvpIdleCheckInterval
 // فما تكرر الـ setInterval أبداً
@@ -13232,9 +13247,14 @@ if (worlds.WHATSAPP_COMMANDS_ENABLED && text === '.ترتيب_العوالم') {
 // animeEvents.handleAnswer، وهي ترجع false فوراً (قبل ما تلمس player) لو ما فيه
 // فعالية أنمي نشطة بهذا القروب. فنجلب اللاعب فقط لو فيه فعالية نشطة فعلاً —
 // النتيجة المنطقية مطابقة 100%.
-let player = animeEvents.getCurrentEvent(msg.key.remoteJid)
-    ? await Player.findOne({ userId })
-    : null
+// ⚡ تحسين إضافي: حتى لو فيه فعالية أنمي نشطة، كل فعاليات الأنمي ما تقبل إلا
+// رسائل تبدأ بـ .جواب أو .اختيار — فما نجلب اللاعب من القاعدة مع كل رسالة دردشة عادية.
+let player =
+    animeEvents.getCurrentEvent(msg.key.remoteJid) &&
+    typeof text === 'string' &&
+    (text.startsWith('.جواب') || text.startsWith('.اختيار'))
+        ? await Player.findOne({ userId })
+        : null
 // =========================
 // Anime Events
 // =========================
