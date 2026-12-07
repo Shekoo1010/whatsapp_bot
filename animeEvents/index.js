@@ -12,9 +12,7 @@ const events = [
     treasure
 ]
 
-const GROUPS = [
-    '120363428933463078@g.us'
-]
+const { EVENT_GROUPS: GROUPS } = require("../eventGroups")
 
 const activeEvents = new Map()
 
@@ -24,209 +22,60 @@ let currentEventIndex = 0
 let roundWinners = new Set()
 const pendingUsers = new Set()
 
-const EVENT_INTERVAL = 17 * 60 * 1000
 const EVENT_DURATION = 5 * 60 * 1000
 
-// ⏱️ وقت الفعالية القادمة ورقم الفعالية يتحفظون بقاعدة البيانات (BotState)
-// حتى لو البوت انقفل أو انقطع الاتصال، ما تبدأ فعالية جديدة مباشرة عند التشغيل
-// بل يكمل العد من الوقت المحفوظ.
-const BotState = require("../models/BotState")
+// ⚠️ ما عاد لفعاليات الأنمي مؤقت خاص (كل 17 دقيقة).
+// الجدولة الموحدة eventRotation.js تنادي startEventAt(sock, رقم) بدورها
+// (فعالية جديدة كل 20 دقيقة وتمر على كل الفعاليات).
 
-let timer = null
-let running = false
-let generation = 0
-let liveSock = null
-let nextRunAt = 0
+// عدد فعاليات الأنمي (يستخدمه eventRotation.js)
+const EVENT_COUNT = events.length
 
-async function loadSchedule() {
+async function launchEvent(sock, event) {
 
-    try {
-
-        const st = await BotState.findOne().lean()
-
-        return {
-            nextRunAt: Number(st && st.animeEventsNextRunAt) || 0,
-            index: Number(st && st.animeEventsIndex)
-        }
-
-    } catch (e) {
-
-        console.log("Anime Events: خطأ قراءة الوقت المحفوظ", e)
-
-        return { nextRunAt: 0, index: NaN }
-
-    }
-
-}
-
-async function saveSchedule(runAt, index) {
-
-    try {
-
-        await BotState.updateOne(
-            {},
-            {
-                $set: {
-                    animeEventsNextRunAt: runAt,
-                    animeEventsIndex: index
-                }
-            },
-            { upsert: true, strict: false }
-        )
-
-    } catch (e) {
-
-        console.log("Anime Events: خطأ حفظ الوقت", e)
-
-    }
-
-}
-
-function nextEvent() {
-
-    const event = events[currentEventIndex]
-
-    currentEventIndex++
-
-    if (currentEventIndex >= events.length) {
-        currentEventIndex = 0
-    }
-
-    return event
-
-}
-
-async function startNextEvent(sock) {
-
-    const event = nextEvent()
-
-    if (!event) return
+    if (!event) return false
 
     roundWinners = new Set()
     pendingUsers.clear()
 
+    let started = false
+
     for (const jid of GROUPS) {
-
         try {
-
             activeEvents.set(jid, event)
-
             await event.start(sock, jid)
-
+            started = true
             setTimeout(() => {
-
                 if (activeEvents.get(jid) === event) {
-
                     activeEvents.delete(jid)
-
                 }
-
             }, EVENT_DURATION)
-
         } catch (e) {
-
             console.log(`Anime Event Error (${jid})`, e)
-
             if (activeEvents.get(jid) === event) activeEvents.delete(jid)
-
         }
-
     }
 
+    return started
 }
 
-function scheduleNext(gen, delay) {
-
-    if (gen !== generation) return
-
-    timer = setTimeout(async () => {
-
-        if (gen !== generation) return
-
-        // 😴 قفل البوت (12 ص → 10 ص): ما نبدأ فعالية ولا نحفظ جدولة،
-        // نعيد الفحص كل دقيقة وتبدأ الفعالية فور 10 ص
-        if (global.botNightPaused && global.botNightPaused()) {
-            return scheduleNext(gen, 60000)
-        }
-
-        // نحفظ الوقت القادم ورقم الفعالية التالية قبل الإرسال
-        nextRunAt = Date.now() + EVENT_INTERVAL
-
-        await saveSchedule(
-            nextRunAt,
-            (currentEventIndex + 1) % events.length
-        )
-
-        try {
-
-            await startNextEvent(liveSock)
-
-        } catch (e) {
-
-            console.log("Anime Events Error", e)
-
-        }
-
-        scheduleNext(gen, Math.max(0, nextRunAt - Date.now()))
-
-    }, Math.max(0, delay))
-
+// يبدأ فعالية أنمي محددة بالرقم (0 تخمين الأنمي، 1 أكمل الاسم، 2 حرب الأنميات، 3 من هذه الشخصية، 4 الكنز)
+async function startEventAt(sock, index) {
+    return launchEvent(sock, events[index])
 }
 
-async function startScheduler(sock) {
-
-    liveSock = sock
-
-    if (running) return
-
-    running = true
-
-    const gen = ++generation
-
-    const saved = await loadSchedule()
-
-    // إذا انقفل الجدولة أثناء القراءة
-    if (gen !== generation) return
-
-    if (
-        Number.isInteger(saved.index) &&
-        saved.index >= 0 &&
-        saved.index < events.length
-    ) {
-        currentEventIndex = saved.index
-    }
-
-    const now = Date.now()
-
-    // لا يوجد وقت محفوظ (أول تشغيل) أو فات موعده: تبدأ الآن
-    // وإلا: تنتظر المتبقي من الوقت المحفوظ
-    const delay =
-        saved.nextRunAt > now
-            ? saved.nextRunAt - now
-            : 0
-
-    nextRunAt = now + delay
-
-    scheduleNext(gen, delay)
-
+// قديم: يبدأ الفعالية التالية بالتناوب (للاستخدام اليدوي من المطور لو احتجته)
+async function startNextEvent(sock) {
+    const event = events[currentEventIndex]
+    currentEventIndex = (currentEventIndex + 1) % events.length
+    return launchEvent(sock, event)
 }
+
+// ما عاد يبدأ مؤقت — الجدولة بيد eventRotation.js (تركناها عشان index.js ما ينكسر)
+async function startScheduler(sock) {}
 
 function stopScheduler() {
-
-    generation++
-
-    if (timer) {
-
-        clearTimeout(timer)
-
-        timer = null
-
-    }
-
     activeEvents.clear()
-
-    running = false
-
 }
 
 async function handleAnswer(sock, msg, text, player, userId) {
