@@ -17,7 +17,13 @@ const num = v => Number(v) || 0
 
 // ⚙️ إعدادات التوازن (عدّلها هنا فقط)
 const FIGHT = {
-    rounds: 10,              // أقصى عدد جولات
+    rounds: 20,              // أقصى عدد جولات
+    rageFrom: 8,             // بعد هذي الجولة يبدأ الغضب: كل جولة يزيد الضرر ويضعف الامتصاص (ينهي التعادلات بضربة قاضية)
+    rageDmgStep: 0.12,       // +12% ضرر لكل جولة بعد rageFrom
+    rageHealMult: 0.5,       // الامتصاص يصير نصفه أثناء الغضب
+    mitigationCap: 0.8,      // سقف مجموع التقليل (دفاع + مراوغة معاً) — يمنع خصماً بدفاع+مراوغة خرافيين من أن يصير غير قابل للضرب
+    formSwing: 0.12,         // "حالة اليوم": كل مقاتل يأخذ مضاعف هجوم عشوائي ±12% طوال القتال (يعطي فرصة للأضعف في القتال المتقارب فقط)
+    penCap: 0.4,             // أقصى اختراق (40%) من دفاع ومراوغة الخصم للأقوى بالقوة الأساسية
     hitFactor: 0.22,         // ضرر الجولة = هجوم × هذا (≈ 5 ضربات لقتل خصم متساوي)
     variance: 0.05,          // عشوائية الضرر ±5%
     lifestealCap: 35,        // أقصى امتصاص حياة %
@@ -90,16 +96,33 @@ function buildFighter(character, player) {
 // قوة المقاتل الفعلية (لاختيار أقوى شخصية عند الخصم)
 const ratingOf = f => f.atk * f.maxHp * (1 + f.def) * (1 + f.dodge / 100)
 
-// ضربة واحدة من a على b — تعدّل b (وa بالانعكاس/الامتصاص) وترجع ما حصل
-function strike(a, b, rnd, log) {
-    const miss = Math.max(0, b.dodge - a.accuracy)
-    if (rnd() * 100 < miss) { log.dodges[b.side]++; return { dmg: 0, dodged: true } }
+// 🗡️ اختراق: صاحب القوة الأساسية الأعلى يخترق جزءاً من دفاع ومراوغة خصمه (بحد أقصى penCap)
+//    pen = 1 - قوة الأضعف / قوة الأقوى  → قوة متساوية = بدون اختراق، فرق كبير = اختراق كامل الحد
+function penetration(aPower, bPower) {
+    if (!(aPower > bPower)) return 0
+    return Math.min(FIGHT.penCap, Math.max(0, 1 - bPower / aPower))
+}
 
-    let dmg = a.atk * FIGHT.hitFactor * (1 - FIGHT.variance + rnd() * FIGHT.variance * 2)
+// ضربة واحدة من a على b — تعدّل b فقط (الامتصاص والعكس تُطبّق بعد فحص الموت في simulate)
+function strike(a, b, rnd, log, rage) {
+    const pen = penetration(a.power, b.power)
+    const effDef = b.def * (1 - pen)
+    let effDodge = b.dodge * (1 - pen)
+    // سقف التقليل الكلي: (1-دفاع) × (1-مراوغة) ≥ 1 - mitigationCap
+    const keep = 1 - effDef
+    if (keep > 0) {
+        const maxDodge = Math.max(0, (1 - (1 - FIGHT.mitigationCap) / keep) * 100)
+        if (effDodge > maxDodge) effDodge = maxDodge
+    }
+
+    const miss = Math.max(0, effDodge - a.accuracy)
+    if (rnd() * 100 < miss) { log.dodges[b.side]++; return { dmg: 0, real: 0, dodged: true } }
+
+    let dmg = a.atk * FIGHT.hitFactor * rage * (1 - FIGHT.variance + rnd() * FIGHT.variance * 2)
     let crit = false
     if (a.critChance > 0 && rnd() * 100 < a.critChance) { dmg *= a.critMult; crit = true; log.crits[a.side]++ }
 
-    dmg = Math.max(1, Math.floor(dmg * (1 - b.def)))
+    dmg = Math.max(1, Math.floor(dmg * (1 - effDef)))
     const absorbed = Math.min(b.shield, dmg)
     b.shield -= absorbed
     log.shieldAbsorbed[b.side] += absorbed
@@ -109,9 +132,12 @@ function strike(a, b, rnd, log) {
 }
 
 // القتال كامل: me (المهاجم) ضد enemy (المدافع) — جولات متزامنة
+// ⚖️ العدالة: الضربتان في الجولة متزامنتان؛ الميت لا يمتص ولا يعكس؛ التعادل التام للمدافع
 function simulate(meF, enF, rnd = Math.random) {
     const me = { ...meF, side: 'me' }
     const en = { ...enF, side: 'en' }
+    me.atk = me.atk * (1 - FIGHT.formSwing + rnd() * FIGHT.formSwing * 2)
+    en.atk = en.atk * (1 - FIGHT.formSwing + rnd() * FIGHT.formSwing * 2)
     const log = {
         crits: { me: 0, en: 0 }, dodges: { me: 0, en: 0 },
         shieldAbsorbed: { me: 0, en: 0 }, healed: { me: 0, en: 0 }, reflected: { me: 0, en: 0 },
@@ -122,33 +148,37 @@ function simulate(meF, enF, rnd = Math.random) {
     for (let r = 1; r <= FIGHT.rounds; r++) {
         log.rounds = r
 
-        const h1 = strike(me, en, rnd, log)   // me → en
-        const h2 = strike(en, me, rnd, log)   // en → me
+        const raged = Math.max(0, r - FIGHT.rageFrom)
+        const rage = 1 + raged * FIGHT.rageDmgStep
+        const healMult = raged > 0 ? FIGHT.rageHealMult : 1
+
+        const h1 = strike(me, en, rnd, log, rage)   // me → en
+        const h2 = strike(en, me, rnd, log, rage)   // en → me
         log.dealt.me += h1.real || 0
         log.dealt.en += h2.real || 0
 
-        // ❤️ امتصاص الحياة من الضرر الفعلي
-        if (h1.real > 0 && me.lifesteal > 0) {
-            const heal = Math.floor(h1.real * me.lifesteal / 100)
+        // 🔄 عكس الضرر — فقط لمن بقي حياً بعد الضربتين
+        if (h1.dmg > 0 && en.hp > 0 && en.reflect > 0) {
+            const ref = Math.floor(h1.dmg * en.reflect / 100 * CFG.reflectWeight)
+            me.hp = Math.max(0, me.hp - ref); log.reflected.en += ref; log.dealt.en += ref
+        }
+        if (h2.dmg > 0 && me.hp > 0 && me.reflect > 0) {
+            const ref = Math.floor(h2.dmg * me.reflect / 100 * CFG.reflectWeight)
+            en.hp = Math.max(0, en.hp - ref); log.reflected.me += ref; log.dealt.me += ref
+        }
+
+        // ❤️ امتصاص الحياة من الضرر الفعلي — الميت ما يستفيد (لا يعيش بعد ضربة قاتلة)
+        if (h1.real > 0 && me.hp > 0 && me.lifesteal > 0) {
+            const heal = Math.floor(h1.real * me.lifesteal / 100 * healMult)
             const before = me.hp
             me.hp = Math.min(me.maxHp, me.hp + heal)
             log.healed.me += me.hp - before
         }
-        if (h2.real > 0 && en.lifesteal > 0) {
-            const heal = Math.floor(h2.real * en.lifesteal / 100)
+        if (h2.real > 0 && en.hp > 0 && en.lifesteal > 0) {
+            const heal = Math.floor(h2.real * en.lifesteal / 100 * healMult)
             const before = en.hp
             en.hp = Math.min(en.maxHp, en.hp + heal)
             log.healed.en += en.hp - before
-        }
-
-        // 🔄 عكس الضرر (بوزن زعيم الانفينتي)
-        if (h1.dmg > 0 && en.reflect > 0) {
-            const ref = Math.floor(h1.dmg * en.reflect / 100 * CFG.reflectWeight)
-            me.hp = Math.max(0, me.hp - ref); log.reflected.en += ref; log.dealt.en += ref
-        }
-        if (h2.dmg > 0 && me.reflect > 0) {
-            const ref = Math.floor(h2.dmg * me.reflect / 100 * CFG.reflectWeight)
-            en.hp = Math.max(0, en.hp - ref); log.reflected.me += ref; log.dealt.me += ref
         }
 
         if (me.hp <= 0 || en.hp <= 0) break

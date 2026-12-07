@@ -1791,6 +1791,12 @@ function inboxPopupHTML(viewer) {
 // 3) وضع الإهداء
 const INF_CORNERS = '<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>'
 const INF_SPARKS = [[18,20,0],[36,12,.8],[62,24,1.5],[80,14,2.2]].map(x => `<i class="spark" style="left:${x[0]}%;bottom:${x[1]}%;animation-delay:${x[2]}s"></i>`).join('')
+// ∞ إطار نجمة الخاتم لبطاقة المعرض (.cd) — نفس gallery-infinity-star-noband.html (بدون الشريط)
+let __infStarN = 0
+function infStarDecor() {
+    const u = ++__infStarN
+    return `<div class="orn cor tl"><svg viewBox="0 0 44 44"><defs><linearGradient id="svinf${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdbdff"/><stop offset="1" stop-color="#7c6cc4"/></linearGradient><radialGradient id="viasm${u}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e2b8ff"/><stop offset=".6" stop-color="#8a2cff"/><stop offset="1" stop-color="#3a0e80"/></radialGradient></defs><path d="M4 40V16Q4 4 16 4H40" fill="none" stroke="url(#svinf${u})" stroke-width="3" stroke-linecap="round"/><path d="M10 34V18Q10 10 18 10H34" fill="none" stroke="#c13bff" stroke-width="1.3" stroke-linecap="round"/><path d="M17 17c0-5 7-5 7 0s-7 6-7 0" fill="none" stroke="#e9e2ff" stroke-width="1.5"/><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><path d="M3.4 3.4H12.6V12.6H3.4Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.9" fill="#26e0ff"/><circle cx="40" cy="4" r="2" fill="#fff"/><circle cx="4" cy="40" r="2" fill="#fff"/></svg></div><div class="orn cor tr"><svg viewBox="0 0 44 44"><defs><linearGradient id="svinf${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdbdff"/><stop offset="1" stop-color="#7c6cc4"/></linearGradient><radialGradient id="viasm${u}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e2b8ff"/><stop offset=".6" stop-color="#8a2cff"/><stop offset="1" stop-color="#3a0e80"/></radialGradient></defs><path d="M4 40V16Q4 4 16 4H40" fill="none" stroke="url(#svinf${u})" stroke-width="3" stroke-linecap="round"/><path d="M10 34V18Q10 10 18 10H34" fill="none" stroke="#c13bff" stroke-width="1.3" stroke-linecap="round"/><path d="M17 17c0-5 7-5 7 0s-7 6-7 0" fill="none" stroke="#e9e2ff" stroke-width="1.5"/><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><path d="M3.4 3.4H12.6V12.6H3.4Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.9" fill="#26e0ff"/><circle cx="40" cy="4" r="2" fill="#fff"/><circle cx="4" cy="40" r="2" fill="#fff"/></svg></div><div class="orn cor br"><svg viewBox="0 0 44 44"><defs><linearGradient id="svinf${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdbdff"/><stop offset="1" stop-color="#7c6cc4"/></linearGradient><radialGradient id="viasm${u}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e2b8ff"/><stop offset=".6" stop-color="#8a2cff"/><stop offset="1" stop-color="#3a0e80"/></radialGradient></defs><path d="M4 40V16Q4 4 16 4H40" fill="none" stroke="url(#svinf${u})" stroke-width="3" stroke-linecap="round"/><path d="M10 34V18Q10 10 18 10H34" fill="none" stroke="#c13bff" stroke-width="1.3" stroke-linecap="round"/><path d="M17 17c0-5 7-5 7 0s-7 6-7 0" fill="none" stroke="#e9e2ff" stroke-width="1.5"/><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><path d="M3.4 3.4H12.6V12.6H3.4Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.9" fill="#26e0ff"/><circle cx="40" cy="4" r="2" fill="#fff"/><circle cx="4" cy="40" r="2" fill="#fff"/></svg></div><div class="orn cor bl"><svg viewBox="0 0 44 44"><defs><linearGradient id="svinf${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdbdff"/><stop offset="1" stop-color="#7c6cc4"/></linearGradient><radialGradient id="viasm${u}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e2b8ff"/><stop offset=".6" stop-color="#8a2cff"/><stop offset="1" stop-color="#3a0e80"/></radialGradient></defs><path d="M4 40V16Q4 4 16 4H40" fill="none" stroke="url(#svinf${u})" stroke-width="3" stroke-linecap="round"/><path d="M10 34V18Q10 10 18 10H34" fill="none" stroke="#c13bff" stroke-width="1.3" stroke-linecap="round"/><path d="M17 17c0-5 7-5 7 0s-7 6-7 0" fill="none" stroke="#e9e2ff" stroke-width="1.5"/><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><path d="M3.4 3.4H12.6V12.6H3.4Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.9" fill="#26e0ff"/><circle cx="40" cy="4" r="2" fill="#fff"/><circle cx="4" cy="40" r="2" fill="#fff"/></svg></div><div class="orn top"><svg viewBox="0 0 160 84"><defs><linearGradient id="svinf${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cdbdff"/><stop offset="1" stop-color="#7c6cc4"/></linearGradient><radialGradient id="viasm${u}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e2b8ff"/><stop offset=".6" stop-color="#8a2cff"/><stop offset="1" stop-color="#3a0e80"/></radialGradient></defs><g><path d="M66 40C50 40 38 36 30 27C25 21 30 14 37 17C42 20 40 26 35 25" fill="none" stroke="url(#svinf${u})" stroke-width="2.6" stroke-linecap="round"/><path d="M66 46C52 48 36 46 22 38" fill="none" stroke="#c13bff" stroke-width="1.4" stroke-linecap="round"/><circle cx="22" cy="38" r="2.6" fill="#26e0ff"/><circle cx="35" cy="25" r="2" fill="#fff"/></g><g transform="translate(160 0) scale(-1 1)"><path d="M66 40C50 40 38 36 30 27C25 21 30 14 37 17C42 20 40 26 35 25" fill="none" stroke="url(#svinf${u})" stroke-width="2.6" stroke-linecap="round"/><path d="M66 46C52 48 36 46 22 38" fill="none" stroke="#c13bff" stroke-width="1.4" stroke-linecap="round"/><circle cx="22" cy="38" r="2.6" fill="#26e0ff"/><circle cx="35" cy="25" r="2" fill="#fff"/></g><path d="M80 7L111 38L80 69L49 38Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1.4" stroke-linejoin="round"/><path d="M58.1 16.1H101.9V59.9H58.1Z" fill="url(#svinf${u})" stroke="#4a3a8c" stroke-width="1.4" stroke-linejoin="round"/><path d="M80 19L99 38L80 57L61 38Z" fill="url(#viasm${u})" stroke="#e9e2ff" stroke-width="1.2" stroke-linejoin="round"/><path d="M66.6 24.6H93.4V51.4H66.6Z" fill="url(#viasm${u})" stroke="#e9e2ff" stroke-width="1.2" stroke-linejoin="round"/><circle cx="80" cy="38" r="7" fill="#26e0ff" stroke="#fff" stroke-width="1.4"/><circle cx="78" cy="36" r="2.2" fill="#fff"/><path d="M58 70Q80 82 102 70" fill="none" stroke="url(#svinf${u})" stroke-width="2.4" stroke-linecap="round"/><circle cx="80" cy="76" r="2.6" fill="#c13bff" stroke="#fff" stroke-width="1"/></svg></div><i class="star" style="left:14%;top:12%"></i><i class="star" style="left:80%;top:22%;animation-delay:1s"></i>`
+}
 const INF_DECOR = INF_SPARKS // بدون زوايا (الزوايا صارت للأوميقا فقط)
 const OMEGA_DECOR = ['tl|#ff3860','tr|#f0c04a','br|#3ea8ff','bl|#c04aff'].map(x => { const p = x.split('|'); return `<i class="ocn ${p[0]}" style="--c:${p[1]}"></i>` }).join('')
 const OMEGA_FRAME_CSS = `
@@ -1809,7 +1815,7 @@ const OMEGA_FRAME_CSS = `
 .cd.sss.om.oc{--t:#ffc933;overflow:visible;border-color:#9a7a2c;animation:none;background:#0f1422;box-shadow:0 8px 18px rgba(0,0,0,.45),0 0 20px rgba(240,192,74,.25),inset 0 0 0 1px rgba(255,226,140,.16)}
 .cd.oc .ar,.cd.oc.sss .ar{border-radius:14px}
 .cd.oc .pl{border-radius:0 0 14px 14px}
-.cd.oc .rt{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff);color:#0a0d16;font-weight:700}
+.cd.oc .rt{background:linear-gradient(90deg,#fff0a8,#ffc933);color:#0a0d16;font-weight:700;box-shadow:0 0 8px rgba(255,201,51,.6)}
 .cd.oc .a,.cd.oc .no,.cd.oc .pw{border-color:#ffc933}
 .cd.oc .a{color:#ffc933}
 .cd.oc::before{content:"";position:absolute;z-index:7;top:-24px;left:50%;width:58px;height:32px;margin-left:-29px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff0a8'/><stop offset='1' stop-color='%23c8901a'/></linearGradient></defs><path fill='url(%23g)' stroke='%238a6d24' stroke-width='2' stroke-linejoin='round' d='M8 58L2 14L32 34L58 4L84 34L114 14L108 58Z'/><rect x='8' y='50' width='100' height='8' fill='%23b8860b' opacity='.55'/><circle cx='2' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='3' r='4.5' fill='%23fff0a8'/><circle cx='114' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='32' r='6' fill='%23ff3860'/><circle cx='30' cy='45' r='4.5' fill='%233ea8ff'/><circle cx='86' cy='45' r='4.5' fill='%23c04aff'/></svg>") center/contain no-repeat;animation:ocCrown 2.8s ease-in-out infinite}
@@ -1819,7 +1825,7 @@ const OMEGA_FRAME_CSS = `
 .card.omega.oc{overflow:visible;border-color:#9a7a2c;animation:none;background:#0f1422;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 26px rgba(240,192,74,.22),inset 0 0 0 1px rgba(255,226,140,.16)}
 .card.oc .art{overflow:hidden}
 .card.oc .plate{border-radius:0 0 12px 12px}
-.card.omega.oc .tier-name{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card.omega.oc .tier-name{background:linear-gradient(90deg,#fff0a8,#ffc933);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(255,201,51,.55))}
 .card.oc .ocn{width:42px;height:42px;border-width:3.5px}
 .card.oc .ocn.tl{top:-9px;left:-9px}.card.oc .ocn.tr{top:-9px;right:-9px}.card.oc .ocn.bl{bottom:-9px;left:-9px}.card.oc .ocn.br{bottom:-9px;right:-9px}
 .card.oc::before{content:"";position:absolute;z-index:7;top:-34px;left:50%;width:84px;height:46px;margin-left:-42px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff0a8'/><stop offset='1' stop-color='%23c8901a'/></linearGradient></defs><path fill='url(%23g)' stroke='%238a6d24' stroke-width='2' stroke-linejoin='round' d='M8 58L2 14L32 34L58 4L84 34L114 14L108 58Z'/><rect x='8' y='50' width='100' height='8' fill='%23b8860b' opacity='.55'/><circle cx='2' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='3' r='4.5' fill='%23fff0a8'/><circle cx='114' cy='12' r='4' fill='%23fff0a8'/><circle cx='58' cy='32' r='6' fill='%23ff3860'/><circle cx='30' cy='45' r='4.5' fill='%233ea8ff'/><circle cx='86' cy='45' r='4.5' fill='%23c04aff'/></svg>") center/contain no-repeat;animation:ocCrown 2.8s ease-in-out infinite}
@@ -1857,21 +1863,46 @@ const INF_CD_CSS = `
 .sheet.inf .ab{background:color-mix(in srgb,#c13bff 8%,#0f1422);border-color:color-mix(in srgb,#c13bff 40%,transparent)}
 .sheet.inf .ab-n{background:linear-gradient(135deg,#c13bff,#ffe27a)}
 .sheet.inf .ab-d b{color:#ffe27a}
-/* ===== ∞ INFINITY — بطاقة المعرض الصغيرة (.cd) بنفس العناصر ===== */
-.cd.sss.inf{--t:#c13bff;border-color:transparent;animation:rot 4s linear infinite;background:linear-gradient(#0a0414,#0a0414) padding-box,conic-gradient(from var(--a,0deg),#c13bff,#ffe27a,#26e0ff,#ffffff,#c13bff) border-box;box-shadow:0 8px 18px rgba(0,0,0,.5),0 0 22px rgba(193,59,255,.55),0 0 40px rgba(255,226,122,.25)}
-.cd.inf::after{display:none}
-.cd.inf .ar::after{display:none}
-.cd.inf .ar::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,transparent 45%,rgba(193,59,255,.22) 100%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);background-size:100% 100%,250% 100%;animation:sheen 3.6s ease-in-out infinite}
-.cd.inf .wm{inset:auto 0 30% 0;font-size:110px}
-.cd.inf .corner{width:20px;height:20px;border-width:2.5px;z-index:4}
-.cd.inf .corner.tl{top:5px;right:5px}.cd.inf .corner.tr{top:5px;left:5px}.cd.inf .corner.bl{bottom:5px;right:5px}.cd.inf .corner.br{bottom:5px;left:5px}
-.cd.inf .spark{z-index:4}
-.cd.inf .rt{top:15px;right:16px;background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);color:#0a0414;font-weight:700}
-.cd.inf .pw{top:15px;left:16px;border-color:#ffe27a;color:#0a0414;background:linear-gradient(90deg,#ffe27a,#fff);box-shadow:0 0 12px rgba(255,226,122,.6)}
-.cd.inf .no{left:14px;border-color:#ffe27a}
-.cd.inf .mine{top:42px;right:16px;background:linear-gradient(90deg,#c13bff,#ffe27a)}
-.cd.inf .a{color:#ffe27a}
-.cd.inf .ev.om i{background:linear-gradient(90deg,#c13bff,#ffe27a,#26e0ff);box-shadow:0 0 6px rgba(255,226,122,.8)}
+/* ===== ∞ INFINITY — بطاقة المعرض (.cd): إطار نجمة الخاتم من المثال ===== */
+/* ===== ∞ إنفينيتي — إطار نجمة الخاتم ===== */
+@keyframes infCp{0%{opacity:1;filter:drop-shadow(0 0 .9em var(--g))}12%{opacity:1;filter:drop-shadow(0 0 .7em var(--g))}32%,100%{opacity:.65;filter:drop-shadow(0 0 .12em var(--g))}}
+@keyframes infTg{0%,100%{filter:drop-shadow(0 0 .3em var(--g))}50%{filter:drop-shadow(0 0 1em var(--g)) drop-shadow(0 0 .2em #fff)}}
+@keyframes infFlow{0%{background-position:100% -62%,162% 100%,0 162%,-62% 0}25%{background-position:100% 162%,162% 100%,0 162%,-62% 0}50%{background-position:100% 162%,-62% 100%,0 162%,-62% 0}75%{background-position:100% 162%,-62% 100%,0 -62%,-62% 0}100%{background-position:100% 162%,-62% 100%,0 -62%,162% 0}}
+@keyframes sheen{0%{background-position:0 0,150% 0}60%,100%{background-position:0 0,-50% 0}}
+@keyframes infTw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+.cd.inf{--t:#d9ccff;--g:#c13bff;font-size:14px;border:.15em solid #a99bdc;background:#0a0414;
+ box-shadow:0 .9em 2.1em rgba(0,0,0,.55),0 0 1.8em rgba(193,59,255,.35),inset 0 0 0 .06em rgba(220,210,255,.2)}
+.cd.inf::after{content:"";position:absolute;inset:-.3em;border-radius:1.35em;z-index:6;pointer-events:none;
+ background-image:linear-gradient(180deg,transparent,#26e0ff 75%,#d6f8ff),linear-gradient(270deg,transparent,#fff 75%,#fff),linear-gradient(0deg,transparent,#c13bff 75%,#f0d6ff),linear-gradient(90deg,transparent,#e9e2ff 75%,#fff);
+ background-size:.25em 38%,38% .25em,.25em 38%,38% .25em;background-repeat:no-repeat;background-position:100% -62%,162% 100%,0 162%,-62% 0;
+ animation:infFlow 6.4s linear infinite;filter:drop-shadow(0 0 .3em rgba(255,255,255,.6))}
+.cd.inf .ar::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,transparent 45%,rgba(193,59,255,.25) 100%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.24) 50%,transparent 60%);background-size:100% 100%,250% 100%;animation:sheen 3.6s ease-in-out infinite}
+.cd.inf .rt{background:linear-gradient(90deg,#fff,#cdbdff,#26e0ff);letter-spacing:.04em}
+.cd.inf .pw{border-color:#d9ccff;color:#0a0414;background:linear-gradient(90deg,#fff,#d9ccff);box-shadow:0 0 .8em rgba(217,204,255,.6)}
+.cd.inf .pic{background:linear-gradient(135deg,#c13bff,#cdbdff)}
+.cd.inf .no{border-color:#d9ccff}
+.cd.inf .pl{background:linear-gradient(0deg,#0a0414 40%,transparent)}
+.cd.inf .n{background:linear-gradient(90deg,#fff,#cdbdff,#26e0ff);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.04em}
+.cd.inf .a{color:#cdbdff}
+.cd.inf .ev i{background:linear-gradient(90deg,#fff,#c13bff,#26e0ff);box-shadow:0 0 .5em rgba(193,59,255,.8)}
+.cd.inf .star{position:absolute;z-index:5;width:.28em;height:.28em;border-radius:50%;background:#fff;box-shadow:0 0 .5em #fff;animation:infTw 3s ease-in-out infinite}
+.cd.inf .orn{position:absolute;z-index:8;pointer-events:none}
+.cd.inf .orn svg{display:block;width:100%;height:auto;overflow:visible}
+.cd.inf .orn.top{left:50%;transform:translateX(-50%);top:-3.9em;width:8.5em;--g:#c13bff;animation:infTg 2.8s ease-in-out infinite}
+.cd.inf .orn.cor{width:2.4em;--g:#26e0ff;animation:infCp 6.4s ease-in-out infinite}
+.cd.inf .cor.tl{top:-.7em;left:-.7em}.cd.inf .cor.tr{top:-.7em;right:-.7em;transform:scaleX(-1);animation-delay:1.6s}
+.cd.inf .cor.br{bottom:-.7em;right:-.7em;transform:scale(-1,-1);animation-delay:3.2s}.cd.inf .cor.bl{bottom:-.7em;left:-.7em;transform:scaleY(-1);animation-delay:4.8s}
+
+/* توافق مع هيكل بطاقة الموقع: الحواف ظاهرة + مسافة للتاج العلوي */
+.cd.inf{overflow:visible;animation:none;border-color:#a99bdc}
+.cd.sss.inf{--t:#d9ccff;--g:#c13bff;animation:none;border-color:#a99bdc;background:#0a0414}
+.cd.inf .ar{border-radius:14px}
+.cd.inf .pl{border-radius:0 0 14px 14px}
+.cd.inf::after{display:block}
+.cd.inf .mine{top:42px;right:10px;background:linear-gradient(135deg,#c13bff,#cdbdff)}
+.ggrid:has(.cd.inf),.grid:has(.cd.inf){row-gap:40px;padding-top:88px}
+.ggrid .cd.inf,.ggrid.eq .cd.inf,.ggrid.eqw .cd.inf{content-visibility:visible!important;contain:none!important}
+@media (prefers-reduced-motion:reduce){.cd.inf::after,.cd.inf .orn,.cd.inf .star{animation:none!important}}
 ${OMEGA_FRAME_CSS}
 `
 
@@ -1962,7 +1993,7 @@ function cdCardHTML(c, { locked, data, gs }) {
       <span class="pw">${power}</span>
       <span class="no">#${c.__num}</span>${(top && c.__custom) ? '<span class="mine">🖼️</span>' : ''}
       <span class="gs">${esc(gs)}</span>
-      <div class="pl"><div class="n">${esc(c.name)}</div><div class="a">${esc(c.anime || '')}</div>${pips}</div>${tierKey === '∞ INFINITY' ? INF_DECOR : ''}${(tierKey === 'Ω OMEGA') ? OMEGA_DECOR : ''}
+      <div class="pl"><div class="n">${esc(c.name)}</div><div class="a">${esc(c.anime || '')}</div>${pips}</div>${tierKey === '∞ INFINITY' ? infStarDecor() : ''}${(tierKey === 'Ω OMEGA') ? OMEGA_DECOR : ''}
     </div>`
 }
 
@@ -3968,7 +3999,7 @@ function homeCardHTML(char, isOwner) {
       <span class="rt">${esc(tierKey)}</span>
       <span class="pw">${power}</span>
       <span class="no">#${char.__num}</span>${(isOwner && top && char.__custom) ? '<span class="mine">🖼️</span>' : ''}
-      <div class="pl"><div class="n">${esc(char.name)}</div><div class="a">${esc(char.anime || '')}</div>${pips}</div>${tierKey === '∞ INFINITY' ? INF_DECOR : ''}${(tierKey === 'Ω OMEGA') ? OMEGA_DECOR : ''}
+      <div class="pl"><div class="n">${esc(char.name)}</div><div class="a">${esc(char.anime || '')}</div>${pips}</div>${tierKey === '∞ INFINITY' ? infStarDecor() : ''}${(tierKey === 'Ω OMEGA') ? OMEGA_DECOR : ''}
     </div>`
 }
 

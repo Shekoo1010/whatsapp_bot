@@ -125,7 +125,7 @@ function omegaCardCss(k = 1) {
   .card.omega.oc{overflow:visible; border-image:none; border-color:#9a7a2c; background:#0f1422;}
   .card.oc .art{overflow:hidden;}
   .card.oc .plate{border-radius:0 0 ${px(12)} ${px(12)};}
-  .card.omega.oc .tier-name{background:linear-gradient(90deg,#ff3860,#f0c04a,#3ea8ff,#c04aff); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .card.omega.oc .tier-name{background:linear-gradient(90deg,#fff0a8,#ffc933); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 6px rgba(255,201,51,.55));}
   .ocn{position:absolute; z-index:6; width:${px(30)}; height:${px(30)}; border:${px(3)} solid var(--c); filter:drop-shadow(0 0 ${px(7)} var(--c)); pointer-events:none;}
   .ocn::after{content:""; position:absolute; width:${px(8)}; height:${px(8)}; background:var(--c); transform:rotate(45deg); box-shadow:0 0 ${px(8)} var(--c);}
   .ocn.tl{top:-${o}; left:-${o}; border-right:0; border-bottom:0; border-radius:${r} 0 0 0;} .ocn.tl::after{top:-${px(5)}; left:-${px(5)};}

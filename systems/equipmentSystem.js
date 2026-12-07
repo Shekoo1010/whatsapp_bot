@@ -921,6 +921,8 @@ module.exports = {
     SLOT_LAYOUT,
     SLOT_KEYS,
     MAIN_STAT_POOL,
+    MAIN_STAT_CEILING, // (يستخدمه systems/devLoadout.js)
+    calcMainStatValue, // (يستخدمه systems/devLoadout.js)
     MAX_LEVEL,
     SUBSTAT_UNLOCK_LEVELS,
     MAX_SUBSTATS,
