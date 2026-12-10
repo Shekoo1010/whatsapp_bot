@@ -2263,14 +2263,14 @@ require('./systems/achievements')
 const siteNotify = require('./systems/siteNotify') // 🔔 إشعارات الموقع (نفس ما يُرسل للواتساب)
 
 // 🔕 رسائل الواتساب التلقائية: true = تُرسل بالواتساب، false = موقوفة (الإشعار يبقى بالموقع دائماً)
-// رسائل الأورب تبقى بالواتساب (orb: true). لإرجاع أي نوع للواتساب غيّر قيمته إلى true.
+// رسائل الأورب صارت بالموقع فقط (orb: false). لإرجاع أي نوع للواتساب غيّر قيمته إلى true.
 const WA_NOTIFY_ENABLED = {
     achievement: false,     // 🏆 إنجاز جديد
     giftReceivedDm: false,  // 🎁 وصلتك هدية (الخاص للمستلم عند الإهداء باليوزرنيم)
     siteDm: false,          // 📩 الإشعارات الخاصة التلقائية (siteNotifyDm) مثل جوائز وتنبيهات الأنظمة
     donateDm: false,        // 💰 إشعار "وصلتك تبرع" الخاص (.تبرع باليوزرنيم) — يظهر بالموقع فقط
     userMessageDm: false,   // 📩 رسالة .رسالة باليوزرنيم — تظهر بالموقع فقط
-    orb: true               // 🔮 رسائل الأورب تُرسل بالواتساب دائماً
+    orb: false              // 🔮 رسائل إكمال مهام الأورب: بالموقع فقط (true = ترجع للواتساب)
 }
 const WA_ORB_TEXT_RX = /أورب|اورب|🔮/
 
@@ -33826,28 +33826,9 @@ await player.save()
 
 await checkAndGrantAchievement(player, 'daily', player.dailyStreak, sock, msg.key.remoteJid)
 
-// 🔮 مهمة الأورب: استلام .يومي
-// ⚡ trackMission ترسل رسالتها بعد تأخير (setTimeout) فما نعطيها sock/jid،
-// ونبني نص المهمة من النتيجة اللي ترجعها ونحطه بنفس رسالة .يومي (نفس صيغة رسالة الأورب).
-let _orbText = ''
-
+// 🔮 مهمة الأورب: استلام .يومي — الإشعار يظهر بالموقع فقط (بدون رسالة واتساب)
 try {
-    const _orbRes = await orbs.trackMission(userId, 'daily')
-
-    if (_orbRes && _orbRes.finished) {
-        const _orbCfg = require('./systems/orbConfig')
-        const _orbDef = orbs.MISSION_MAP[_orbRes.key]
-
-        _orbText =
-`🔮 ═〔 مهمة أورب مكتملة 〕═ 🔮
-
-@${userId.split('@')[0]}
-✅ ${_orbDef ? _orbDef.name : 'مهمة يومية'}
-✨ +${_orbRes.earned} أورب${_orbRes.bonusOrbs ? ` (🤖 +${_orbRes.bonusOrbs} من ميتال سونيك)` : ''}
-
-📅 اليوم ➤ ${_orbRes.earnedToday}/${_orbCfg.DAILY_ORBS_TOTAL}  (${_orbRes.doneCount}/${_orbCfg.DAILY_MISSIONS.length})
-💎 رصيدك ➤ ${_orbRes.balance.toLocaleString()}`
-    }
+    await orbs.trackMission(userId, 'daily')
 } catch (err) {
     console.log('خطأ مهمة الأورب (.يومي):', err?.message || err)
 }
@@ -33868,8 +33849,7 @@ text:
 
 ✅ تم احتساب مهمة تسجيل الدخول اليومي
 
-⏳ يتجدد الساعة 12 صباحاً بتوقيت السعودية${_orbText ? `\n\n━━━━━━━━━━━━━━\n\n${_orbText}` : ''}`,
-...(_orbText ? { mentions: [userId] } : {})
+⏳ يتجدد الساعة 12 صباحاً بتوقيت السعودية`
 }
 )
 
