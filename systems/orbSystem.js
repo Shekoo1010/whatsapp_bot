@@ -113,7 +113,7 @@ async function refundOrbs(userId, amount) {
 
 // =========================
 // تتبّع المهام
-// opts: { amount, sock, jid }  — لو أُعطي sock و jid ترسل رسالة صغيرة عند الإكمال
+// opts: { amount }  — عند الإكمال يُدفع إشعار للموقع فقط (sock/jid تُتجاهل ولا ترسل واتساب)
 // =========================
 
 async function trackMission(userId, key, opts = {}) {
@@ -181,22 +181,21 @@ async function trackMission(userId, key, opts = {}) {
             doneCount: DAILY_MISSIONS.filter(m => done.missionDone?.[m.key]).length
         }
 
-        if (opts.sock && opts.jid) {
-            const text =
-`🔮 ═〔 مهمة أورب مكتملة 〕═ 🔮
-
-@${userId.split('@')[0]}
-✅ ${def.name}
-✨ +${grantedOrbs} أورب${bonusOrbs ? ` (🤖 +${bonusOrbs} من ميتال سونيك)` : ''}
-
-📅 اليوم ➤ ${result.earnedToday}/${DAILY_ORBS_TOTAL}  (${result.doneCount}/${DAILY_MISSIONS.length})
-💎 رصيدك ➤ ${result.balance.toLocaleString()}`
-
-            // تأخير بسيط عشان تطلع بعد رسالة نتيجة القتال مو قبلها
-            setTimeout(() => {
-                opts.sock.sendMessage(opts.jid, { text, mentions: [userId] })
-                    .catch(e => console.log('orb notify error:', e?.message || e))
-            }, opts.delay ?? 1800)
+        // 🔔 رسالة إكمال المهمة صارت بالموقع فقط (توست أعلى الشاشة + سجل الإشعارات) — بدون واتساب
+        try {
+            const lines = [
+                `✨ +${grantedOrbs} أورب${bonusOrbs ? ` (🤖 +${bonusOrbs} من ميتال سونيك)` : ''}`,
+                `📅 اليوم ➤ ${result.earnedToday}/${DAILY_ORBS_TOTAL}  (${result.doneCount}/${DAILY_MISSIONS.length})`,
+                `💎 رصيدك ➤ ${result.balance.toLocaleString()}`
+            ]
+            require('./siteNotify').push(userId, {
+                type: 'orb',
+                icon: '🔮',
+                title: `مهمة أورب مكتملة: ${def.name}`,
+                text: lines.join('\n')
+            })
+        } catch (e) {
+            console.log('orb site notify error:', e?.message || e)
         }
 
         return result

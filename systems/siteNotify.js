@@ -14,7 +14,7 @@
 
 const TTL_MS = 10 * 60 * 1000
 const MAX_PER_USER = 40
-const TYPES = new Set(['ach', 'world', 'level', 'milestone', 'dm'])
+const TYPES = new Set(['ach', 'world', 'level', 'milestone', 'dm', 'orb'])
 
 // 🗂️ سجل دائم (آخر 30 إشعار لكل لاعب، يُحذف تلقائياً بعد 14 يوم) — لمن يغيب أكثر من 10 دقائق
 let mongoose = null
@@ -95,7 +95,7 @@ function makeSession(Player, auth) {
     }
 }
 
-const PAGE_TYPES = new Set(['ach', 'world', 'level', 'milestone', 'dm'])
+const PAGE_TYPES = new Set(['ach', 'world', 'level', 'milestone', 'dm', 'orb'])
 
 function logPageHTML({ code, csrf, name, rows, newest, esc, shellHead, navDrawerHTML, NAV_BTN }) {
     const fmt = t => { try { return new Date(Number(t)).toLocaleString('ar-EG', { timeZone: 'Asia/Riyadh' }) } catch (e) { return '' } }
@@ -106,7 +106,7 @@ function logPageHTML({ code, csrf, name, rows, newest, esc, shellHead, navDrawer
 <style>
 .nl-wrap{max-width:640px;margin:0 auto;padding:16px}
 .nl-row{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;margin:10px 0;border-inline-start:4px solid #e2b64b}
-.nl-world{border-inline-start-color:#3ea8ff}.nl-level{border-inline-start-color:#4fe08a}.nl-dm{border-inline-start-color:#8891a3}.nl-milestone{border-inline-start-color:#ffd54a;background:rgba(255,213,74,.08)}
+.nl-world{border-inline-start-color:#3ea8ff}.nl-level{border-inline-start-color:#4fe08a}.nl-dm{border-inline-start-color:#8891a3}.nl-orb{border-inline-start-color:#b57bff;background:rgba(181,123,255,.08)}.nl-milestone{border-inline-start-color:#ffd54a;background:rgba(255,213,74,.08)}
 .nl-new{box-shadow:0 0 0 1px #f0c04a,0 0 18px -6px #f0c04a}.nl-new .nl-t::after{content:' · جديد';color:#f0c04a;font-weight:800}
 .nl-i{font-size:26px;line-height:1.1}.nl-b b{display:block;color:#f0c04a;font-size:14px}
 .nl-x{white-space:pre-line;font-size:13px;line-height:1.6;margin-top:3px;word-break:break-word}
@@ -197,7 +197,7 @@ function init(){
  s.textContent='#nm-stack{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px;pointer-events:none}'
  +'.nm-t{pointer-events:auto;cursor:pointer;direction:rtl;display:flex;gap:10px;align-items:flex-start;width:100%;max-width:440px;box-sizing:border-box;background:#151b2e;color:#f1f3f9;border:1.5px solid #e2b64b;border-radius:16px;padding:10px 14px;box-shadow:0 8px 28px rgba(0,0,0,.55);transform:translateY(-130%);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1.15),opacity .3s}'
  +'.nm-t.on{transform:none;opacity:1}.nm-i{font-size:24px;line-height:1.1}.nm-h{font-weight:900;font-size:13.5px;color:#e2b64b}.nm-x{font-size:12.5px;white-space:pre-line;margin-top:2px;line-height:1.5;word-break:break-word}'
- +'.nm-t.nm-world{border-color:#3ea8ff}.nm-t.nm-world .nm-h{color:#3ea8ff}.nm-t.nm-level{border-color:#4fe08a}.nm-t.nm-level .nm-h{color:#4fe08a}'
+ +'.nm-t.nm-world{border-color:#3ea8ff}.nm-t.nm-world .nm-h{color:#3ea8ff}.nm-t.nm-level{border-color:#4fe08a}.nm-t.nm-level .nm-h{color:#4fe08a}.nm-t.nm-orb{border-color:#b57bff}.nm-t.nm-orb .nm-h{color:#c9a0ff}'
  +'.nm-t.nm-milestone{border:2px solid #ffd54a;background:linear-gradient(135deg,#2a1f08,#151b2e 60%);box-shadow:0 0 22px rgba(255,213,74,.55),0 8px 28px rgba(0,0,0,.55);animation:nmglow 1.6s ease-in-out infinite alternate}.nm-t.nm-milestone .nm-h{color:#ffd54a;font-size:15px}.nm-t.nm-milestone .nm-i{font-size:32px}'
  +'@keyframes nmglow{from{box-shadow:0 0 12px rgba(255,213,74,.35),0 8px 28px rgba(0,0,0,.55)}to{box-shadow:0 0 30px rgba(255,213,74,.85),0 8px 28px rgba(0,0,0,.55)}}'
  +'@media (prefers-reduced-motion:reduce){.nm-t{transition:none}}';
