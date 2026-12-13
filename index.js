@@ -559,6 +559,7 @@ for (const _wFn of [
     }
 }
 const commands = require('./commands/index')
+const soundSticker = require('./soundSticker') // 🔊 .ستيكر (ستيكر متحرك بصوت)
 const fightEngine = require('./systems/fightEngine') // ⚔️ محرك .قتال (جولات بدم حقيقي)
 const devLoadout = require('./systems/devLoadout') // 🛠️ .جهز <رقم> مضاربة|زعيم (للمطور فقط)
 
@@ -1696,6 +1697,8 @@ function runPerUser(m, task) {
 
     // 🎞️ .س (ستيكر) لا يدخل الطابور: له قفل خاص، فأوامر نفس اللاعب الأخرى ما تنتظر تحويل الفيديو
     if (txt === '.س' || txt.startsWith('.س ') || txt.startsWith('.س\n')) return task()
+    // 🔊 .ستيكر (ستيكر بصوت) أيضاً خارج الطابور: له قفل خاص
+    if (txt === '.ستيكر' || txt.startsWith('.ستيكر ') || txt.startsWith('.ستيكر\n')) return task()
 
     const uid = m.key?.participant || m.key?.remoteJid
     if (!uid) return task()
@@ -9595,6 +9598,7 @@ const commandExplanations = {
     },
     'العاب_متفرقة': {
         '.س': 'يحوّل صورة أو GIF أو فيديو (بالرد عليه) إلى ستيكر. وبالرد على ستيكر يغيّر حقوقه: .س اسم_الحزمة اسم_الكاتب',
+        '.ستيكر': 'يحوّل فيديو (بالرد عليه فقط) إلى ستيكر متحرك بصوت، أول 10 ثواني. الصوت يظهر عند من وصلته ميزة الستيكر الصوتي في واتساب.',
         '.كت': 'يرسل قائمة أسماء أنمي عشوائية (تستخدم بألعاب مثل التخمين).',
         '.xo': 'يبدأ مباراة إكس-أو (XO/Tic-Tac-Toe) مع لاعب آخر بالمنشن.',
         '.موافق': 'يوافق على دعوة مباراة (مثل XO) مرسلة لك.',
@@ -35691,6 +35695,167 @@ ${fixed}`
 
     
     
+// 🔊 .ستيكر — ستيكر متحرك بصوت (بالرد على فيديو فقط). أمر مستقل تماماً عن .س
+// يعيد استخدام تحويل الفيديو الموجود (fitVideoSticker) ويضيف الصوت عبر soundSticker.js
+if (text === '.ستيكر' || text.startsWith('.ستيكر ') || text.startsWith('.ستيكر\n')) {
+
+    const _ssKey = userId || msg.key.remoteJid
+
+    if (soundSticker.locks.has(_ssKey)) {
+        return safeSend(msg.key.remoteJid, { text: '⏳ انتظر، ستيكرك الصوتي السابق ما زال قيد التحويل.' })
+    }
+    soundSticker.locks.add(_ssKey)
+
+    // 🧹 ملفات مؤقتة (تُحذف دائماً: نجاح أو فشل)
+    let _ssIn = null, _ssOut = null, _ssAudioFile = null
+    const _ssCleanup = () => Promise.all(
+        [_ssIn, _ssOut, _ssAudioFile].map(f => f && fs.promises.unlink(f).catch(() => {}))
+    )
+    const _ssReact = emoji => sock.sendMessage(msg.key.remoteJid, { react: { text: emoji, key: msg.key } }).catch(() => {})
+    const _ssFail = async why => {
+        _ssReact('⚠️')
+        try { await safeSend(msg.key.remoteJid, { text: `⚠️ تعثر ${why}` }) } catch (_) {}
+    }
+
+    try {
+
+        const quoted = msg.message?.extendedTextMessage?.contextInfo
+
+        if (!quoted || !quoted.quotedMessage) {
+            return safeSend(msg.key.remoteJid, {
+                text:
+`❌ قم بالرد على فيديو
+
+🔊 .ستيكر ← يحوّل الفيديو إلى ستيكر متحرك بصوت (أول 10 ثواني)`
+            })
+        }
+
+        // فك الأغلفة (عرض مرة واحدة / رسائل مؤقتة) + دعم الفيديو المرسل كمستند
+        let quotedMsg = quoted.quotedMessage
+        quotedMsg = quotedMsg.ephemeralMessage?.message
+            || quotedMsg.viewOnceMessage?.message
+            || quotedMsg.viewOnceMessageV2?.message
+            || quotedMsg.viewOnceMessageV2Extension?.message
+            || quotedMsg
+        const _ssDoc = quotedMsg.documentMessage
+        const _ssIsVid = !!quotedMsg.videoMessage || (_ssDoc && /^video\//.test(_ssDoc.mimetype || ''))
+
+        if (!_ssIsVid) {
+            return safeSend(msg.key.remoteJid, { text: '❌ الأمر .ستيكر يشتغل بالرد على فيديو فقط.' })
+        }
+
+        _ssReact('⏳')
+
+        let buffer
+        try {
+            buffer = await downloadMediaMessage(
+                { message: quotedMsg },
+                'buffer',
+                {},
+                { logger: console, reuploadRequest: sock.updateMediaMessage }
+            )
+        } catch (err) {
+            console.log('SOUND STICKER DOWNLOAD ERROR:')
+            console.error(err)
+            _ssReact('❌')
+            return safeSend(msg.key.remoteJid, { text: '❌ تعذر تحميل الفيديو، أعد إرساله ثم حاول مرة أخرى.' })
+        }
+
+        const _ssStamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+        _ssIn = `./tmp_${_ssStamp}.mp4`
+        _ssOut = `./tmp_${_ssStamp}.webp`
+        await fs.promises.writeFile(_ssIn, buffer)
+
+        // 🔇 بدون صوت؟ (مثل GIF) لا فائدة من الستيكر الصوتي
+        if (!(await soundSticker.hasAudioTrack(_ssIn))) {
+            _ssReact('❌')
+            return safeSend(msg.key.remoteJid, { text: '❌ هذا الفيديو بدون صوت. للستيكر العادي استخدم .س' })
+        }
+
+        // 🎞️ الصورة: نفس محرك .س (قص مربع 512 + أول 10 ثواني) لكن بحد حجم أقل لأن الصوتي لا يقبل فوق ~1MB
+        const _SS_PACK = '❖ 𝑵𝒂𝒎𝒊𝒊 𝑺𝒘𝒂𝒏 ❖'
+        const _SS_AUTHOR = '.'
+        const _ssConvert = async (maxBytes) => {
+            const job = { cmds: new Set(), aborted: false }
+            let to
+            await acquireStickerSlot()
+            try {
+                let w = await Promise.race([
+                    fitVideoSticker(_ssIn, _ssOut, maxBytes, job, buffer.length),
+                    new Promise((_, reject) => {
+                        to = setTimeout(() => {
+                            job.aborted = true
+                            for (const c of job.cmds) { try { c.kill('SIGKILL') } catch (_) {} }
+                            reject(new Error('CONVERT_TIMEOUT'))
+                        }, 180000)
+                    })
+                ])
+                if (!w || w.length > maxBytes) throw new Error('TOO_BIG')
+                try {
+                    const tagged = await setStickerRights(w, _SS_PACK, _SS_AUTHOR)
+                    if (tagged && tagged.length && tagged.length <= soundSticker.MAX_SOUND_STICKER_BYTES) w = tagged
+                } catch (e) { console.log('SOUND STICKER RIGHTS SKIPPED:', e?.message || e) }
+                return w
+            } finally {
+                clearTimeout(to)
+                releaseStickerSlot()
+            }
+        }
+
+        let _ssWebp = null
+        for (const limit of [900 * 1000, 750 * 1000, 600 * 1000]) {
+            try {
+                _ssWebp = await _ssConvert(limit)
+                break
+            } catch (e) {
+                console.log('SOUND STICKER CONVERT FAILED:', e?.message || e)
+                if (e && e.message === 'CONVERT_TIMEOUT') break
+            }
+        }
+        if (!_ssWebp) {
+            return _ssFail('تحويل الفيديو (الحجم كبير أو المقطع ثقيل)، جرّب مقطعاً أقصر.')
+        }
+
+        // 🔊 الصوت: نفس مدة الستيكر
+        const _ssMs = soundSticker.webpDurationMs(_ssWebp) || 10000
+        _ssAudioFile = soundSticker.tmpName('.ogg')
+        let _ssAudio
+        try {
+            _ssAudio = await soundSticker.extractStickerAudio(_ssIn, _ssMs / 1000, _ssAudioFile)
+        } catch (e) {
+            console.log('SOUND STICKER AUDIO FAILED:', e?.stderr || e?.message || e)
+            return _ssFail('استخراج الصوت من الفيديو.')
+        }
+
+        // 📤 الإرسال (بمهلة حتى لا يعلّق البوت)
+        let _ssOk = false
+        let _ssTimer
+        try {
+            await Promise.race([
+                soundSticker.sendSoundSticker(sock, msg.key.remoteJid, { sticker: _ssWebp, audio: _ssAudio, durationMs: _ssMs }),
+                new Promise((_, reject) => { _ssTimer = setTimeout(() => reject(new Error('SEND_TIMEOUT')), 90000) })
+            ])
+            _ssOk = true
+        } catch (e) {
+            console.log('SOUND STICKER SEND FAILED:', e?.stack || e?.message || e)
+        } finally {
+            clearTimeout(_ssTimer)
+        }
+
+        if (_ssOk) _ssReact('✅')
+        else await _ssFail('إرسال الستيكر الصوتي، حاول مرة أخرى.')
+        return
+
+    } catch (err) {
+        console.log('SOUND STICKER ERROR FULL:')
+        console.error(err)
+        await _ssFail('إنشاء الستيكر الصوتي، حاول مرة أخرى.')
+    } finally {
+        soundSticker.locks.delete(_ssKey)
+        await _ssCleanup()
+    }
+}
+
 if (text === '.س' || text.startsWith('.س ') || text.startsWith('.س\n')) {
 
     // 🏷️ الحقوق: .س ← الحقوق العادية | .س اسم ← الحزمة فقط (الكاتب فارغ) | .س اسم كاتب ← الاثنين

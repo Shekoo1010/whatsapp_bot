@@ -20572,5 +20572,815 @@
     "rarity": "SSS",
     "ability": "السيف المقنّع",
     "image": ""
+  },
+  {
+    "name": "Morgana s",
+    "form": "القط الشبح",
+    "anime": "Persona",
+    "power": 6732,
+    "rarity": "SSS",
+    "ability": "رياح زورو",
+    "image": ""
+  },
+  {
+    "name": "Ryuji Sakamoto",
+    "form": "عدّاء الأشباح",
+    "anime": "Persona",
+    "power": 6748,
+    "rarity": "SSS",
+    "ability": "صاعقة القبطان",
+    "image": ""
+  },
+  {
+    "name": "Ann Takamaki",
+    "form": "راقصة اللهب",
+    "anime": "Persona",
+    "power": 6950,
+    "rarity": "SSS",
+    "ability": "سوط كارمن",
+    "image": ""
+  },
+  {
+    "name": "Yusuke Kitagawa",
+    "form": "الفنان النبيل",
+    "anime": "Persona",
+    "power": 6950,
+    "rarity": "SSS",
+    "ability": "جليد غويمون",
+    "image": ""
+  },
+  {
+    "name": "Makoto Niijima",
+    "form": "رئيسة المجلس",
+    "anime": "Persona",
+    "power": 6695,
+    "rarity": "SSS",
+    "ability": "قبضة جوانا",
+    "image": ""
+  },
+  {
+    "name": "Futaba Sakura",
+    "form": "العبقرية المخترقة",
+    "anime": "Persona",
+    "power": 6933,
+    "rarity": "SSS",
+    "ability": "التحليل الرقمي",
+    "image": ""
+  },
+  {
+    "name": "Haru Okumura",
+    "form": "السيدة الأنيقة",
+    "anime": "Persona",
+    "power": 6718,
+    "rarity": "SSS",
+    "ability": "فأس ميلادي",
+    "image": ""
+  },
+  {
+    "name": "Goro Akechi",
+    "form": "المحقق المتقلّب",
+    "anime": "Persona",
+    "power": 6941,
+    "rarity": "SSS",
+    "ability": "الشفرة السوداء",
+    "image": ""
+  },
+  {
+    "name": "Sumire Yoshizawa",
+    "form": "لاعبة الجمباز",
+    "anime": "Persona",
+    "power": 6675,
+    "rarity": "SSS",
+    "ability": "رقصة سندريلا",
+    "image": ""
+  },
+  {
+    "name": "Tae Takemi",
+    "form": "الطبيبة الغامضة",
+    "anime": "Persona",
+    "power": 6715,
+    "rarity": "SSS",
+    "ability": "الدواء المطوّر",
+    "image": ""
+  },
+  {
+    "name": "Hifumi Togo",
+    "form": "أستاذة الشوغي",
+    "anime": "Persona",
+    "power": 6928,
+    "rarity": "SSS",
+    "ability": "التكتيك المحكم",
+    "image": ""
+  },
+  {
+    "name": "Sae Niijima",
+    "form": "المدعية الصارمة",
+    "anime": "Persona",
+    "power": 6975,
+    "rarity": "SSS",
+    "ability": "الاستجواب الحاد",
+    "image": ""
+  },
+  {
+    "name": "Misaka Mikoto",
+    "form": "المستوى الخامس",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6695,
+    "rarity": "SSS",
+    "ability": "المدفع الكهرومغناطيسي",
+    "image": ""
+  },
+  {
+    "name": "Saten Ruiko",
+    "form": "الفتاة الشجاعة",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6666,
+    "rarity": "SSS",
+    "ability": "مضرب العزيمة",
+    "image": ""
+  },
+  {
+    "name": "Shirai Kuroko",
+    "form": "عضوة الانضباط",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6636,
+    "rarity": "SSS",
+    "ability": "الانتقال المكاني",
+    "image": ""
+  },
+  {
+    "name": "Shokuhou Misaki",
+    "form": "صاحبة المستوى الخامس",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6872,
+    "rarity": "SSS",
+    "ability": "التحكم الذهني",
+    "image": ""
+  },
+  {
+    "name": "Uiharu Kazari",
+    "form": "خبيرة المعلومات",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6709,
+    "rarity": "SSS",
+    "ability": "الحفظ الحراري",
+    "image": ""
+  },
+  {
+    "name": "Accelerator",
+    "form": "الأقوى في المدينة",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6981,
+    "rarity": "SSS",
+    "ability": "التحكم بالمتجهات",
+    "image": ""
+  },
+  {
+    "name": "Kamijou Toma",
+    "form": "صاحب اليد اليمنى",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6750,
+    "rarity": "SSS",
+    "ability": "مبطل القدرات",
+    "image": ""
+  },
+  {
+    "name": "Last Order",
+    "form": "القائدة الصغيرة",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6615,
+    "rarity": "SSS",
+    "ability": "شبكة الأخوات",
+    "image": ""
+  },
+  {
+    "name": "Index Librorum Prohibitorum",
+    "form": "حافظة الكتب",
+    "anime": "Toaru Kagaku no Railgun",
+    "power": 6820,
+    "rarity": "SSS",
+    "ability": "الذاكرة المطلقة",
+    "image": ""
+  },
+  {
+    "name": "Rishe Irmgard Weitzner",
+    "form": "صاحبة الحيوات السبع",
+    "anime": "7th Time Loop",
+    "power": 6664,
+    "rarity": "SSS",
+    "ability": "خبرة التكرار",
+    "image": ""
+  },
+  {
+    "name": "Arnold Hein",
+    "form": "ولي العهد",
+    "anime": "7th Time Loop",
+    "power": 6950,
+    "rarity": "SSS",
+    "ability": "السيف الخاطف",
+    "image": ""
+  },
+  {
+    "name": "Theodore Hein",
+    "form": "الأمير الثاني",
+    "anime": "7th Time Loop",
+    "power": 6911,
+    "rarity": "SSS",
+    "ability": "الدهاء الهادئ",
+    "image": ""
+  },
+  {
+    "name": "Haruhiro",
+    "form": "قائد الفريق",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6607,
+    "rarity": "SSS",
+    "ability": "الطعنة الخلفية",
+    "image": ""
+  },
+  {
+    "name": "Marry",
+    "form": "المعالِجة الهادئة",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6741,
+    "rarity": "SSS",
+    "ability": "ضوء الشفاء",
+    "image": ""
+  },
+  {
+    "name": "Yume",
+    "form": "الصيادة المرحة",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6675,
+    "rarity": "SSS",
+    "ability": "سهام الغابة",
+    "image": ""
+  },
+  {
+    "name": "Ranta",
+    "form": "فارس الظلال",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6643,
+    "rarity": "SSS",
+    "ability": "ضربة الوثبة",
+    "image": ""
+  },
+  {
+    "name": "Manato",
+    "form": "القائد الحكيم",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6734,
+    "rarity": "SSS",
+    "ability": "الدعم والشفاء",
+    "image": ""
+  },
+  {
+    "name": "Shihoru",
+    "form": "الساحرة الخجولة",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6830,
+    "rarity": "SSS",
+    "ability": "كرة الظل",
+    "image": ""
+  },
+  {
+    "name": "Moguzo",
+    "form": "المحارب الطيب",
+    "anime": "Hai to Gensou no Grimgar",
+    "power": 6981,
+    "rarity": "SSS",
+    "ability": "ضربة الشكر",
+    "image": ""
+  },
+  {
+    "name": "Sakamaki Izayoi",
+    "form": "الفتى المشاكس",
+    "anime": "Mondaiji-tachi",
+    "power": 6823,
+    "rarity": "SSS",
+    "ability": "القوة المجهولة",
+    "image": ""
+  },
+  {
+    "name": "Kurousagi",
+    "form": "الأرنبة السوداء",
+    "anime": "Mondaiji-tachi",
+    "power": 6671,
+    "rarity": "SSS",
+    "ability": "رمح الرعد",
+    "image": ""
+  },
+  {
+    "name": "Kasukabe You",
+    "form": "صديقة الحيوانات",
+    "anime": "Mondaiji-tachi",
+    "power": 6731,
+    "rarity": "SSS",
+    "ability": "شجرة الأنساب",
+    "image": ""
+  },
+  {
+    "name": "Koudo Asuka",
+    "form": "الآنسة المهيبة",
+    "anime": "Mondaiji-tachi",
+    "power": 6782,
+    "rarity": "SSS",
+    "ability": "الأمر المطاع",
+    "image": ""
+  },
+  {
+    "name": "Shiroyasha",
+    "form": "سيدة الليل الأبيض",
+    "anime": "Mondaiji-tachi",
+    "power": 6719,
+    "rarity": "SSS",
+    "ability": "الشمس البيضاء",
+    "image": ""
+  },
+  {
+    "name": "Draculea Leticia",
+    "form": "الفارسة مصاصة الدماء",
+    "anime": "Mondaiji-tachi",
+    "power": 6849,
+    "rarity": "SSS",
+    "ability": "رمح الظل",
+    "image": ""
+  },
+  {
+    "name": "Pest",
+    "form": "سيدة الطاعون",
+    "anime": "Mondaiji-tachi",
+    "power": 6986,
+    "rarity": "SSS",
+    "ability": "رياح الوباء",
+    "image": ""
+  },
+  {
+    "name": "Jin Russell",
+    "form": "زعيم المجتمع",
+    "anime": "Mondaiji-tachi",
+    "power": 6881,
+    "rarity": "SSS",
+    "ability": "ترويض الوحوش",
+    "image": ""
+  },
+  {
+    "name": "Sakamaki Canaria",
+    "form": "المغنية الأسطورية",
+    "anime": "Mondaiji-tachi",
+    "power": 6888,
+    "rarity": "SSS",
+    "ability": "ترنيمة الانتصار",
+    "image": ""
+  },
+  {
+    "name": "Andou Jurai",
+    "form": "صاحب اللهب الأسود",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6819,
+    "rarity": "SSS",
+    "ability": "اللهب المظلم",
+    "image": ""
+  },
+  {
+    "name": "Kushikawa Hatoko",
+    "form": "صديقة الطفولة",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6943,
+    "rarity": "SSS",
+    "ability": "سيادة العناصر",
+    "image": ""
+  },
+  {
+    "name": "Kanzaki Tomoyo",
+    "form": "حارسة الزمن",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6786,
+    "rarity": "SSS",
+    "ability": "التحكم بالوقت",
+    "image": ""
+  },
+  {
+    "name": "Himeki Chifuyu",
+    "form": "الصغيرة النائمة",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6820,
+    "rarity": "SSS",
+    "ability": "تشكيل المادة",
+    "image": ""
+  },
+  {
+    "name": "Takanashi Sayumi",
+    "form": "رئيسة النادي",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6926,
+    "rarity": "SSS",
+    "ability": "إعادة الأصل",
+    "image": ""
+  },
+  {
+    "name": "Kudou Mirai",
+    "form": "المحاربة الذكية",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6760,
+    "rarity": "SSS",
+    "ability": "التسليح المتحول",
+    "image": ""
+  },
+  {
+    "name": "Kiryuu Hajime",
+    "form": "زعيم الحرب",
+    "anime": "Inou-Battle wa Nichijou-kei no Naka de",
+    "power": 6935,
+    "rarity": "SSS",
+    "ability": "السيف المظلم",
+    "image": ""
+  },
+  {
+    "name": "Bell Cranel",
+    "form": "الأرنب الأبيض",
+    "anime": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka",
+    "power": 6660,
+    "rarity": "SSS",
+    "ability": "صاعقة اللهب",
+    "image": ""
+  },
+  {
+    "name": "Welf Crozzo",
+    "form": "الحدّاد الماهر",
+    "anime": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka",
+    "power": 6777,
+    "rarity": "SSS",
+    "ability": "السيف السحري",
+    "image": ""
+  },
+  {
+    "name": "Hestia",
+    "form": "سيدة الموقد",
+    "anime": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka",
+    "power": 6904,
+    "rarity": "SSS",
+    "ability": "شعلة الحماية",
+    "image": ""
+  },
+  {
+    "name": "Liliruca Arde",
+    "form": "المساندة الماكرة",
+    "anime": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka",
+    "power": 6924,
+    "rarity": "SSS",
+    "ability": "التنكر",
+    "image": ""
+  },
+  {
+    "name": "Kai",
+    "form": "الرامي الوسيم",
+    "anime": "Shadow Slave",
+    "power": 6734,
+    "rarity": "SSS",
+    "ability": "التحليق والرماية",
+    "image": ""
+  },
+  {
+    "name": "Effie",
+    "form": "الصيادة الجبارة",
+    "anime": "Shadow Slave",
+    "power": 6953,
+    "rarity": "SSS",
+    "ability": "الدرع والرمح",
+    "image": ""
+  },
+  {
+    "name": "Saint",
+    "form": "الفارسة الصامتة",
+    "anime": "Shadow Slave",
+    "power": 6829,
+    "rarity": "SSS",
+    "ability": "سيف العقيق",
+    "image": ""
+  },
+  {
+    "name": "Mumei",
+    "form": "المقاتلة السريعة",
+    "anime": "Koutetsujou no Kabaneri",
+    "power": 6883,
+    "rarity": "SSS",
+    "ability": "مسدسات الخنجر",
+    "image": ""
+  },
+  {
+    "name": "Yukina",
+    "form": "سائقة القطار",
+    "anime": "Koutetsujou no Kabaneri",
+    "power": 6912,
+    "rarity": "SSS",
+    "ability": "القيادة الحديدية",
+    "image": ""
+  },
+  {
+    "name": "Eda",
+    "form": "الراهبة المتخفية",
+    "anime": "Black Lagoon",
+    "power": 6983,
+    "rarity": "SSS",
+    "ability": "الرماية الدقيقة",
+    "image": ""
+  },
+  {
+    "name": "Balalaika",
+    "form": "قائدة فندق موسكو",
+    "anime": "Black Lagoon",
+    "power": 6669,
+    "rarity": "SSS",
+    "ability": "التكتيك الصارم",
+    "image": ""
+  },
+  {
+    "name": "Ayako",
+    "form": "مديرة الفريق",
+    "anime": "Slam Dunk",
+    "power": 6825,
+    "rarity": "SSS",
+    "ability": "المروحة الحازمة",
+    "image": ""
+  },
+  {
+    "name": "Haruko",
+    "form": "المشجعة المخلصة",
+    "anime": "Slam Dunk",
+    "power": 6946,
+    "rarity": "SSS",
+    "ability": "دفعة الحماس",
+    "image": ""
+  },
+  {
+    "name": "Hizuru Minakata",
+    "form": "الكاتبة المقاتلة",
+    "anime": "Summer Time Rendering",
+    "power": 6973,
+    "rarity": "SSS",
+    "ability": "ضربة المطرقة",
+    "image": ""
+  },
+  {
+    "name": "Ushio",
+    "form": "ظل الصيف",
+    "anime": "Summer Time Rendering",
+    "power": 6827,
+    "rarity": "SSS",
+    "ability": "استنساخ الظل",
+    "image": ""
+  },
+  {
+    "name": "Marcille",
+    "form": "الساحرة الإلف",
+    "anime": "Dungeon Meshi",
+    "power": 6874,
+    "rarity": "SSS",
+    "ability": "الانفجار السحري",
+    "image": ""
+  },
+  {
+    "name": "Shisui",
+    "form": "خادمة الحريم",
+    "anime": "Kusuriya no Hitorigoto",
+    "power": 6690,
+    "rarity": "SSS",
+    "ability": "خبيرة الحشرات",
+    "image": ""
+  },
+  {
+    "name": "Sasaki",
+    "form": "السياف الصامت",
+    "anime": "Vagabond",
+    "power": 6750,
+    "rarity": "SSS",
+    "ability": "سيف السنونو",
+    "image": ""
+  },
+  {
+    "name": "Otsu",
+    "form": "الفتاة الوفية",
+    "anime": "Vagabond",
+    "power": 6703,
+    "rarity": "SSS",
+    "ability": "عزف الناي",
+    "image": ""
+  },
+  {
+    "name": "Kiritsugu",
+    "form": "قاتل السحرة",
+    "anime": "Fate/Zero",
+    "power": 6691,
+    "rarity": "SSS",
+    "ability": "رصاصة الأصل",
+    "image": ""
+  },
+  {
+    "name": "Kotomine Kirei",
+    "form": "المنفذ الصارم",
+    "anime": "Fate/Zero",
+    "power": 6867,
+    "rarity": "SSS",
+    "ability": "المفاتيح السوداء",
+    "image": ""
+  },
+  {
+    "name": "Natalia",
+    "form": "الصيادة المحترفة",
+    "anime": "Fate/Zero",
+    "power": 6782,
+    "rarity": "SSS",
+    "ability": "الرماية الخفية",
+    "image": ""
+  },
+  {
+    "name": "Hizutome",
+    "form": "لاعب التحديات",
+    "anime": "Shangri-La Frontier",
+    "power": 6729,
+    "rarity": "SSS",
+    "ability": "الشفرتان الخاطفتان",
+    "image": ""
+  },
+  {
+    "name": "Amane",
+    "form": "العقل المدبر",
+    "anime": "Shangri-La Frontier",
+    "power": 6790,
+    "rarity": "SSS",
+    "ability": "المكيدة المحكمة",
+    "image": ""
+  },
+  {
+    "name": "Asuka",
+    "form": "نائبة الرئيسة",
+    "anime": "Sound! Euphonium",
+    "power": 6835,
+    "rarity": "SSS",
+    "ability": "عزف اليوفونيوم",
+    "image": ""
+  },
+  {
+    "name": "Shimazu Toyohisa",
+    "form": "محارب الساتسوما",
+    "anime": "Drifters",
+    "power": 6734,
+    "rarity": "SSS",
+    "ability": "السيف الجامح",
+    "image": ""
+  },
+  {
+    "name": "Oda Nobunaga",
+    "form": "الداهية العجوز",
+    "anime": "Drifters",
+    "power": 6910,
+    "rarity": "SSS",
+    "ability": "البنادق النارية",
+    "image": ""
+  },
+  {
+    "name": "Nasu Yoichi",
+    "form": "الرامي الشاب",
+    "anime": "Drifters",
+    "power": 6743,
+    "rarity": "SSS",
+    "ability": "السهم الخارق",
+    "image": ""
+  },
+  {
+    "name": "Subaru Hoshina",
+    "form": "الفتاة الرقيقة",
+    "anime": "Kaoru Hana wa Rin to Saku",
+    "power": 6802,
+    "rarity": "SSS",
+    "ability": "الإرادة الثابتة",
+    "image": ""
+  },
+  {
+    "name": "Rintaro",
+    "form": "الفتى الطيب",
+    "anime": "Kaoru Hana wa Rin to Saku",
+    "power": 6666,
+    "rarity": "SSS",
+    "ability": "هيبة الهدوء",
+    "image": ""
+  },
+  {
+    "name": "Tae",
+    "form": "ابتسامة الرعب",
+    "anime": "Gintama",
+    "power": 6895,
+    "rarity": "SSS",
+    "ability": "الطبخ المدمر",
+    "image": ""
+  },
+  {
+    "name": "Zenzou",
+    "form": "النينجا السريع",
+    "anime": "Gintama",
+    "power": 6851,
+    "rarity": "SSS",
+    "ability": "خناجر الكوناي",
+    "image": ""
+  },
+  {
+    "name": "Abuto",
+    "form": "محارب الياتو",
+    "anime": "Gintama",
+    "power": 6881,
+    "rarity": "SSS",
+    "ability": "مظلة الياتو",
+    "image": ""
+  },
+  {
+    "name": "Oboro",
+    "form": "ظل الغربان",
+    "anime": "Gintama",
+    "power": 6720,
+    "rarity": "SSS",
+    "ability": "إبر النقاط",
+    "image": ""
+  },
+  {
+    "name": "Utsuro",
+    "form": "الفراغ الغامض",
+    "anime": "Gintama",
+    "power": 6889,
+    "rarity": "SSS",
+    "ability": "التجدد المستمر",
+    "image": ""
+  },
+  {
+    "name": "Yanami",
+    "form": "الشهية المفتوحة",
+    "anime": "Make Heroine ga Oosugiru!",
+    "power": 6720,
+    "rarity": "SSS",
+    "ability": "طاقة الوجبات",
+    "image": ""
+  },
+  {
+    "name": "Yakishio",
+    "form": "عدّاءة المضمار",
+    "anime": "Make Heroine ga Oosugiru!",
+    "power": 6699,
+    "rarity": "SSS",
+    "ability": "الانطلاقة السريعة",
+    "image": ""
+  },
+  {
+    "name": "Momo",
+    "form": "وسيطة الأرواح",
+    "anime": "Dandadan",
+    "power": 6959,
+    "rarity": "SSS",
+    "ability": "القوة الذهنية",
+    "image": ""
+  },
+  {
+    "name": "Aira",
+    "form": "المؤدية الواثقة",
+    "anime": "Dandadan",
+    "power": 6787,
+    "rarity": "SSS",
+    "ability": "شعر الأكروبات",
+    "image": ""
+  },
+  {
+    "name": "Ayase Seiko",
+    "form": "الوسيطة المخضرمة",
+    "anime": "Dandadan",
+    "power": 6667,
+    "rarity": "SSS",
+    "ability": "حاجز الحماية",
+    "image": ""
+  },
+  {
+    "name": "Yachiru",
+    "form": "نائبة القائد الصغيرة",
+    "anime": "Bleach",
+    "power": 6780,
+    "rarity": "SSS",
+    "ability": "الشفرة الوردية",
+    "image": ""
+  },
+  {
+    "name": "Arima",
+    "form": "عازف البيانو",
+    "anime": "Shigatsu wa Kimi no Uso",
+    "power": 6715,
+    "rarity": "SSS",
+    "ability": "سيمفونية المشاعر",
+    "image": ""
+  },
+  {
+    "name": "Van Hohenheim",
+    "form": "الخيميائي الحكيم",
+    "anime": "Fullmetal Alchemist",
+    "power": 6965,
+    "rarity": "SSS",
+    "ability": "حجر الفلاسفة",
+    "image": ""
   }
 ]
