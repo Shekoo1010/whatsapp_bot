@@ -35696,7 +35696,7 @@ ${fixed}`
     
     
 // 🔊 .ستيكر — ستيكر متحرك بصوت (بالرد على فيديو فقط). أمر مستقل تماماً عن .س
-// يعيد استخدام تحويل الفيديو الموجود (fitVideoSticker) ويضيف الصوت عبر soundSticker.js
+// التحويل والصوت والإرسال كلها عبر soundSticker.js
 if (text === '.ستيكر' || text.startsWith('.ستيكر ') || text.startsWith('.ستيكر\n')) {
 
     const _ssKey = userId || msg.key.remoteJid
@@ -35772,45 +35772,22 @@ if (text === '.ستيكر' || text.startsWith('.ستيكر ') || text.startsWith
             return safeSend(msg.key.remoteJid, { text: '❌ هذا الفيديو بدون صوت. للستيكر العادي استخدم .س' })
         }
 
-        // 🎞️ الصورة: نفس محرك .س (قص مربع 512 + أول 10 ثواني) لكن بحد حجم أقل لأن الصوتي لا يقبل فوق ~1MB
+        // 🏷️ حقوق الستيكر
         const _SS_PACK = '❖ 𝑵𝒂𝒎𝒊𝒊 𝑺𝒘𝒂𝒏 ❖'
         const _SS_AUTHOR = '.'
-        const _ssConvert = async (maxBytes) => {
-            const job = { cmds: new Set(), aborted: false }
-            let to
-            await acquireStickerSlot()
-            try {
-                let w = await Promise.race([
-                    fitVideoSticker(_ssIn, _ssOut, maxBytes, job, buffer.length),
-                    new Promise((_, reject) => {
-                        to = setTimeout(() => {
-                            job.aborted = true
-                            for (const c of job.cmds) { try { c.kill('SIGKILL') } catch (_) {} }
-                            reject(new Error('CONVERT_TIMEOUT'))
-                        }, 180000)
-                    })
-                ])
-                if (!w || w.length > maxBytes) throw new Error('TOO_BIG')
-                try {
-                    const tagged = await setStickerRights(w, _SS_PACK, _SS_AUTHOR)
-                    if (tagged && tagged.length && tagged.length <= soundSticker.MAX_SOUND_STICKER_BYTES) w = tagged
-                } catch (e) { console.log('SOUND STICKER RIGHTS SKIPPED:', e?.message || e) }
-                return w
-            } finally {
-                clearTimeout(to)
-                releaseStickerSlot()
-            }
-        }
-
+        // 🎞️ تحويل الصورة بطريقة Sabito (soundSticker.convertSoundVideo)
         let _ssWebp = null
-        for (const limit of [900 * 1000, 750 * 1000, 600 * 1000]) {
+        await acquireStickerSlot()
+        try {
+            _ssWebp = await soundSticker.convertSoundVideo(_ssIn, 10)
             try {
-                _ssWebp = await _ssConvert(limit)
-                break
-            } catch (e) {
-                console.log('SOUND STICKER CONVERT FAILED:', e?.message || e)
-                if (e && e.message === 'CONVERT_TIMEOUT') break
-            }
+                const tagged = await setStickerRights(_ssWebp, _SS_PACK, _SS_AUTHOR)
+                if (tagged && tagged.length && tagged.length <= soundSticker.MAX_SOUND_STICKER_BYTES) _ssWebp = tagged
+            } catch (e) { console.log('SOUND STICKER RIGHTS SKIPPED:', e?.message || e) }
+        } catch (e) {
+            console.log('SOUND STICKER CONVERT FAILED:', e?.stderr || e?.message || e)
+        } finally {
+            releaseStickerSlot()
         }
         if (!_ssWebp) {
             return _ssFail('تحويل الفيديو (الحجم كبير أو المقطع ثقيل)، جرّب مقطعاً أقصر.')

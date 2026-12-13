@@ -21382,5 +21382,68 @@
     "rarity": "SSS",
     "ability": "حجر الفلاسفة",
     "image": ""
+  },
+  {
+    "name": "Blue Spirit",
+    "form": "المرافقة الغامضة",
+    "anime": "Myst, Might, Mayhem",
+    "power": 6653,
+    "rarity": "SSS",
+    "ability": "اللهب الأزرق",
+    "image": ""
+  },
+  {
+    "name": "Yutia Bludia",
+    "form": "ابنة القمر الأزرق",
+    "anime": "Raising Villains the Right Way",
+    "power": 6712,
+    "rarity": "SSS",
+    "ability": "العين القرمزية",
+    "image": ""
+  },
+  {
+    "name": "Lyne Groph",
+    "form": "عضو القمر الأزرق",
+    "anime": "Raising Villains the Right Way",
+    "power": 6955,
+    "rarity": "SSS",
+    "ability": "المهمة الخفية",
+    "image": ""
+  },
+  {
+    "name": "Seol-Rang",
+    "form": "المقاتلة الجامحة",
+    "anime": "Raising Villains the Right Way",
+    "power": 6709,
+    "rarity": "SSS",
+    "ability": "صاعقة البرق",
+    "image": ""
+  },
+  {
+    "name": "Kallia Zenonia",
+    "form": "ابنة الكونت الكبرى",
+    "anime": "Raising Villains the Right Way",
+    "power": 6921,
+    "rarity": "SSS",
+    "ability": "هيبة النبلاء",
+    "image": ""
+  },
+  {
+    "name": "The Queen",
+    "form": "سيدة العرش",
+    "anime": "Raising Villains the Right Way",
+    "power": 6615,
+    "rarity": "SSS",
+    "ability": "الهيبة المطلقة",
+    "image": ""
+  },
+  {
+    "name": "Mok Gyeongwoon",
+    "form": "حاصد المنجل",
+    "anime": "Myst, Might, Mayhem",
+    "power": 6940,
+    "rarity": "SSS",
+    "ability": "منجل الظلال",
+    "image": ""
   }
 ]

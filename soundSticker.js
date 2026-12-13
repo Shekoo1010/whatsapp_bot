@@ -216,7 +216,93 @@ function tmpName(ext) {
     return path.join(os.tmpdir(), `ss_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${ext}`)
 }
 
+// =====================================================================
+// 🎞️ تحويل الفيديو لصورة الستيكر — نفس طريقة Sabito-Sensei (convert.ts):
+// 1) فك الفيديو مرة واحدة لملف وسيط 512 بحد أقصى 15 فريم
+// 2) تقدير الدرجة المناسبة من عينات قصيرة (~1.5 ثانية) بدل ترميز المقطع كاملاً كل مرة
+// 3) ترميز كامل واحد غالباً. العينات تُرمَّز واحدة واحدة (أخف على السيرفر الضعيف)
+// =====================================================================
+const LADDER = [ // [فريم/ثانية، الجودة، دقة العمل]
+    [15, 60, 512], [12, 50, 512], [10, 45, 448], [10, 35, 384], [8, 30, 320],
+    [7, 25, 256], [6, 20, 192], [5, 20, 192], [4, 15, 160]
+]
+
+function probeVideo(input) {
+    return new Promise(resolve => {
+        execFile(ffmpegBin(), ['-hide_banner', '-i', input], { timeout: 15000 }, (_err, _out, stderr) => {
+            const text = String(stderr || '')
+            const d = /Duration: (\d+):(\d+):([\d.]+)/.exec(text)
+            const f = /Video:.*?([\d.]+) fps/.exec(text)
+            resolve({
+                duration: d ? d[1] * 3600 + d[2] * 60 + Number(d[3]) : 0,
+                fps: f ? Number(f[1]) : 0
+            })
+        })
+    })
+}
+
+async function convertSoundVideo(input, maxSeconds = 10) {
+    const limit = MAX_SOUND_STICKER_BYTES - 2000 // مساحة لحقوق الستيكر
+    const info = await probeVideo(input)
+    const seconds = Math.max(0.2, Math.min(maxSeconds, info.duration || maxSeconds))
+    const baseFps = Math.min(15, Math.round(info.fps || 15)) || 15
+    const temps = []
+    const temp = ext => { const f = tmpName(ext); temps.push(f); return f }
+
+    const filter = ([fps, , detail], prefix) => [
+        prefix, `fps=${fps}`,
+        detail < 512 ? `scale=${detail}:${detail}:flags=area,scale=512:512:flags=bicubic` : '',
+        'format=yuv420p'
+    ].filter(Boolean).join(',')
+
+    const encode = async (source, i, prefix) => {
+        const out = temp('.webp')
+        await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-i', source, '-an',
+            '-vf', filter(LADDER[i], prefix), '-c:v', 'libwebp_anim', '-lossless', '0',
+            '-quality', String(LADDER[i][1]), '-compression_level', '4', '-loop', '0', '-f', 'webp', out], 120000)
+        const buf = await fs.promises.readFile(out)
+        console.log('SOUND WEBP TRY:', buf.length, JSON.stringify(LADDER[i]), prefix ? '(sample)' : '')
+        return buf
+    }
+
+    try {
+        const base = temp('.mkv')
+        await run(['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', '-t', seconds.toFixed(3), '-i', input,
+            '-map', '0:v:0', '-an', '-sn', '-dn',
+            '-vf', `fps=${baseFps},scale=512:512:force_original_aspect_ratio=increase:flags=lanczos,crop=512:512,setsar=1`,
+            '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '10', '-pix_fmt', 'yuv444p', base], 120000)
+
+        let first = 0
+        if (seconds > 3) {
+            const win = 0.5, mid = seconds / 2 - win / 2, end = seconds - win
+            const select = `select='between(t,0,${win})+between(t,${mid.toFixed(2)},${(mid + win).toFixed(2)})+between(t,${end.toFixed(2)},${seconds.toFixed(2)})',setpts=N/${baseFps}/TB`
+            const fits = async i => (await encode(base, i, select)).length * seconds / (3 * win) <= limit * 0.85
+            if (!(await fits(0))) {
+                if (await fits(3)) first = (await fits(1)) ? 1 : (await fits(2)) ? 2 : 3
+                else first = (await fits(4)) ? 4 : (await fits(5)) ? 5 : 6
+            }
+        }
+
+        let chosen = null, index = first
+        for (; index < LADDER.length; index++) {
+            const buf = await encode(base, index)
+            if (buf.length <= limit) { chosen = buf; break }
+        }
+        if (!chosen) throw new Error('TOO_BIG')
+
+        // لو التقدير كان متشائماً وبقي مجال كبير → جرّب الدرجة الأعلى مرة واحدة
+        if (index === first && index > 0 && chosen.length < limit * 0.75) {
+            const better = await encode(base, index - 1)
+            if (better.length <= limit) chosen = better
+        }
+        return chosen
+    } finally {
+        await Promise.all(temps.map(f => fs.promises.unlink(f).catch(() => {})))
+    }
+}
+
 module.exports = {
+    convertSoundVideo,
     locks,
     MAX_SOUND_STICKER_BYTES,
     hasAudioTrack,
