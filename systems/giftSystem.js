@@ -87,7 +87,7 @@ function createGiftSystem({ mongoose, Player, giftLocks, resortPlayerCharacters,
                 // ⚡ قراءة خفيفة (lean + الحقول اللي نحتاجها فقط) بدل تحميل المستندين كاملين
                 // (إيكوز/صناديق/سجلات...) وتحويلهم لمستندات Mongoose
                 const sender = await Player.findOne({ userId: senderId })
-                    .select('characters giftOpKeys money name username weaponsInventory giftLog')
+                    .select('characters giftOpKeys money name username weaponsInventory giftLog inventory')
                     .session(session)
                     .lean()
                 _mark('read sender')
@@ -168,9 +168,23 @@ function createGiftSystem({ mongoose, Player, giftLocks, resortPlayerCharacters,
                     }
                 }
 
+                // 🎐 تنتقل الشخصية فقط (مع صورتها المستبدلة customImage): قطع الإيكو المجهزة عليها
+                // لا تنتقل للمستلم، بل ترجع لحقيبة المُهدي بدل ما تضيع
+                const returnedEchoes = []
+                const giftedChars = selected.map(c => {
+                    const copy = { ...c }
+                    if (copy.echoes && typeof copy.echoes === 'object') {
+                        for (const piece of Object.values(copy.echoes)) {
+                            if (piece) returnedEchoes.push(piece)
+                        }
+                    }
+                    delete copy.echoes
+                    return copy
+                })
+
                 // نفس الترتيب القديم بالضبط (resortPlayerCharacters) لكن على مصفوفة عادية بدل مستند Mongoose
                 const targetHolder = {
-                    characters: (target.characters || []).concat(selected),
+                    characters: (target.characters || []).concat(giftedChars),
                     markModified() {}
                 }
                 resortPlayerCharacters(targetHolder)
@@ -217,6 +231,9 @@ function createGiftSystem({ mongoose, Player, giftLocks, resortPlayerCharacters,
                     giftLog: sLog.slice(-LOG_LIMIT)
                 }
                 if (weaponsChanged) senderSet.weaponsInventory = sender.weaponsInventory
+                if (returnedEchoes.length) {
+                    senderSet.inventory = (Array.isArray(sender.inventory) ? sender.inventory : []).concat(returnedEchoes)
+                }
                 if (cost) senderSet.money = newSenderMoney
                 if (opKey) {
                     const keys = Array.isArray(sender.giftOpKeys) ? sender.giftOpKeys.slice() : []

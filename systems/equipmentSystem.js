@@ -774,7 +774,7 @@ function addTuners(player, amount = TUNERS_PER_DOMAIN_WIN) {
 // 🎒 سعة حقيبة الإيكوز الافتراضية
 // =========================
 
-const DEFAULT_MAX_INVENTORY = 40
+const DEFAULT_MAX_INVENTORY = 100
 
 // =========================
 // 📜 قائمة إيكوز اللاعب مرتّبة (مطوّرة أولاً ثم غير مطوّرة) مع أرقام تشير لموقعها
