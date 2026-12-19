@@ -21445,5 +21445,356 @@
     "rarity": "SSS",
     "ability": "منجل الظلال",
     "image": ""
+  },
+  {
+    "name": "Anastasia Zelenska",
+    "form": "الصيادة الثلجية",
+    "anime": "SSS-Class Suicide Hunter",
+    "power": 6820,
+    "rarity": "SSS",
+    "ability": "رماح الجليد",
+    "image": ""
+  },
+  {
+    "name": "Seo Baek-Hyang",
+    "form": "سيدة العطر الأبيض",
+    "anime": "SSS-Class Suicide Hunter",
+    "power": 6850,
+    "rarity": "SSS",
+    "ability": "نصل الزهرة البيضاء",
+    "image": ""
+  },
+  {
+    "name": "Master Alchemist",
+    "form": "سيد الكيمياء",
+    "anime": "SSS-Class Suicide Hunter",
+    "power": 6900,
+    "rarity": "SSS",
+    "ability": "تحويل المواد",
+    "image": ""
+  },
+  {
+    "name": "Lady of the Golden Silk",
+    "form": "سيدة الحرير الذهبي",
+    "anime": "SSS-Class Suicide Hunter",
+    "power": 6780,
+    "rarity": "SSS",
+    "ability": "خيوط الحرير الذهبية",
+    "image": ""
+  },
+  {
+    "name": "Jin-Hwi Yu",
+    "form": "العائد من الظل",
+    "anime": "The Second Eunuch Regains His Manhood",
+    "power": 6870,
+    "rarity": "SSS",
+    "ability": "فنون الحراسة الخفية",
+    "image": ""
+  },
+  {
+    "name": "Sa-Wol Jeok",
+    "form": "السيف القرمزي",
+    "anime": "The Second Eunuch Regains His Manhood",
+    "power": 6830,
+    "rarity": "SSS",
+    "ability": "نصل الشفق",
+    "image": ""
+  },
+  {
+    "name": "Ha-Rin Seo",
+    "form": "العقل الهادئ",
+    "anime": "The Second Eunuch Regains His Manhood",
+    "power": 6720,
+    "rarity": "SSS",
+    "ability": "التخطيط الذكي",
+    "image": ""
+  },
+  {
+    "name": "Seol-Ran Eun",
+    "form": "زهرة الثلج",
+    "anime": "The Second Eunuch Regains His Manhood",
+    "power": 6760,
+    "rarity": "SSS",
+    "ability": "رقصة الثلج",
+    "image": ""
+  },
+  {
+    "name": "Cheong-Ha Seo-Mun",
+    "form": "السيد الأزرق",
+    "anime": "The Second Eunuch Regains His Manhood",
+    "power": 6800,
+    "rarity": "SSS",
+    "ability": "رياح السماء الصافية",
+    "image": ""
+  },
+  {
+    "name": "Uzen Kyouka",
+    "form": "القائدة الصارمة",
+    "anime": "Mato Seihei no Slave",
+    "power": 6910,
+    "rarity": "SSS",
+    "ability": "السيف الخاطف",
+    "image": ""
+  },
+  {
+    "name": "Azuma Fubuki",
+    "form": "المقاتلة الهادئة",
+    "anime": "Mato Seihei no Slave",
+    "power": 6740,
+    "rarity": "SSS",
+    "ability": "رياح الصقيع",
+    "image": ""
+  },
+  {
+    "name": "Azuma Yachiho",
+    "form": "المحاربة الماهرة",
+    "anime": "Mato Seihei no Slave",
+    "power": 6860,
+    "rarity": "SSS",
+    "ability": "ضربة الفجر",
+    "image": ""
+  },
+  {
+    "name": "Azuma Tobera",
+    "form": "الأخت الحازمة",
+    "anime": "Mato Seihei no Slave",
+    "power": 6790,
+    "rarity": "SSS",
+    "ability": "قوة الانفجار",
+    "image": ""
+  },
+  {
+    "name": "Azuma Himari",
+    "form": "الأخت الصغيرة المشاكسة",
+    "anime": "Mato Seihei no Slave",
+    "power": 6650,
+    "rarity": "SSS",
+    "ability": "خفة الريح",
+    "image": ""
+  },
+  {
+    "name": "Suruga Shushu",
+    "form": "المحاربة الغامضة",
+    "anime": "Mato Seihei no Slave",
+    "power": 6700,
+    "rarity": "SSS",
+    "ability": "سحر الأوراق",
+    "image": ""
+  },
+  {
+    "name": "Jang Yujun",
+    "form": "اللاعب العبقري",
+    "anime": "Reality Quest",
+    "power": 6840,
+    "rarity": "SSS",
+    "ability": "تكتيك اللعبة",
+    "image": ""
+  },
+  {
+    "name": "Trish Una",
+    "form": "الفتاة المحمية",
+    "anime": "JoJo",
+    "power": 6730,
+    "rarity": "SSS",
+    "ability": "سبايس غيرل",
+    "image": ""
+  },
+  {
+    "name": "Nari",
+    "form": "الفتاة البريئة",
+    "anime": "Yeonwoo's Innocence",
+    "power": 6620,
+    "rarity": "SSS",
+    "ability": "طيبة القلب",
+    "image": ""
+  },
+  {
+    "name": "Yeseul",
+    "form": "الفتاة الحالمة",
+    "anime": "Yeonwoo's Innocence",
+    "power": 6660,
+    "rarity": "SSS",
+    "ability": "هدوء الروح",
+    "image": ""
+  },
+  {
+    "name": "Harang",
+    "form": "الفتاة العنيدة",
+    "anime": "Yeonwoo's Innocence",
+    "power": 6680,
+    "rarity": "SSS",
+    "ability": "إرادة لا تنكسر",
+    "image": ""
+  },
+  {
+    "name": "Dal Dal Choi",
+    "form": "المقاتلة الشرسة",
+    "anime": "Girls of the Wild",
+    "power": 6770,
+    "rarity": "SSS",
+    "ability": "قبضة الحلبة",
+    "image": ""
+  },
+  {
+    "name": "Moon Young Lee",
+    "form": "القائدة الهادئة",
+    "anime": "Girls of the Wild",
+    "power": 6810,
+    "rarity": "SSS",
+    "ability": "الضربة الدقيقة",
+    "image": ""
+  },
+  {
+    "name": "In Gyi Yoon",
+    "form": "السيدة الصارمة",
+    "anime": "Girls of the Wild",
+    "power": 6750,
+    "rarity": "SSS",
+    "ability": "التركيز المطلق",
+    "image": ""
+  },
+  {
+    "name": "Jang Sayeon",
+    "form": "المخططة الباردة",
+    "anime": "High Class",
+    "power": 6690,
+    "rarity": "SSS",
+    "ability": "عقل الحيلة",
+    "image": ""
+  },
+  {
+    "name": "Hildegar Aelius",
+    "form": "الفارس الشاب",
+    "anime": "The Spark in Your Eyes",
+    "power": 6880,
+    "rarity": "SSS",
+    "ability": "شرارة العين",
+    "image": ""
+  },
+  {
+    "name": "Adeshan Akalusia",
+    "form": "السيّاف العبقري",
+    "anime": "The Academy Genius Swordman",
+    "power": 6940,
+    "rarity": "SSS",
+    "ability": "أسلوب السيف المطلق",
+    "image": ""
+  },
+  {
+    "name": "Erzsebet Acalusia",
+    "form": "الفارسة الأنيقة",
+    "anime": "The Academy Genius Swordman",
+    "power": 6890,
+    "rarity": "SSS",
+    "ability": "نصل الليل",
+    "image": ""
+  },
+  {
+    "name": "Nabirose",
+    "form": "الفتاة الغامضة",
+    "anime": "The Academy Genius Swordman",
+    "power": 6710,
+    "rarity": "SSS",
+    "ability": "ورد الخنجر",
+    "image": ""
+  },
+  {
+    "name": "Marya",
+    "form": "الفتاة المخلصة",
+    "anime": "The Academy Genius Swordman",
+    "power": 6640,
+    "rarity": "SSS",
+    "ability": "ظل الولاء",
+    "image": ""
+  },
+  {
+    "name": "Sima Young",
+    "form": "السيّاف الشاب",
+    "anime": "Absolute Sword Sense",
+    "power": 6920,
+    "rarity": "SSS",
+    "ability": "حسّ السيف المطلق",
+    "image": ""
+  },
+  {
+    "name": "Jin Woon Hwi",
+    "form": "الفتى المتمرد",
+    "anime": "Absolute Sword Sense",
+    "power": 6930,
+    "rarity": "SSS",
+    "ability": "الحسّ القتالي",
+    "image": ""
+  },
+  {
+    "name": "Baek Hye Hyang",
+    "form": "سيدة السيف الأبيض",
+    "anime": "Absolute Sword Sense",
+    "power": 6870,
+    "rarity": "SSS",
+    "ability": "نسيم النصل",
+    "image": ""
+  },
+  {
+    "name": "Minerva Orlando",
+    "form": "الساحرة المتغطرسة",
+    "anime": "Fairy Tail",
+    "power": 6850,
+    "rarity": "SSS",
+    "ability": "سحر المجال",
+    "image": ""
+  },
+  {
+    "name": "Miya Shiba",
+    "form": "السيدة الغامضة",
+    "anime": "The Irregular at Magic High School",
+    "power": 6980,
+    "rarity": "SSS",
+    "ability": "التدخل الذهني",
+    "image": ""
+  },
+  {
+    "name": "Mayumi Saegusa",
+    "form": "الطالبة الأنيقة",
+    "anime": "The Irregular at Magic High School",
+    "power": 6860,
+    "rarity": "SSS",
+    "ability": "الرماية الدقيقة",
+    "image": ""
+  },
+  {
+    "name": "Maya Yotsuba",
+    "form": "سيدة العائلة الأقوى",
+    "anime": "The Irregular at Magic High School",
+    "power": 6950,
+    "rarity": "SSS",
+    "ability": "القوة الخفية",
+    "image": ""
+  },
+  {
+    "name": "Ayako Kuroba",
+    "form": "الحارسة الصامتة",
+    "anime": "The Irregular at Magic High School",
+    "power": 6780,
+    "rarity": "SSS",
+    "ability": "التخفي التام",
+    "image": ""
+  },
+  {
+    "name": "Erika Chiba",
+    "form": "السيّافة المرحة",
+    "anime": "The Irregular at Magic High School",
+    "power": 6810,
+    "rarity": "SSS",
+    "ability": "رقصة النصل",
+    "image": ""
+  },
+  {
+    "name": "Lina",
+    "form": "الفارسة الشقراء",
+    "anime": "The Irregular at Magic High School",
+    "power": 6870,
+    "rarity": "SSS",
+    "ability": "رمح برايونك",
+    "image": ""
   }
 ]
