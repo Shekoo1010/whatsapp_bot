@@ -4902,6 +4902,15 @@ connectMongoWithRetry()
 
     console.log('✅ MongoDB Connected')
 
+    // 🎐 توحيد سعة حقيبة الإيكو إلى 100 لكل اللاعبين (من كان عنده 20 أو 40 يصير 100؛ من عنده أكثر ما يتأثر)
+    try {
+        const capRes = await Player.collection.updateMany(
+            { maxInventory: { $lt: 100 } },
+            { $set: { maxInventory: 100 } }
+        )
+        if (capRes.modifiedCount) console.log(`🎐 سعة حقيبة الإيكو → 100 لـ ${capRes.modifiedCount} لاعب`)
+    } catch (e) { console.log('⚠️ تعذّر توحيد سعة حقيبة الإيكو:', e?.message || e) }
+
     // ⏱️ فحص زمن Atlas + إبقاء اتصالات المجمّع دافئة (آمن — شوف utils/perfTrace.js). تعطيله: MONGO_WARM=0
     try { perfTrace.startMongoProbe(mongoose) } catch (e) { /* اختياري */ }
     try { perfTrace.watchDriver(mongoose) } catch (e) { /* اختياري */ }
