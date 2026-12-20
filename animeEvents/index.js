@@ -189,6 +189,11 @@ module.exports = {
 
     startNextEvent,
 
+    // 🔗 ربط فعاليات الأنمي بالجدولة الموحدة (eventRotation.js تنادي startEventAt)
+    startEventAt,
+
+    EVENT_COUNT,
+
     handleAnswer,
 
     getCurrentEvent(jid) {
