@@ -33191,6 +33191,59 @@ ${minutes} دقيقة`
 }
     
 
+    // ─── .هدية القروب ───
+    // يعطي الهدية فقط لأعضاء القروب الذي كُتب فيه الأمر وعندهم حساب (للمطور فقط)
+    if (text === '.هدية القروب') {
+
+        if (!isOwner(msg)) {
+            return safeSend(msg.key.remoteJid, {
+                text: '❌ هذا الأمر للمطور فقط'
+            })
+        }
+
+        if (!String(msg.key.remoteJid || '').endsWith('@g.us')) {
+            return safeSend(msg.key.remoteJid, {
+                text: '❌ .هدية القروب تُكتب داخل القروب فقط'
+            })
+        }
+
+        let groupMeta
+
+        try {
+            groupMeta = await sock.groupMetadata(msg.key.remoteJid)
+        } catch (e) {
+            console.log('gift group metadata error:', e)
+            return safeSend(msg.key.remoteJid, {
+                text: '❌ تعذر جلب أعضاء القروب'
+            })
+        }
+
+        // معرّفات الأعضاء (نفس طريقة بقية الأوامر: p.id، مع بدائلها إن وُجدت)
+        const memberIds = [...new Set(
+            (groupMeta.participants || [])
+                .flatMap(p => [p.id, p.lid, p.jid, p.phoneNumber])
+                .filter(x => typeof x === 'string' && x)
+        )]
+
+        const GROUP_GIFT_AMOUNT = 50000000
+
+        // $in على الحسابات الموجودة فقط — بدون إنشاء حسابات جديدة
+        const groupResult = await Player.updateMany(
+            { userId: { $in: memberIds } },
+            { $inc: { money: GROUP_GIFT_AMOUNT } }
+        )
+
+        return safeSend(msg.key.remoteJid, {
+            text:
+`🎁 هدية من المطور لأعضاء القروب!
+
+💰 تم إعطاء كل عضو لديه حساب ${GROUP_GIFT_AMOUNT.toLocaleString()}
+
+👥 عدد المستلمين: ${groupResult.modifiedCount}`
+        })
+    }
+
+    // ─── .هدية ─── (للكل: كل اللاعبين المسجلين)
     if (text === '.هدية') {
 
         if (!isOwner(msg)) {
