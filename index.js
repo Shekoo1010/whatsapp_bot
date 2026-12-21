@@ -5472,6 +5472,8 @@ const { pullCharacter, pullMany } = createPullSystem({
 // (لا يُرسل شيء لأي قروب). الإشعارات الجانبية (إنجازات/نقاط عالم) تروح لخاص اللاعب.
 const { createBossAttackSystem } = require('./systems/bossAttackSystem')
 
+require('./systems/bossLock').configure({ getWorldBoss: () => currentBoss })
+
 const bossAttackSystem = createBossAttackSystem({
     Player,
     Boss,
@@ -20712,6 +20714,23 @@ text:
 )
 }
 
+// 🔒 قفل الحساب الواحد على الزعماء (المطور فقط)
+if (/^\.(استثناء_زعيم|الغاء_استثناء|سجل_المنع)(\s|$)/.test(text) && isOwner(msg)) {
+    const bossLock = require('./systems/bossLock')
+    const say = t => safeSend(msg.key.remoteJid, { text: t })
+    if (text.startsWith('.سجل_المنع')) {
+        const rows = await bossLock.recentBlocks()
+        return say(rows.length ? '🔒 آخر حالات المنع:\n\n' + rows.map(r => `• ${r.userId} ← ${r.info}`).join('\n') : '✅ لا توجد حالات منع.')
+    }
+    const ctx = msg.message?.extendedTextMessage?.contextInfo
+    const target = ctx?.mentionedJid?.[0] || ctx?.participant
+    const found = target && await Player.findOne({ userId: { $in: [target, target.split('@')[0]] } }).select('userId').lean()
+    if (!found) return say('❌ منشن اللاعب أو رد على رسالته (ويجب أن يكون له حساب).')
+    const on = text.startsWith('.استثناء_زعيم')
+    await bossLock.setExempt(found.userId, on)
+    return say(on ? '✅ تم استثناؤه من منع الشبكة (منع نفس الجهاز يبقى).' : '✅ تم إلغاء الاستثناء.')
+}
+
 // ─── .اقضي ───  (النسخة المحسّنة: systems/beastAttack.js)
 
 if (text === '.اقضي') {
@@ -32717,7 +32736,7 @@ if (COOP_WA_ENABLED && text === '.coop') {
 
         coop.players.length
 
-    const maxPlayers = coopManager.CONFIG.maxPlayers[coop.boss.rank] || 15
+    const maxPlayers = coopManager.CONFIG.maxPlayers[coop.boss.rank] || 20
 
     let current = "لا أحد"
 
