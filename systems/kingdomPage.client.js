@@ -52,7 +52,7 @@ function farSvg(c){var s='<svg viewBox="0 0 400 275" preserveAspectRatio="none">
 function build(i){var c=T[i];return '<svg viewBox="0 0 400 275" preserveAspectRatio="none">'+floor(c)+B[i](c)+'</svg>'}
 //<svg-end
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})};
-var st,sel,busy,$=function(s){return document.querySelector(s)},fmt=function(n){return n.toLocaleString('en-US')},sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+var st,sel,busy,$=function(s){return document.querySelector(s)},fmt=function(n){return n.toLocaleString('en-US')},skipping=false,waits=[],sleep=function(ms){return new Promise(function(r){if(skipping){r();return}var t=setTimeout(function(){fin()},ms),fin=function(){clearTimeout(t);var k=waits.indexOf(fin);if(k>-1)waits.splice(k,1);r()};waits.push(fin)})},skipAnim=function(){skipping=true;waits.slice().forEach(function(f){f()})};
 function toast(m,k){var t=document.createElement('div');t.className='toast '+(k||'');t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
 function pop(txt,x,y,c){var p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.left=x;p.style.bottom=y;p.style.color=c||'#fff';$('#scene').appendChild(p);setTimeout(function(){p.remove()},1400)}
 function amb(t){var h='';for(var i=0;i<11;i++){var s=14+Math.random()*14,d=3+Math.random()*4,dl=Math.random()*4,l=Math.random()*92;
@@ -68,6 +68,7 @@ function head(){var h='';for(var i=0;i<10;i++)h+='<i class="'+(i<st.stage?'d':i=
 function byI(i){return CH.filter(function(x){return x.i===i})[0]}
 function av(c){return c.img?'<img src="'+esc(c.img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':c.emoji}
 function picker(){
+ $('#skip').classList.toggle('on',!!busy);
  if(st.stage>=10){$('#pick').innerHTML='<div class="fin">🏆 تم احتلال المملكة بالكامل<span>إجمالي الأرباح '+fmt(st.earned)+' · يتجدد الغزو عند 12:00 ليلاً</span></div>';return}
  var cur=S[st.stage],h='<h2>⚔️ اختر شخصية للاقتحام <small>المطلوب '+fmt(cur[1])+'</small></h2><div class="grid">';
  if(!CH.length)h+='<div class="fin" style="grid-column:1/-1">لا توجد شخصيات بحسابك</div>';
@@ -77,10 +78,10 @@ function picker(){
 function heroShow(){var h=$('#hero'),c=sel&&byI(sel);if(c){h.innerHTML='<div class="hc">'+av(c)+'<b>'+esc(c.name)+'</b></div>';h.className='unit';void h.offsetWidth;h.className='unit in'}else h.className='unit'}
 function setState(n){st={stage:n.stage,used:n.used,earned:n.earned,total:n.total||n.earned}}
 function init(){setState(D.state);sel=null;busy=false;$('#hero').className='unit';scene(Math.min(st.stage,9),true);head();picker()}
-async function card(i){$('#cn').textContent='المرحلة '+(i+1)+' / 10';$('#ct').textContent=S[i][0];var c=$('#card');c.classList.remove('show');void c.offsetWidth;c.classList.add('show');await sleep(900);scene(i,true);await sleep(1200)}
+async function card(i){$('#cn').textContent='المرحلة '+(i+1)+' / 10';$('#ct').textContent=S[i][0];var c=$('#card');c.classList.remove('show');void c.offsetWidth;c.classList.add('show');await sleep(900);scene(i,true);await sleep(1200);if(skipping)c.classList.remove('show')}
 function confetti(){var e=['🎉','✨','👑','💰','⭐'],h='';for(var i=0;i<34;i++)h+='<span class="conf" style="left:'+Math.random()*100+'%;font-size:'+(14+Math.random()*16)+'px;animation-delay:'+Math.random()*1.2+'s">'+e[i%5]+'</span>';var d=document.createElement('div');d.innerHTML=h;while(d.firstChild)$('#scene').appendChild(d.firstChild);setTimeout(function(){document.querySelectorAll('.conf').forEach(function(x){x.remove()})},4200)}
 async function attack(){
- var c=byI(sel),s=S[st.stage],hero=$('#hero'),boss=$('#boss');busy=true;picker();var y=$('#scene').getBoundingClientRect().top+window.scrollY-64;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});var bc='unit'+(T[st.stage].big?' big':'');
+ var c=byI(sel),s=S[st.stage],hero=$('#hero'),boss=$('#boss');skipping=false;busy=true;picker();var y=$('#scene').getBoundingClientRect().top+window.scrollY-64;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});var bc='unit'+(T[st.stage].big?' big':'');
  hero.className='unit in';await sleep(500);hero.className='unit lunge';await sleep(520);
  var r;try{var rs=await fetch('/kingdom/attack',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:D.csrf,index:c.i})});r=await rs.json()}catch(e){r={ok:false,message:'تعذّر الاتصال بالخادم'}}
  if(!r.ok){
@@ -92,7 +93,7 @@ async function attack(){
  $('#flash').classList.remove('go');void $('#flash').offsetWidth;$('#flash').classList.add('go');boss.className=bc+' hit';var mid=$('#mid');mid.classList.remove('hit');void mid.offsetWidth;mid.classList.add('hit');pop('-'+fmt(c.power),'55%','55%','#ffd36a');await sleep(650);
  boss.className=bc+' dead';pop('+'+fmt(r.total)+' 💰','42%','46%','#3ddc97');if(r.extra>0)toast('⚫ رفيقك شادو زادك +'+fmt(r.extra)+' مال إضافي!');await sleep(950);
  setState(r.state);sel=null;head();
- if(st.stage>=10){confetti();hero.className='unit back';$('#sname').innerHTML='👑 العرش الإمبراطوري<small>🏆 تم احتلال المملكة بالكامل</small>';busy=false;picker();return}
+ if(st.stage>=10){if(!skipping)confetti();hero.className='unit back';$('#sname').innerHTML='👑 العرش الإمبراطوري<small>🏆 تم احتلال المملكة بالكامل</small>';busy=false;picker();return}
  hero.className='unit run';await sleep(1300);hero.className='unit';await card(st.stage);busy=false;picker()}
 document.addEventListener('click',function(e){
  if(busy)return;var b=e.target.closest('.c');
@@ -104,4 +105,4 @@ sc2.addEventListener('pointermove',function(e){var r=sc2.getBoundingClientRect()
 sc2.addEventListener('pointerleave',function(){hov=false});
 (function loop(t){if(!hov){tx=Math.sin(t/2600)*.4;ty=Math.cos(t/3300)*.25}px+=(tx-px)*.06;py+=(ty-py)*.06;cam.style.transform='rotateY('+(px*10)+'deg) rotateX('+(-py*6)+'deg)';requestAnimationFrame(loop)})(0);
 setInterval(function(){$('#cdv').textContent=left()},1000);$('#cdv').textContent=left();
-init();
+$('#skip').onclick=skipAnim;init();

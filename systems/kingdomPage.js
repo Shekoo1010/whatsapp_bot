@@ -37,7 +37,7 @@ function kingdomPageHTML({ code, data }) {
    <div class="ly" id="amb"></div>
    <div class="unit" id="boss"></div><div class="unit" id="hero"></div>
   </div>
-  <div class="sname" id="sname"></div>
+  <div class="sname" id="sname"></div><button id="skip" type="button">⏭️ تخطي</button>
   <div id="flash"></div><div id="card"><div><em id="cn"></em><b id="ct"></b><hr></div></div>
  </div>
  <div id="pick"></div>
