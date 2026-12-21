@@ -1589,6 +1589,7 @@ const pendingSwaps = new Map()
 
 // 🎁 تأكيد .اهداء: userId -> { target, viaUsername, indices, names, powers, expiresAt }
 const pendingGifts = new Map()
+const giftInFlight = new Set() // 🎁 إهداء قيد التنفيذ الآن (بعد .ت) — يمنع بدء إهداء ثاني قبل ما ينتهي
 const GIFT_CONFIRM_MS = 60 * 1000
 
 async function getGiftPicks(userId, indices) {
@@ -29432,6 +29433,40 @@ if (text === '.ل') {
 
 const isGiftConfirm = text === '.ت'
 
+// 🔒 ما يقدر يبدأ إهداء جديد وعنده إهداء معلّق ما انتهى (ما أكّده ولا ألغاه ولا انتهت مهلته)
+// أو إهداء قيد التنفيذ — هذا يمنع تكرار نفس الأرقام وإهداء شخصية ثانية بالغلط
+if (!isGiftConfirm) {
+
+    const _openGift = pendingGifts.get(userId)
+
+    if (giftInFlight.has(userId)) {
+
+        return safeSend(
+            msg.key.remoteJid,
+            { text: '⏳ إهداؤك السابق قيد التنفيذ، انتظر حتى ينتهي.' }
+        )
+
+    }
+
+    if (_openGift && Date.now() <= _openGift.expiresAt) {
+
+        return safeSend(
+            msg.key.remoteJid,
+            {
+                text:
+`⚠️ عندك إهداء معلّق لم ينتهِ بعد.
+
+✅ للتأكيد: *.ت*
+❌ للإلغاء: *.ل*
+
+⏳ أو انتظر ${Math.ceil((_openGift.expiresAt - Date.now()) / 1000)} ثانية حتى تنتهي مهلته.`
+            }
+        )
+
+    }
+
+}
+
 
 // ⚡ هنا نحتاج فقط عدد الشخصيات والرصيد (للتحقق المبدئي ورسالة NO_MONEY) — بدل تحميل مستند اللاعب كامل.
 // التنفيذ الفعلي وكل التحققات تتكرر داخل giftCharacters بقراءة جديدة داخل الـ transaction.
@@ -29625,14 +29660,26 @@ ${_list}
 
 // 🔒 الدالة المشتركة: تقفل الطرفين (giftLocks) وتنفذ transaction ذرية
 // (قراءة جديدة داخلها، خصم اليوزرنيم، منع Ω، صندوق هدايا الموقع)
-const giftResult = await giftCharacters({
-    senderId: userId,
-    targetId: target,
-    picks: { indices: uniqueIndices },
-    viaUsername,
-    source: 'command',
-    expected: giftExpected
-})
+giftInFlight.add(userId)
+
+let giftResult
+
+try {
+
+    giftResult = await giftCharacters({
+        senderId: userId,
+        targetId: target,
+        picks: { indices: uniqueIndices },
+        viaUsername,
+        source: 'command',
+        expected: giftExpected
+    })
+
+} finally {
+
+    giftInFlight.delete(userId)
+
+}
 _giftMark('giftCharacters')
 
 if (!giftResult.ok) {
