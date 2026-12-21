@@ -12,8 +12,10 @@ const configure = o => { getWorldBoss = o.getWorldBoss }
 
 async function cycleOf(boss) {
     if (boss === 'world') {
-        const b = getWorldBoss()
-        return b ? `${b._id}:${b.bossIndex || 0}` : null
+        if (!getWorldBoss()) return null
+        // من القاعدة: كل زعيم جديد يأخذ _id جديداً (النسخة بالذاكرة قد تكون بدونه)
+        const b = await require('../models/Boss').findOne().select('_id').lean()
+        return b ? String(b._id) : null
     }
     const Model = require({ raid: '../models/Raid', coop: '../models/CoOp', infinity: '../models/InfinityRaid' }[boss])
     const d = await Model.findOne(boss === 'raid' ? { active: true } : {}).select('active startedAt raidKey').lean()
