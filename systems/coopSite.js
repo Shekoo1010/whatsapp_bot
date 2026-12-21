@@ -209,7 +209,7 @@ function registerCoopSite(app, ctx) {
         const p = await Player.findOne({ userId: sess.u }).select('name username').lean()
         const lock = await require('./bossLock').acquire('coop', req, sess.u)
         if (!lock.ok) return fail(403, 'MULTI', lock.message)
-        const r = await coopManager.joinPlayer(sess.u, (p && (p.name || p.username)) || 'لاعب')
+        const r = await coopManager.joinPlayer(sess.u, (p && (p.username || p.name)) || 'لاعب')
         if (r.success) await lock.commit(); else lock.rollback()
         dropCoopCache()
         if (!r.success) return fail(400, 'JOIN', r.message || 'تعذر الانضمام')
