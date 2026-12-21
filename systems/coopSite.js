@@ -118,7 +118,7 @@ function registerCoopSite(app, ctx) {
             }
         }
 
-        const max = coopManager.CONFIG.maxPlayers[coop.boss.rank] || 15
+        const max = coopManager.CONFIG.maxPlayers[coop.boss.rank] || 20
         const alive = coop.players.filter(p => !p.finished)
         const turnP = coop.status === 'battle' ? alive[coop.currentTurn] : null
         const mine = coop.players.find(p => p.userId === userId)
@@ -207,7 +207,10 @@ function registerCoopSite(app, ctx) {
 
     app.post('/coop/join', jsonBody, guard(async (req, res, sess, fail) => {
         const p = await Player.findOne({ userId: sess.u }).select('name username').lean()
+        const lock = await require('./bossLock').acquire('coop', req, sess.u)
+        if (!lock.ok) return fail(403, 'MULTI', lock.message)
         const r = await coopManager.joinPlayer(sess.u, (p && (p.name || p.username)) || 'لاعب')
+        if (r.success) await lock.commit(); else lock.rollback()
         dropCoopCache()
         if (!r.success) return fail(400, 'JOIN', r.message || 'تعذر الانضمام')
         res.json({ ok: true, state: await stateOut(sess.u) })
@@ -236,7 +239,10 @@ function registerCoopSite(app, ctx) {
     }))
 
     app.post('/coop/attack', jsonBody, guard(async (req, res, sess, fail) => {
+        const lock = await require('./bossLock').acquire('coop', req, sess.u)
+        if (!lock.ok) return fail(403, 'MULTI', lock.message)
         const r = await coopBattle.playerAttack(coopManager.getSock(), sess.u)
+        if (r && r.success) await lock.commit(); else lock.rollback()
         dropCoopCache()
         if (!r || !r.success) return fail(400, 'ATTACK', (r && r.message) || 'تعذر الهجوم')
         res.json({ ok: true, hit: { damage: r.damage, critical: !!r.critical }, state: await stateOut(sess.u) })

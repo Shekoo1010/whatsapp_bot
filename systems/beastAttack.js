@@ -301,6 +301,8 @@ ${lines}━━━━━━━━━━━━━━
         }
     }
 
+    const EGG_LIMIT = 10
+
     async function doAttack(cfg, { sock, jid, userId, send, markHit }) {
 
         const F = cfg.fields
@@ -308,7 +310,7 @@ ${lines}━━━━━━━━━━━━━━
         // 2) قراءة خفيفة بالتوازي
         const [player, beast] = await Promise.all([
             Player.findOne({ userId })
-                .select(`userId world beastChoiceTarget beastChoiceCycle ${F.hp} ${F.max} ${F.dead} ${F.respawn} characters.name characters.power`)
+                .select(`userId world beastChoiceTarget beastChoiceCycle ${F.hp} ${F.max} ${F.dead} ${F.respawn} characters.name characters.power companionEggs beastEggs`)
                 .lean(),
             Beast.findOne({ name: cfg.name })
                 .select('hp maxHp respawnAt image eggCarrier')
@@ -355,6 +357,13 @@ ${lines}━━━━━━━━━━━━━━
                 : ''
 
             return send({ text: `❌ ${cfg.name} غير متاح حالياً${when}` })
+        }
+
+        // 🥚 حد البيض: عند 10 لا يهاجم الوحش الذي يعطي نفس النوع
+        const eggs = (beast.eggCarrier ? player.companionEggs : player.beastEggs) || 0
+        if (eggs >= EGG_LIMIT) {
+            const kind = beast.eggCarrier ? 'بيضة رفيق' : 'بيضة وحش'
+            return send({ text: `🥚 لا تستطيع مهاجمة ${cfg.name}\n\nعندك ${eggs} ${kind} والحد ${EGG_LIMIT}.\nافتح بعض البيض ثم هاجم.` })
         }
 
         // 5) الاختيار الحصري بين كوراما والجوبي (معرّف الدورة = respawnAt)

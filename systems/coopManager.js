@@ -113,11 +113,11 @@ const CONFIG = {
 
     maxPlayers: {
 
-        A: 15,
+        A: 20,
 
-        SS: 15,
+        SS: 20,
 
-        RAID: 15
+        RAID: 20
 
     },
 
@@ -145,6 +145,7 @@ async function _createCoOp() {
     const boss = pickBoss(coop)
 
     coop.active = true
+    coop.raidKey = Date.now()
 
     coop.status = "waiting"
 
@@ -721,7 +722,7 @@ async function scheduleNextCoOp(sock) {
                 finishedSeenAt = 0
             }
 
-            const max = CONFIG.maxPlayers[coop.boss && coop.boss.rank] || 15
+            const max = CONFIG.maxPlayers[coop.boss && coop.boss.rank] || 20
 
             // 🛟 الفريق مكتمل أو الكل ضغط استعداد لكن القتال ما بدأ (تعارض/إعادة تشغيل): نبدأه
             if (coop.status === "waiting" && coop.players.length > 0) {

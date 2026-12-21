@@ -107,6 +107,10 @@ async function resetBeasts() {
 
 async function checkRespawn() {
 
+    // 🌙 وقت القفل (12ص–10ص): لا تجديد ولا رسالة ولا منشن — يتم الاثنان مع أول تكة بعد الفتح
+    if (global.botNightPaused && global.botNightPaused())
+        return
+
     const beasts =
         await Beast.find({})
 

@@ -204,7 +204,17 @@ function clientIp(req) {
     return xf || req.socket?.remoteAddress || 'unknown'
 }
 
+// 📱 معرّف ثابت للجهاز/المتصفح (موقّع حتى لا يُزوَّر)
+function deviceId(req, res) {
+    const [id, sig] = String(parseCookies(req).nm_dev || '').split('.')
+    if (id && sig && safeEq(sig, hmac('dev|' + id))) return id
+    const fresh = crypto.randomBytes(16).toString('hex')
+    appendCookie(res, cookieString('nm_dev', `${fresh}.${hmac('dev|' + fresh)}`, 365 * 24 * 60 * 60))
+    return fresh
+}
+
 module.exports = {
+    deviceId,
     authEnabled, hashPassword, verifyPassword, dummyVerify, validatePasswordFormat,
     readSession, renewSession, setSessionCookie, clearSessionCookie,
     setViewOnlyCookie, hasViewOnly, clearViewOnlyCookie,
