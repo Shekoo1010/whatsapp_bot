@@ -143,10 +143,7 @@ ${shell.head}
 
     app.post('/infinity/join', jsonBody, guard(async (req, res, sess, fail) => {
         const p = await Player.findOne({ userId: sess.u }).select('name username').lean()
-        const lock = await require('./bossLock').acquire('infinity', req, sess.u)
-        if (!lock.ok) return fail(403, 'MULTI', lock.message)
         const r = await engine.join(sess.u, (p && (p.name || p.username)) || 'لاعب')
-        if (r.ok) await lock.commit(); else lock.rollback()
         if (!r.ok) return fail(400, 'JOIN', r.message || 'تعذر الانضمام')
         res.json({ ok: true })
     }))
@@ -164,10 +161,7 @@ ${shell.head}
     }, 20, 'team'))
 
     app.post('/infinity/attack', jsonBody, guard(async (req, res, sess, fail) => {
-        const lock = await require('./bossLock').acquire('infinity', req, sess.u)
-        if (!lock.ok) return fail(403, 'MULTI', lock.message)
         const r = await engine.attack(sess.u, { rush: !!(req.body || {}).rush })
-        if (r.ok) await lock.commit(); else lock.rollback()
         if (!r.ok) return fail(400, 'ATTACK', r.message || 'تعذر الهجوم')
         res.json(r)
     }, 60, 'attack'))

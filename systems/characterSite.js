@@ -7300,6 +7300,14 @@ function registerCharacterSite(app, Player, opts = {}) {
     const bossLock = require('./bossLock')
     app.use((req, res, next) => {
         try { if (auth.authEnabled()) req.nmDevice = auth.deviceId(req, res) } catch (e) {}
+        const send = res.send
+        res.send = function (body) {
+            if (typeof body === 'string') {
+                const i = body.lastIndexOf('</body>')
+                if (i >= 0) body = body.slice(0, i) + bossLock.FP_SCRIPT + body.slice(i)
+            }
+            return send.call(this, body)
+        }
         next()
     })
     // 🛡️ حارس الشاشات المنبثقة: زر الرجوع/Esc يغلق أي شاشة كاملة بدل ما يعلق المستخدم (systems/overlayGuard.js)

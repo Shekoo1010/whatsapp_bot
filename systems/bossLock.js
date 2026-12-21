@@ -36,6 +36,18 @@ function networkKey(req) {
     return 'ip:' + crypto.createHash('sha256').update(ip).digest('hex').slice(0, 24)
 }
 
+// 📱 بصمة نوع الجهاز + نطاق الشبكة: تربط تطبيقين/متصفحين على نفس الجوال (تخزينهما منفصل وقد يختلف الـ IP)
+function fingerprintKey(req) {
+    const m = /(?:^|;\s*)nm_fp=([^;]{5,300})/.exec(String(req.headers.cookie || ''))
+    let ip = String(req.headers['cf-connecting-ip'] || req.headers['true-client-ip'] || auth.clientIp(req)).trim().replace(/^::ffff:/, '')
+    if (!m || !networkKey(req)) return null
+    const range = ip.includes(':') ? ip.split(':').slice(0, 2).join(':') : ip.split('.').slice(0, 2).join('.')
+    return 'f:' + crypto.createHash('sha256').update(m[1] + '|' + range).digest('hex').slice(0, 24)
+}
+
+// يُضاف لكل صفحة: يقرأ مواصفات الجهاز المشتركة بين المتصفحات
+const FP_SCRIPT = `<script>(function(){try{var s=screen,r=window.devicePixelRatio||1,g='';try{var c=document.createElement('canvas').getContext('webgl'),x=c.getExtension('WEBGL_debug_renderer_info');g=c.getParameter(x?x.UNMASKED_RENDERER_WEBGL:c.RENDERER)}catch(e){}var v=[Math.round(Math.min(s.width,s.height)*r/10),Math.round(Math.max(s.width,s.height)*r/10),navigator.hardwareConcurrency||0,navigator.maxTouchPoints||0,Intl.DateTimeFormat().resolvedOptions().timeZone,g].join('_');document.cookie='nm_fp='+encodeURIComponent(v).slice(0,280)+';path=/;max-age=31536000;samesite=lax'}catch(e){}})()</script>`
+
 const cache = new Map() // boss → { cycle, ready, owners: Map(key → userId), saved: Set }
 function load(boss, cycle) {
     let c = cache.get(boss)
@@ -79,13 +91,17 @@ async function acquire(boss, req, userId) {
         const free = await exemptSet()
         const dev = req.nmDevice ? 'd:' + req.nmDevice : null
         const net = free.has(userId) ? null : networkKey(req)
+        const fp = free.has(userId) ? null : fingerprintKey(req)
         const joined = [...c.owners.values()].includes(userId)
         const devOwner = dev && c.owners.get(dev), netOwner = net && c.owners.get(net)
+        const fpOwner = fp && c.owners.get(fp)
 
         if (devOwner && devOwner !== userId) { logBlock(boss, cycle, userId, devOwner, 'نفس الجهاز'); return { ok: false, message: MESSAGE } }
         if (!joined && netOwner && netOwner !== userId) { logBlock(boss, cycle, userId, netOwner, 'نفس الشبكة'); return { ok: false, message: MESSAGE } }
 
-        const keys = [dev, net].filter(k => k && (!c.owners.has(k) || c.owners.get(k) === userId))
+        if (!joined && fpOwner && fpOwner !== userId) { logBlock(boss, cycle, userId, fpOwner, 'نفس نوع الجهاز ونطاق الشبكة'); return { ok: false, message: MESSAGE } }
+
+        const keys = [dev, net, fp].filter(k => k && (!c.owners.has(k) || c.owners.get(k) === userId))
         const added = keys.filter(k => !c.owners.has(k))
         for (const k of added) c.owners.set(k, userId)
 
@@ -108,4 +124,4 @@ async function acquire(boss, req, userId) {
     }
 }
 
-module.exports = { configure, acquire, setExempt, recentBlocks, networkKey, MESSAGE }
+module.exports = { configure, acquire, setExempt, recentBlocks, networkKey, FP_SCRIPT, MESSAGE }
