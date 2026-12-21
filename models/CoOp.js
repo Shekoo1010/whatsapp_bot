@@ -165,6 +165,9 @@ const CoOpSchema = new mongoose.Schema({
     },
 
     // وقت بدء القتال التلقائي (بعد اكتمال 5 لاعبين بـ 5 ثوانٍ)، 0 = لم يكتمل الفريق
+    // معرّف كل جولة (لقفل الحساب الواحد)
+    raidKey: { type: Number, default: 0 },
+
     startAt: {
         type: Number,
         default: 0
