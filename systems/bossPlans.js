@@ -10,7 +10,7 @@ const LIMITS = {
 }
 const GAP = 4            // هجمات راحة بين الخطط
 const WINDOW_MS = 20000  // لكسر الخطة: الضربات المطلوبة خلال هذه المدة (تنسيق الفريق)
-const WIN_PCT = 12, WIN_HEAL_PCT = 0.5 // لو نجحت الخطة: ضرر على المشاركين + علاج الزعيم
+const WIN_PCT = 22, WIN_HEAL_PCT = 0.5 // لو نجحت الخطة: ضرر على المشاركين + علاج الزعيم
 const BOOST_HITS = 5     // مكافأة كسر الخطة: عدد الضربات المعززة
 const BOOST_PCT = 25
 const TARGETS = { top: 'الأقوى', weak: 'الأضعف', last: 'آخر من ضربه', all: 'الجميع' }
