@@ -6225,17 +6225,17 @@ const TOP_CSS = `
 .tp-th{position:relative;width:46px;height:46px;border-radius:12px;border:1.5px solid var(--t);background:linear-gradient(160deg,#1c2448,#0d1120);display:flex;align-items:center;justify-content:center;font-family:'Oswald',sans-serif;font-weight:700;color:var(--t);overflow:hidden}
 .tp-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
 .tp-mid{min-width:0}
-.tp-mid b{display:block;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tp-mid span{display:block;font-size:12px;color:var(--td);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tp-mid span i{font-style:normal;color:var(--t);font-weight:700}
+.tp-mid>b{display:block;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-mid>span{display:block;font-size:12px;color:var(--td);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-mid>span i{font-style:normal;color:var(--t);font-weight:700}
 .tp-sc{font-family:'Oswald',sans-serif;font-weight:600;font-size:17px;color:var(--tt);direction:ltr;text-align:end;font-variant-numeric:tabular-nums}
 .tp-sc small{display:block;font-family:'Cairo',sans-serif;font-size:10px;color:var(--td);font-weight:600}
 .tp-row.me{border-color:var(--tg);background:linear-gradient(90deg,rgba(240,192,74,.14),rgba(15,20,34,.85))}
 .tp-empty{text-align:center;color:var(--td);padding:40px 0}
 .tp-me{position:fixed;inset-inline:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:35;padding-inline:16px;pointer-events:none}
 .tp-me.nb{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
-.tp-me div{pointer-events:auto;max-width:760px;margin-inline:auto;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;background:rgba(15,20,34,.96);border:1.5px solid var(--tg);box-shadow:0 8px 24px rgba(0,0,0,.55)}
-.tp-me b{font-family:'Oswald',sans-serif;color:var(--tg);font-size:18px;direction:ltr}
+.tp-me>div{pointer-events:auto;max-width:760px;margin-inline:auto;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;background:rgba(15,20,34,.96);border:1.5px solid var(--tg);box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.tp-me>div>b{font-family:'Oswald',sans-serif;color:var(--tg);font-size:18px;direction:ltr}
 .tp-me .t{flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tp-me .p{font-family:'Oswald',sans-serif;font-weight:600;direction:ltr}
 @media(max-width:420px){
@@ -6393,9 +6393,9 @@ function topPageHTML({ code, viewer, podium, rows, me, updatedText, tabs = [], s
     const initial = s => esc(Array.from(String(s || '?'))[0] || '?')
     const you = d => d.isMe ? ` <em class="tp-you">${youLabel}</em>` : ''
 
-    const slot = (d, i) => `<div class="tp-slot r${i + 1}">${i === 0 ? (G ? '<div class="gr-aura"><i></i><i></i><i></i></div>' : '<div class="tp-rays"></div>') : ''}<article class="tp-pc" style="--t:${d.color}"><div class="tp-art">${G ? '<span class="gr-sp"></span>' : ''}${i === 0 ? `<span class="tp-crown">${G ? '🚀' : '👑'}</span>` : ''}<span class="tp-medal">${i + 1}</span><span class="tp-tier">${esc(d.tier)}</span><span class="tp-ph">${initial(d.charName)}</span>${d.img ? `<img src="${esc(d.img)}" alt="" referrerpolicy="no-referrer">` : ''}</div><div class="tp-info"><div class="tp-cn">${esc(d.charName)}</div><div class="tp-un">${esc(d.who)}${you(d)}</div>${TITLES.wrap(d.t, true)}<div class="tp-pw"><span data-n="${Math.round(d.total)}"${G ? ' data-p="+"' : ''}>${num(d.total)}</span> <small>${G ? 'قوة مكتسبة' : 'قوة'}</small></div></div></article></div>`
+    const slot = (d, i) => `<div class="tp-slot r${i + 1}">${i === 0 ? (G ? '<div class="gr-aura"><i></i><i></i><i></i></div>' : '<div class="tp-rays"></div>') : ''}<article class="tp-pc"${d.pid ? ` data-pid="${d.pid}"` : ''} style="--t:${d.color}"><div class="tp-art">${G ? '<span class="gr-sp"></span>' : ''}${i === 0 ? `<span class="tp-crown">${G ? '🚀' : '👑'}</span>` : ''}<span class="tp-medal">${i + 1}</span><span class="tp-tier">${esc(d.tier)}</span><span class="tp-ph">${initial(d.charName)}</span>${d.img ? `<img src="${esc(d.img)}" alt="" referrerpolicy="no-referrer">` : ''}</div><div class="tp-info"><div class="tp-cn">${esc(d.charName)}</div><div class="tp-un">${esc(d.who)}${you(d)}</div>${TITLES.wrap(d.t, true)}<div class="tp-pw"><span data-n="${Math.round(d.total)}"${G ? ' data-p="+"' : ''}>${num(d.total)}</span> <small>${G ? 'قوة مكتسبة' : 'قوة'}</small></div></div></article></div>`
 
-    const row = (d, i) => `<div class="tp-row${d.isMe ? ' me' : ''}" style="--t:${d.color};--i:${i}"><div class="tp-rk">${d.rank}</div><div class="tp-th"><span>${initial(d.charName)}</span>${d.img ? `<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</div><div class="tp-mid"><b>${esc(d.who)}${you(d)}</b>${TITLES.wrap(d.t, true)}<span><i>${esc(d.tier)}</i> · ${esc(d.charName)}</span>${G ? `<div class="gr-bar"><i style="--w:${pct(d)}%"></i></div>` : ''}</div><div class="tp-sc">${num(d.total)}<small>${G ? 'قوة مكتسبة' : 'مجموع القوة'}</small></div></div>`
+    const row = (d, i) => `<div class="tp-row${d.isMe ? ' me' : ''}"${d.pid ? ` data-pid="${d.pid}"` : ''} style="--t:${d.color};--i:${i}"><div class="tp-rk">${d.rank}</div><div class="tp-th"><span>${initial(d.charName)}</span>${d.img ? `<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</div><div class="tp-mid"><b>${esc(d.who)}${you(d)}</b>${TITLES.wrap(d.t, true)}<span><i>${esc(d.tier)}</i> · ${esc(d.charName)}</span>${G ? `<div class="gr-bar"><i style="--w:${pct(d)}%"></i></div>` : ''}</div><div class="tp-sc">${num(d.total)}<small>${G ? 'قوة مكتسبة' : 'مجموع القوة'}</small></div></div>`
 
     const topbar = viewer.isOwner
         ? `<div class="topbar"><span class="tb-l">${NAV_BTN}<span class="gmode">🏆 أقوى اللاعبين</span></span><a class="pill" href="/u/${esc(code)}">← رجوع للعرض</a></div>`
@@ -7312,6 +7312,10 @@ function registerCharacterSite(app, Player, opts = {}) {
     })
     // 🛡️ حارس الشاشات المنبثقة: زر الرجوع/Esc يغلق أي شاشة كاملة بدل ما يعلق المستخدم (systems/overlayGuard.js)
     try { app.use(require('./overlayGuard').middleware) } catch (e) { console.error('overlayGuard mount error:', e) }
+    // ⛔ منع المطور للاعبين من الزعماء (systems/bossBan.js) — لازم قبل راوتات الزعماء
+    const bossBan = require('./bossBan')
+    const isSiteDev = uid => typeof opts.isOwnerId === 'function' && !!opts.isOwnerId(uid)
+    bossBan.mount(app, { Player, isDev: isSiteDev, jsonBody: require('express').json({ limit: '2kb' }) })
     const getCatalog = opts.getCatalog
     const giftCharacters = opts.giftCharacters
     // 🔢 ترتيب الشخصيات بالموقع = نفس دالة .شخصياتي بالبوت (الرتبة ثم القوة، مع الترتيب اليدوي داخل الرتبة) فتتطابق الأرقام
@@ -10602,11 +10606,13 @@ function registerCharacterSite(app, Player, opts = {}) {
             const catIdx = getCatalogIndex(getCatalog)
             const tMap = await TITLES.lookupMany(Player, snap.list.map(d => d.userId).concat(player.userId)) // 🏅 ألقاب اللاعبين
 
+            const isDev = !!(sess && isSiteDev(player.userId))
             const toEntry = (d, i) => {
                 const disp = resolveDisplayChar(d.top || {}, catIdx)
                 const tier = TIERS[resolveTierKey(disp.rarity, disp.evolutionLevel)] || TIERS['عادي']
                 return {
                     rank: i + 1,
+                    pid: isDev && d.userId !== player.userId ? bossBan.publicId(d.userId) : null,
                     who: d.username ? '@' + d.username : (d.name || 'لاعب'),
                     charName: String(disp.name || '—'),
                     tier: tier.key,
@@ -10643,7 +10649,8 @@ function registerCharacterSite(app, Player, opts = {}) {
                 ? { isOwner: true, name: player.name || player.username || 'لاعب', csrf: auth.csrfForSession(sess) }
                 : { isOwner: false }
 
-            res.send(topPageHTML({
+            const devHtml = isDev ? bossBan.devAssets(viewer.csrf, code) : ''
+            const topHtml = topPageHTML({
                 code, viewer,
                 podium: entries.slice(0, 3),
                 rows: entries.slice(3),
@@ -10653,7 +10660,8 @@ function registerCharacterSite(app, Player, opts = {}) {
                 subText: isGrowth ? 'الترتيب حسب القوة التي اكتسبتها هذا الأسبوع فقط — اللاعب الجديد ينافس الكبار' : (grp ? `ترتيب أعضاء قروب ${grp.label} فقط، أول ${kingdom.TOP_GROUP_LIMIT} لاعب` : null),
                 emptyText: isGrowth ? 'ما أحد كسب قوة هذا الأسبوع بعد 🚀 كن أنت الأول!' : (grp ? `لا يوجد لاعبون في قروب ${grp.label} بعد.` : null),
                 growth: isGrowth ? { endMs: snap.endMs, v: snap.v, lastWinners: snap.lastWinners, prizes: growth.prizeRows() } : null
-            }))
+            })
+            res.send(topHtml.replace('</body>', () => devHtml + '</body>'))
         } catch (err) {
             console.error('top players page error:', err)
             res.status(500).send('خطأ بالخادم')
@@ -11033,7 +11041,8 @@ function registerCharacterSite(app, Player, opts = {}) {
             const viewer = sess
                 ? { isOwner: true, name: player.name || player.username || 'لاعب', csrf: auth.csrfForSession(sess) }
                 : { isOwner: false }
-            res.send(playersPageHTML({ code, viewer }))
+            const dev = sess && isSiteDev(player.userId) ? bossBan.devAssets(viewer.csrf, code) : ''
+            res.send(playersPageHTML({ code, viewer }).replace('</body>', () => dev + '</body>'))
         } catch (err) {
             console.error('players page error:', err)
             res.status(500).send('خطأ بالخادم')

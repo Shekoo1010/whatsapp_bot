@@ -58,6 +58,8 @@ const GRANTERS = {
     badge: p => {
         if (p.infinityBadge) throw Object.assign(new Error('لديك اللقب بالفعل'), { code: 'OWNED' })
         p.infinityBadge = true
+        const t = require('./titleSystem').INF_TITLE // يظهر بقائمة الألقاب للتفعيل
+        if (!(p.titles || []).includes(t)) { p.titles = [...(p.titles || []), t] }
     }
 }
 
