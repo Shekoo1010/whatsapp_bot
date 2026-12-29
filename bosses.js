@@ -5,7 +5,7 @@ const bosses = [
     "name": "Aizen",
     "hp": 2500000000,
     "maxHp": 2500000000,
-    "attack": 4000,
+    "attack": 8000,
     "followers": [
       {
         "name": "Gin",
@@ -56,7 +56,7 @@ const bosses = [
     "name": "Yhwach",
     "hp": 2400000000,
     "maxHp": 2400000000,
-    "attack": 3900,
+    "attack": 7800,
     "followers": [
       {
         "name": "Jugram",
@@ -107,7 +107,7 @@ const bosses = [
     "name": "Tokinada",
     "hp": 2250000000,
     "maxHp": 2250000000,
-    "attack": 3700,
+    "attack": 7400,
     "followers": [
       {
         "name": "Hikone",
@@ -158,7 +158,7 @@ const bosses = [
     "name": "Imu",
     "hp": 2500000000,
     "maxHp": 2500000000,
-    "attack": 4000,
+    "attack": 8000,
     "followers": [
       {
         "name": "Saturn",
@@ -209,7 +209,7 @@ const bosses = [
     "name": "Joy Boy",
     "hp": 2350000000,
     "maxHp": 2350000000,
-    "attack": 3950,
+    "attack": 7900,
     "followers": [
       {
         "name": "Zoro",
@@ -260,7 +260,7 @@ const bosses = [
     "name": "Madara",
     "hp": 2100000000,
     "maxHp": 2100000000,
-    "attack": 3600,
+    "attack": 7200,
     "followers": [
       {
         "name": "Obito",
@@ -311,7 +311,7 @@ const bosses = [
     "name": "Kaido",
     "hp": 2150000000,
     "maxHp": 2150000000,
-    "attack": 3650,
+    "attack": 7300,
     "followers": [
       {
         "name": "King",
@@ -362,7 +362,7 @@ const bosses = [
     "name": "Roger",
     "hp": 2200000000,
     "maxHp": 2200000000,
-    "attack": 3800,
+    "attack": 7600,
     "followers": [
       {
         "name": "Rayleigh",
@@ -413,7 +413,7 @@ const bosses = [
     "name": "Meruem",
     "hp": 2000000000,
     "maxHp": 2000000000,
-    "attack": 3200,
+    "attack": 6400,
     "followers": [
       {
         "name": "Youpi",
@@ -464,7 +464,7 @@ const bosses = [
     "name": "Teach",
     "hp": 2050000000,
     "maxHp": 2050000000,
-    "attack": 3400,
+    "attack": 6800,
     "followers": [
       {
         "name": "Shiryu",
