@@ -14,6 +14,7 @@ const RARITY_ORDER = ['mythic', 'legend', 'epic', 'rare', 'common']
 
 // [النص كما بـ Player.titles, الندرة, اللون, حركة الأيقونة, مصدر اللقب]
 const REG_LIST = [
+    ['♾️ حارس اللانهاية', 'mythic', '#8b4dff', 'pulse', 'متجر انفينتي', 'inf'],
     ['🏯 سيد القصر', 'mythic', '#c04aff', 'spin', 'هدية الإدارة'],
     ['🌌 المتطور الأوميغا', 'mythic', '#3ea8ff', 'spin', 'إنجاز: تطوير أوميقا'],
     ['👑 ملك الأبطال', 'legend', '#f0c04a', 'float', 'هدية الإدارة'],
@@ -31,6 +32,7 @@ const REG_LIST = [
     ['📦 جامع الصناديق', 'rare', '#ff6b3d', 'float', 'إنجاز: فتح الصناديق'],
     ['📅 المواظب الأسطوري', 'rare', '#4fe08a', 'pulse', 'إنجاز: المواظبة اليومية']
 ]
+const INF_TITLE = '♾️ حارس اللانهاية'
 const nk = s => String(s || '').replace(/[\uFE0F\u200d]/g, '').trim()
 const REG = new Map(REG_LIST.map(r => [nk(r[0]), r]))
 
@@ -52,7 +54,7 @@ function info(text) {
     const key = nk(text)
     const r = REG.get(key)
     const sp = split(text)
-    if (r) return { e: sp.e, n: sp.n, r: r[1], c: r[2], f: r[3], src: r[4] }
+    if (r) return { e: sp.e, n: sp.n, r: r[1], c: r[2], f: r[3], src: r[4], x: r[5] }
     if (key.startsWith('📖 سيّد ') || key.startsWith('📖 سيد ')) {
         const anime = key.replace(/^📖 سيّ?د /, '')
         return { e: '📖', n: sp.n, r: 'epic', c: BOOK_COLOR[bn(anime)] || '#c04aff', f: 'float', src: 'كتاب المجموعة (ضخم/كبير)' }
@@ -65,7 +67,7 @@ function compactOf(doc) {
     const a = doc && doc.activeTitle
     if (!a || !Array.isArray(doc.titles) || !doc.titles.includes(a)) return null
     const i = info(a)
-    return { e: i.e, n: i.n, r: i.r, c: i.c, f: i.f }
+    return { e: i.e, n: i.n, r: i.r, c: i.c, f: i.f, x: i.x }
 }
 
 async function lookupMany(Player, ids) {
@@ -80,7 +82,7 @@ async function lookupMany(Player, ids) {
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))
 function badge(t, sm) {
     if (!t) return ''
-    return `<span class="ttl tr-${escH(t.r)}${sm ? ' sm' : ''}" style="--c:${escH(t.c)}"><i class="tei tfx-${escH(t.f)}">${escH(t.e)}</i><b class="tn">${escH(t.n)}</b></span>`
+    return `<span class="ttl tr-${escH(t.r)}${t.x ? ' ttx-' + escH(t.x) : ''}${sm ? ' sm' : ''}" style="--c:${escH(t.c)}"><i class="tei tfx-${escH(t.f)}">${escH(t.e)}</i><b class="tn">${escH(t.n)}</b></span>`
 }
 
 function wrap(t, sm) { return t ? `<div class="ttw">${badge(t, sm)}</div>` : '' }
@@ -104,23 +106,34 @@ const CSS = `
 .tfx-spin{animation:ttlSp 6s linear infinite}.tfx-float{animation:ttlF 2s ease-in-out infinite}.tfx-pulse{animation:ttlPl 1.6s ease-in-out infinite}.tfx-flame{animation:ttlFl .9s ease-in-out infinite}
 @keyframes ttlR{to{--ta:360deg}}@keyframes ttlS{55%,100%{transform:translateX(130%)}}@keyframes ttlP{50%{box-shadow:0 0 22px color-mix(in srgb,var(--c) 80%,transparent)}}
 @keyframes ttlSp{to{transform:rotate(360deg)}}@keyframes ttlF{50%{transform:translateY(-3px)}}@keyframes ttlPl{50%{transform:scale(1.25)}}@keyframes ttlFl{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.18) rotate(6deg)}}
+.ttl.ttx-inf{--ta:0deg;--tb:#07051a;border:1.5px solid transparent;background:radial-gradient(1px 1px at 4% 40%,#fff,transparent 100%) padding-box,radial-gradient(1px 1px at 9% 78%,#9fefff,transparent 100%) padding-box,radial-gradient(1.2px 1.2px at 91% 22%,#fff,transparent 100%) padding-box,radial-gradient(1px 1px at 96% 62%,#ffb8ec,transparent 100%) padding-box,linear-gradient(100deg,#07051a,#1b0b45 45%,#08203f 70%,#07051a) padding-box,conic-gradient(from var(--ta),#35e0ff,#5b2bff,#ff5fd2,#1a0b3d,#35e0ff) border-box;animation:ttlR 2.6s linear infinite,ttiA 2.4s ease-in-out infinite}
+.ttl.ttx-inf .tn{background:linear-gradient(100deg,#8ff3ff,#fff,#c79bff,#ff9be3,#8ff3ff);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:ttlTx 3s linear infinite;filter:drop-shadow(0 0 3px #9b6bffaa)}
+.ttl.ttx-inf .tei{font-size:0!important;width:24px;height:12px;flex:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2048%2024%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20x2%3D%271%27%3E%3Cstop%20stop-color%3D%27%2335e0ff%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%23b36bff%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ff5fd2%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M24%2012C28%206%2032%204%2036%204a8%208%200%20010%2016c-4%200-8-2-12-8S16%204%2012%204a8%208%200%20000%2016c4%200%208-2%2012-8z%27%20stroke%3D%27url%28%23g%29%27%20stroke-width%3D%273.2%27%20opacity%3D%27.75%27%2F%3E%3Cpath%20d%3D%27M24%2012C28%206%2032%204%2036%204a8%208%200%20010%2016c-4%200-8-2-12-8S16%204%2012%204a8%208%200%20000%2016c4%200%208-2%2012-8z%27%20pathLength%3D%27100%27%20stroke%3D%27%23fff%27%20stroke-width%3D%273.6%27%20stroke-dasharray%3D%2716%2084%27%3E%3Canimate%20attributeName%3D%27stroke-dashoffset%27%20from%3D%27100%27%20to%3D%270%27%20dur%3D%271.6s%27%20repeatCount%3D%27indefinite%27%2F%3E%3C%2Fpath%3E%3C%2Fsvg%3E") center/contain no-repeat;animation:none;filter:drop-shadow(0 0 3px #35e0ff)}
+.ttl.ttx-inf::after{animation-duration:2.4s;background:linear-gradient(110deg,transparent 42%,rgba(160,235,255,.45) 50%,transparent 58%)}
+@keyframes ttiA{0%,100%{box-shadow:0 0 8px #5b2bffaa,0 0 2px #35e0ff}50%{box-shadow:0 0 18px #8b4dff,0 0 8px #35e0ff}}
+.ttl .tn{font-size:inherit!important;font-family:inherit!important;line-height:inherit!important;letter-spacing:normal!important;text-transform:none!important;margin:0!important;padding:0!important;white-space:inherit!important;display:inline!important}
+.ttl .tei{margin:0!important;line-height:1.3}
+.ttl.sm{font-size:10.5px;padding:1px 9px}
 @media (prefers-reduced-motion:reduce){.ttl,.ttl::after,.tei,.ttl .tn{animation:none!important}}
 `
 // دالة المتصفح: TB(t, sm) ترجع HTML الشارة، و TB.e للتهريب
-const JS = `window.TB=function(t,sm){if(!t)return'';var e=TB.e;return '<span class="ttl tr-'+e(t.r)+(sm?' sm':'')+'" style="--c:'+e(t.c)+'"><i class="tei tfx-'+e(t.f)+'">'+e(t.e)+'</i><b class="tn">'+e(t.n)+'</b></span>'};TB.e=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})};`
+const JS = `window.TB=function(t,sm){if(!t)return'';var e=TB.e;return '<span class="ttl tr-'+e(t.r)+(t.x?' ttx-'+e(t.x):'')+(sm?' sm':'')+'" style="--c:'+e(t.c)+'"><i class="tei tfx-'+e(t.f)+'">'+e(t.e)+'</i><b class="tn">'+e(t.n)+'</b></span>'};TB.e=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})};`
 
 // ───────── صفحة اختيار اللقب + التفعيل ─────────
 function mount(app, h) {
     const { Player, auth, jsonBody, securityHeaders, CODE_RE, html404, ownerSession, esc, navDrawerHTML, NAV_BTN, shellHead } = h
     const onChange = h.onChange || (() => {})
+    // ♾️ من اشترى اللقب سابقاً من متجر انفينتي يُضاف لقائمة ألقابه (مرة واحدة، آمن للتكرار)
+    Player.updateMany({ infinityBadge: true, titles: { $ne: INF_TITLE } }, { $addToSet: { titles: INF_TITLE } })
+        .catch(e => console.error('infinity title backfill:', e.message))
     const hits = new Map()
     const rate = u => { const n = Date.now(), a = (hits.get(u) || []).filter(t => n - t < 60000); if (a.length >= 30) { hits.set(u, a); return false } a.push(n); hits.set(u, a); return true }
     const J = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
 
     function dataFor(player) {
-        const owned = [...new Set(player.titles || [])].map(t => { const i = info(t); return { k: t, e: i.e, n: i.n, r: i.r, c: i.c, f: i.f, s: i.src } })
+        const owned = [...new Set(player.titles || [])].map(t => { const i = info(t); return { k: t, e: i.e, n: i.n, r: i.r, c: i.c, f: i.f, x: i.x, s: i.src } })
         const have = new Set(owned.map(o => nk(o.k)))
-        const locked = REG_LIST.filter(r => !have.has(nk(r[0]))).map(r => { const i = info(r[0]); return { k: r[0], e: i.e, n: i.n, r: i.r, c: i.c, f: i.f, s: i.src } })
+        const locked = REG_LIST.filter(r => !have.has(nk(r[0]))).map(r => { const i = info(r[0]); return { k: r[0], e: i.e, n: i.n, r: i.r, c: i.c, f: i.f, x: i.x, s: i.src } })
         return { owned, locked, active: (player.activeTitle && (player.titles || []).includes(player.activeTitle)) ? player.activeTitle : '' }
     }
 
@@ -189,7 +202,7 @@ function mount(app, h) {
 var D=JSON.parse(document.getElementById('td').textContent),CSRF=${J(csrf)},busy=false;
 var RN=${J(Object.fromEntries(Object.entries(RARITY).map(([k, v]) => [k, v.n])))},RC=${J(Object.fromEntries(Object.entries(RARITY).map(([k, v]) => [k, v.c])))},RO=${J(RARITY_ORDER)};
 var E=TB.e;
-function B(t,sm){return TB({e:t.e,n:t.n,r:t.r,c:t.c,f:t.f},sm)}
+function B(t,sm){return TB({e:t.e,n:t.n,r:t.r,c:t.c,f:t.f,x:t.x},sm)}
 function cur(){var a=D.owned.filter(function(o){return o.k===D.active})[0];return a||null}
 function render(){
  var c=cur();document.getElementById('cur').innerHTML=c?B(c):'<span class="lbl">بدون لقب</span>';
@@ -234,4 +247,4 @@ function inject(html, list) {
 }
 
 const HEAD = `<style>${CSS}</style><script>${JS}</script>`
-module.exports = { RARITY, REG_LIST, info, compactOf, lookupMany, badge, wrap, CSS, JS, mount, HEAD, decor, inject }
+module.exports = { INF_TITLE, RARITY, REG_LIST, info, compactOf, lookupMany, badge, wrap, CSS, JS, mount, HEAD, decor, inject }

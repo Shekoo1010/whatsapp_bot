@@ -10236,6 +10236,9 @@ if (!text) return;
         return
     }
 
+    // ⛔ لاعب ممنوع من الزعماء (يمنعه المطور من الموقع) — باقي الأوامر عادية
+    if (await require('./systems/bossBan').blockWhatsApp(text, userId, t => safeSend(msg.key.remoteJid, { text: t }))) return
+
     // =========================
     // 🚚 .نقل_الصور — للمطور فقط: نقل صور الكتالوج إلى R2 (شوف utils/migrateImages.js)
     // =========================
