@@ -1,4 +1,5 @@
 const boxCap = require('./boxCap')
+const brain = require('./bossBrain')
 // =====================================================================
 // systems/bossAttackSystem.js
 // هجوم الزعيم من الموقع — نفس منطق أمر .هجوم بالواتس (index.js) بالضبط:
@@ -204,14 +205,88 @@ function createBossAttackSystem(deps) {
             const b = getBoss(); if (!b) return
             notifySubs({
                 type: 'hp', hp: Math.max(0, Number(b.hp) || 0), maxHp: Number(b.maxHp) || 0,
-                enraged: !!b.enraged,
+                enraged: !!b.enraged, phase: brain.phaseOf(b), charge: brain.chargeView(b), plan: brain.plans.view(b),
                 followers: followersView(b).map(f => ({ name: f.name, hp: f.hp, image: f.image }))
             })
         }, Math.max(0, 700 - (Date.now() - _hpLast)))
     }
 
+    // 💬 كلام الزعيم: لحظي فقط (يبقى ثوانٍ لمن فاته البث، ولا يُحفظ)
+    const SPEECH_TTL_MS = 8000
+    let chatFeed = []
+    function say(boss, key, who, events, custom) {
+        const ev = { type: 'speech', id: ++feedSeq, t: Date.now(), bossName: boss.name, text: custom || brain.line(boss, key, who) }
+        chatFeed = chatFeed.filter(e => ev.t - e.t < SPEECH_TTL_MS).concat(ev)
+        if (events) events.push(ev)
+        notifySubs(ev)
+    }
+
+    // يضرب مجموعة لاعبين بنسبة من دمهم (يزامن نسخة المهاجم بالذاكرة)
+    async function strikePlayers(query, pct, me, limit) {
+        let q = Player.find(query).select('userId name username bossHp bossMaxHp bossRespawn')
+        if (limit) q = q.sort({ bossDamage: -1 }).limit(limit)
+        const players = await q.lean()
+        const respawn = new Date(Date.now() + RESPAWN_MS)
+        const ops = players.map(p => {
+            const amount = Math.floor((p.bossMaxHp || 100000) * pct / 100)
+            const hp = Math.max(0, (p.bossHp || p.bossMaxHp || 100000) - amount)
+            const set = { bossHp: hp, bossDead: hp <= 0, bossRespawn: hp <= 0 ? respawn : (p.bossRespawn || null) }
+            if (me && p.userId === me.userId) Object.assign(me, set)
+            return { updateOne: { filter: { _id: p._id }, update: { $set: set } } }
+        })
+        if (ops.length) await Player.bulkWrite(ops, { ordered: false })
+        return players
+    }
+
+    async function blast(boss) {
+        try {
+            if (getBoss() !== boss || boss.hp <= 0 || !isAttackOpen()) return
+            say(boss, 'blast')
+            const players = await strikePlayers({ bossDead: { $ne: true }, lastBossAttack: { $gte: Date.now() - brain.CFG.BLAST_ACTIVE_MS } }, brain.CFG.BLAST_PCT)
+            pushPublic({
+                type: 'brain', anim: 'raid', image: boss.image, title: '☄️ ضربة الإبادة',
+                lines: [`👑 ${boss.name}`, `⚔️ أصابت ${players.length} مقاتل`, `❤️ -${brain.CFG.BLAST_PCT}% من الدم`],
+                targets: players.map(p => ({ userId: p.userId, name: nameOf(p) }))
+            })
+            broadcastHp()
+        } catch (e) { console.log('boss blast error:', e?.message || e) }
+    }
+
+    // تنفيذ ما يحتاج قاعدة البيانات (بعد حفظ المهاجم)
+    async function runBrain(boss, plan, me, emit, events) {
+        if (!plan || boss.hp <= 0) return
+        const p = brain.phaseChange(boss)
+        if (p) say(boss, 'p' + p, null, events)
+        if (plan.charge) {
+            brain.startCharge(boss, plan.charge, () => blast(boss))
+            say(boss, 'charge', null, events)
+            emit({ type: 'brain', anim: 'buff', title: '☄️ ضربة إبادة!', lines: [`العداد 0/${plan.charge}`, `تحتاج ${brain.CFG.CHARGE_PLAYERS} لاعبين على الأقل`] }, true)
+        }
+        if (plan.planStarted) {
+            const q = plan.planStarted
+            if (q.say) say(boss, null, null, events, q.say)
+            emit({ type: 'brain', anim: 'buff', title: `♟️ خطة جديدة: ${q.name}`, lines: [`🎯 الهدف: ${q.who}`, brain.plans.describe(q), `اكسروها: ${q.need.hits} ضربات من رفاق الهدف (${q.need.players} لاعبين) خلال ${brain.plans.WINDOW_MS / 1000} ثانية`] }, true)
+        }
+        if (plan.planBroken) emit({ type: 'brain', anim: 'info', title: `💥 كسرتم خطة ${plan.planBroken}`, lines: ['🔥 ضربات الفريق القادمة أقوى'] }, true)
+        if (plan.planWon) {
+            try {
+                const hit = await strikePlayers({ bossDead: { $ne: true }, lastBossAttack: { $gte: Date.now() - 90000 } }, plan.planWon.pct, me)
+                emit({ type: 'brain', anim: 'info', title: `♟️ نجحت خطة ${plan.planWon.name}`, lines: [`💥 خصمت ${plan.planWon.pct}% من دم ${hit.length} مقاتل`, '💚 والزعيم تعالج'] }, true)
+            } catch (e) { console.log('boss plan strike error:', e?.message || e) }
+        }
+        if (plan.target) {
+            try {
+                const [t] = await strikePlayers({ bossDamage: { $gt: 0 }, bossDead: { $ne: true } }, plan.target, me, 1)
+                if (t) {
+                    say(boss, 'top', nameOf(t), events)
+                    emit({ type: 'brain', anim: 'info', title: '🎯 الزعيم يصطاد الأقوى', lines: [`⚔️ ${nameOf(t)}`, `❤️ -${plan.target}% من دمه`] }, true)
+                }
+            } catch (e) { console.log('boss target error:', e?.message || e) }
+        }
+    }
+
     function getFeed(sinceId = 0) {
-        return feed.concat(hitFeed).filter(e => e.id > sinceId).sort((a, b) => a.id - b.id)
+        return feed.concat(hitFeed, chatFeed.filter(e => Date.now() - e.t < SPEECH_TTL_MS)).filter(e => e.id > sinceId).sort((a, b) => a.id - b.id)
     }
     function latestFeedId() { return feedSeq }
     function getLastResults() { return lastResults }
@@ -343,6 +418,9 @@ function createBossAttackSystem(deps) {
     async function getState(userId, opts = {}) {
         const lite = !!opts.lite
         const boss = getBoss()
+        if (boss) {
+            await brain.load(boss, () => blast(boss))
+        }
         const me = await Player.findOne({ userId })
             .select('userId name username ' + (lite ? '' : 'characters ') + 'companion bossHp bossMaxHp bossDead bossRespawn lastBossAttack bossDamage bossHits') // 🔥 companion مطلوب لحساب تخفيض بليز
             .lean()
@@ -378,6 +456,9 @@ function createBossAttackSystem(deps) {
                 hp: Math.max(0, Number(boss.hp) || 0),
                 maxHp: Number(boss.maxHp) || 0,
                 enraged: !!boss.enraged,
+                phase: brain.phaseOf(boss),
+                charge: brain.chargeView(boss),
+                plan: brain.plans.view(boss),
                 finished: !!boss.finished || (Number(boss.hp) || 0) <= 0,
                 // ⏳ كم باقي على ظهور الزعيم القادم (null = غير معروف)
                 respawnInMs: (!!boss.finished || (Number(boss.hp) || 0) <= 0) && boss.respawnAt
@@ -531,6 +612,10 @@ function createBossAttackSystem(deps) {
 
             if (!boss) return fail('NO_BOSS', '❌ لا يوجد زعيم حالياً')
             if (boss.hp <= 0) return fail('BOSS_DEAD', '❌ تم هزيمة الزعيم بالفعل')
+
+            await brain.load(boss, () => blast(boss))
+            const ice = brain.frozenLeft(boss, userId)
+            if (ice > 0) return fail('FROZEN', `❄️ أنت مجمّد — انتظر ${Math.ceil(ice / 1000)} ثانية`, { retryInMs: ice })
 
             // ⚡ جلب أخف: نستبعد فقط الحقول الثقيلة التي لا يلمسها الهجوم ولا دوال المستوى/الإنجازات/المهام
             // (صندوق وسجل الهدايا، لايكات/معرض، فرق الدومين، حقيبة الإيكو). باقي الحقول كما هي، والحفظ يكتب المتغيّر فقط.
@@ -899,6 +984,20 @@ function createBossAttackSystem(deps) {
                 }
             }
 
+            // 🧠 ذكاء الزعيم: تعلّم + قدرة جانبية + عدّاد الإبادة + اصطياد الأقوى
+            const plan = brain.react(boss, { userId, name: nameOf(me), damage })
+            damage = plan.damage
+            if (plan.noCrit && bossHitWasCrit) {
+                damage = Math.floor(damage / (totalCrit.multiplier || 1))
+                bossHitWasCrit = false
+            }
+            if (plan.hurt) hurtMe(plan.hurt)
+            if (plan.heal) boss.hp = Math.min(boss.maxHp, boss.hp + plan.heal)
+            if (plan.shield) addBossShield(boss)
+            for (const s of plan.says) say(boss, s[0], s[1], events)
+            if (plan.notes.length) emit({ type: 'fx', anim: plan.hurt ? 'hit_me' : 'debuff', title: `🧠 ${boss.name}`, lines: plan.notes, amount: plan.hurt || undefined })
+            if (plan.broken) emit({ type: 'brain', anim: 'info', title: '💥 انكسرت ضربة الإبادة!', lines: ['🤝 تعاونكم أوقف الزعيم'] }, true)
+
             const xpGain = Math.min(XP_CAP, Math.max(XP_MIN, Math.floor(damage / XP_DIVISOR)))
 
             // 🐶 رفيق الكلب
@@ -1097,6 +1196,7 @@ function createBossAttackSystem(deps) {
                 }
 
                 await me.save()
+                await runBrain(boss, plan, me, emit, events)
 
                 persistBossSoon()
                 broadcastHp()
@@ -1151,8 +1251,10 @@ function createBossAttackSystem(deps) {
 
             if (boss.hp <= 0) {
                 boss.hp = 0
+                brain.stop(boss)
 
                 if (!boss.killer) {
+                    say(boss, 'dead', null, events)
                     boss.killer = userId
                     me.dailyLastHits = (me.dailyLastHits || 0) + 1
                 }
@@ -1378,6 +1480,8 @@ function createBossAttackSystem(deps) {
                     return fail('SERVER', '❌ حدث خطأ أثناء توزيع الجوائز')
                 }
             }
+
+            await runBrain(boss, plan, me, emit, events)
 
             broadcastHp()
             return {

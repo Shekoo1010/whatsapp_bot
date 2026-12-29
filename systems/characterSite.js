@@ -5247,6 +5247,7 @@ ${TITLES.HEAD}${PWA.HEAD}${NOTIFY.HEAD}${PTR.HEAD}
   <div class="top">${NAV_BTN}<span class="ttl">هجوم الزعيم</span><span class="topr"><button type="button" class="live" id="vmute" aria-label="كتم/تشغيل أصوات الزعماء">🔊</button><button type="button" class="live" id="pbell" aria-label="تفعيل/تعطيل إشعار ظهور الزعيم" aria-pressed="false" hidden>🔕</button><span class="live" id="live">متصل <b id="cnt">0</b></span></span></div>
   ${navDrawerHTML(code, viewer.csrf, 'boss', viewer.name)}
   <div class="themes" id="themes"><button type="button" class="th on">قلعة الظلام</button><button type="button" class="th">بركان</button><button type="button" class="th">ساكورا الليل</button></div>
+  <div id="brain"><div id="bphase"></div><div id="bcharge" hidden><span id="bct"></span><i><b id="bcb"></b></i></div><div id="bplan" hidden></div><div id="bchat" dir="rtl"></div></div>
   <div class="arena" id="arena"><div class="scene" id="scene"></div><div class="aflash" id="aflash"></div>
     <div class="bossbox" id="bossbox"><div class="boss" id="fboss"><div class="bs-flash" id="flash"></div></div><div id="fols"></div></div>
     <div class="hpt"><span><span id="bn">الزعيم</span><span class="bs-rage" id="rage" hidden>غضب</span></span><b id="bhpt"></b></div>
@@ -5428,7 +5429,42 @@ function setTheme(i){
   }
 
   // ───── عرض الحالة ─────
+  // ───── 🧠 المرحلة + عدّاد الإبادة + كلام الزعيم ─────
+  (function(){ var s=document.createElement('style'); s.textContent='#brain{margin:8px 0;direction:rtl;text-align:right}#bphase{font-weight:700;color:#f0c04a;margin-bottom:6px}#bcharge{border:1px solid #ff5c7a;border-radius:12px;padding:8px;margin-bottom:6px;color:#ff9bb0;font-weight:700}#bcharge i{display:block;height:8px;background:rgba(255,255,255,.12);border-radius:6px;margin-top:6px;overflow:hidden}#bcharge b{display:block;height:100%;background:#ff5c7a;transition:width .5s}#bplan{border:1px solid #9b4dff;border-radius:12px;padding:8px;margin-bottom:6px;color:#d9c2ff;font-weight:700;line-height:1.7}#bchat div{background:rgba(255,255,255,.07);border:1px solid rgba(240,192,74,.3);border-radius:12px;padding:8px 10px;margin-top:5px;color:#fff;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}'; document.head.appendChild(s); })();
+  var PHASES=['','المرحلة 1: يراقبكم','المرحلة 2: يصطاد الأقوى','المرحلة 3: غضب','المرحلة 4: يائس'];
+  var chg=null, sayQ=[], saying=false;
+  function drawCharge(){
+    var x=$('bcharge'); if(!x) return;
+    var left=chg?chg.end-Date.now():0;
+    if(!chg||left<=0){ x.hidden=true; return; }
+    x.hidden=false; $('bct').textContent='☄️ ضربة إبادة '+chg.n+'/'+chg.need+' — باقي '+Math.ceil(left/1000)+' ثانية';
+    $('bcb').style.width=Math.min(100,left/chg.total*100)+'%';
+  }
+  setInterval(drawCharge,500);
+  function setBrain(b){
+    var p=$('bphase'); if(p) p.textContent=(b&&!b.finished&&b.hp>0)?(PHASES[b.phase]||''):'';
+    var c=b&&!b.finished&&b.hp>0&&b.charge;
+    setPlan(b&&!b.finished&&b.hp>0?b.plan:null);
+    chg=c?{n:c.n,need:c.need,end:Date.now()+c.leftMs,total:c.totalMs}:null; drawCharge();
+  }
+  // جملة واحدة فقط: تُكتب كاملة، تبقى قليلاً ثم تختفي وتأتي التالية
+  function runSay(){
+    if(saying||!sayQ.length) return; saying=true;
+    var box=$('bchat'), ev=sayQ.shift(), d=el('div',''), n=0, head='👑 '+ev.bossName+': ';
+    var chars=Array.from(ev.text); d.textContent=head; box.innerHTML=''; box.appendChild(d);
+    var t=setInterval(function(){
+      n+=2; d.textContent=head+chars.slice(0,n).join('');
+      if(n>=chars.length){ clearInterval(t); setTimeout(function(){ box.innerHTML=''; saying=false; runSay(); },Math.max(3500,chars.length*50)); }
+    },40);
+  }
+  function setPlan(q){
+    var x=$('bplan'); if(!x) return;
+    x.hidden=!q; if(!q) return;
+    x.textContent='♟️ '+q.name+' — الهدف: '+q.who+' — '+q.effects+' — لكسرها '+q.n+'/'+q.need+' ضربات من رفاق الهدف ('+q.joined+'/'+q.players+' لاعبين) خلال '+q.window+' ثانية';
+  }
+
   function renderBoss(b){
+    setBrain(b);
     if(!b){ $('bn').textContent='لا يوجد زعيم'; $('bhpt').textContent=''; $('bhp').style.width='0%'; clearFol(); return; }
     $('bn').textContent=b.name; img($('fboss'),b.img);
     $('rage').hidden=!b.enraged;
@@ -5786,6 +5822,7 @@ function setTheme(i){
     return m;
   }
   function addPub(ev){
+    if(ev.type==='speech'){ if(!seen[ev.id]){ seen[ev.id]=1; sayQ.push(ev); runSay(); } return; }
     if(ev.id){ if(seen[ev.id]) return; seen[ev.id]=1; if(ev.id>lastId) lastId=ev.id; }
     if(ev.type==='follower_hit') return;
     if(ev.type==='results'){ renderResults(ev.results); return; }
@@ -6098,7 +6135,7 @@ function setTheme(i){
     var hitEvs=fresh.filter(function(e){ return e.type==='follower_hit' && !e.mine; });
     if(hitEvs.length){ folHits.length=0; hitEvs.slice(-8).forEach(function(e,i){ setTimeout(function(){ playFolHitEv(e); },i*380); }); }
     else { flushFolHits(); }
-    fresh.filter(function(e){ return e.type!=='follower_hit'; }).slice(-3).forEach(function(e){ if(e.anim==='raid'||e.anim==='enrage'||e.anim==='boss_dead'){ pubQ.push({ev:e,drop:(e.anim==='raid'?drop:0)}); if(e.anim==='raid') drop=0; } });
+    fresh.filter(function(e){ return e.type!=='follower_hit' && e.type!=='speech'; }).slice(-3).forEach(function(e){ if(e.anim==='raid'||e.anim==='enrage'||e.anim==='boss_dead'){ pubQ.push({ev:e,drop:(e.anim==='raid'?drop:0)}); if(e.anim==='raid') drop=0; } });
     runPubQ();
   }
 
@@ -6119,11 +6156,12 @@ function setTheme(i){
         var ev; try{ ev=JSON.parse(m.data); }catch(e){ return; }
         if(ev.type==='hp'){
           if(!busy && S.boss && !S.boss.finished){
-            S.boss.hp=ev.hp; S.boss.maxHp=ev.maxHp; S.boss.enraged=ev.enraged; S.boss.followers=ev.followers;
+            S.boss.hp=ev.hp; S.boss.maxHp=ev.maxHp; S.boss.enraged=ev.enraged; S.boss.followers=ev.followers; S.boss.phase=ev.phase; S.boss.charge=ev.charge; S.boss.plan=ev.plan;
             renderBoss(S.boss);
           }
           return;
         }
+        if(ev.type==='speech'){ addPub(ev); return; }
         // الضربة الجماعية/النتائج تحتاج الدم قبل/بعد → نتركها للاستطلاع الفوري
         if(ev.anim==='raid'||ev.type==='results'){ poll(); return; }
         // أثناء أنيميشن هجومي: لا نمسّ العرض، والحدث يُجلب بالاستطلاع التالي
@@ -6137,8 +6175,8 @@ function setTheme(i){
   S.characters=S.characters||[];
   setResp(S.boss);
   renderSel(); renderBoss(S.boss); renderMe(S.me); renderBoard(S.board); cdEnd=Date.now()+(S.cooldownMs||0);
-  (D.feed||[]).filter(function(e){ return e.type!=='results'; }).forEach(function(e){ seen[e.id]=1; });
-  (D.feed||[]).slice().reverse().forEach(function(e){ if(e.type!=='results' && e.type!=='follower_hit') addTo($('pub'),eventNode(e,true),12); });
+  (D.feed||[]).filter(function(e){ return e.type!=='results'; }).forEach(function(e){ seen[e.id]=1; if(e.id>lastId) lastId=e.id; });
+  (D.feed||[]).slice().reverse().forEach(function(e){ if(e.type!=='results' && e.type!=='follower_hit' && e.type!=='speech') addTo($('pub'),eventNode(e,true),12); });
   if(D.results) renderResults(D.results);
   tick(); setInterval(tick,500);
   pollTimer=setInterval(function(){ if(sseOk && Date.now()-lastPollAt<9000) return; poll(); },2000);
@@ -9898,6 +9936,7 @@ function registerCharacterSite(app, Player, opts = {}) {
                 hp: st.boss.hp, maxHp: st.boss.maxHp, enraged: st.boss.enraged, finished: st.boss.finished,
                 respawnInMs: st.boss.respawnInMs,
                 firstHitAgoMs: st.boss.firstHitAgoMs == null ? null : st.boss.firstHitAgoMs,
+                phase: st.boss.phase, charge: st.boss.charge, plan: st.boss.plan,
                 followers: (st.boss.followers || []).map(f => ({ name: f.name, hp: f.hp, img: safeImageUrl(f.image) })),
                 abilities: (st.boss.abilities || []).map(a => ({ name: String(a.name || ''), description: String(a.description || ''), effect: String(a.effect || '') }))
             } : null,
@@ -9937,6 +9976,7 @@ function registerCharacterSite(app, Player, opts = {}) {
                 lines: (e.lines || []).map(String), amount: e.amount,
                 img: safeImageUrl(e.image)
             }
+            if (e.type === 'speech') { out.text = String(e.text || ''); out.bossName = String(e.bossName || '') }
             if (e.type === 'follower_hit') {
                 out.attacker = String(e.attacker || '')
                 out.follower = String(e.follower || '')
