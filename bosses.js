@@ -3,13 +3,13 @@
 const bosses = [
   {
     "name": "Aizen",
-    "hp": 1000000000,
-    "maxHp": 1000000000,
+    "hp": 2500000000,
+    "maxHp": 2500000000,
     "attack": 4000,
     "followers": [
       {
         "name": "Gin",
-        "hp": 150000000,
+        "hp": 350000000,
         "ability": "poison",
         "image": "https://i.postimg.cc/PrHmLXHc/e7fcde08945493ce824c0e2a26465c86.jpg",
         "abilities": [
@@ -19,7 +19,7 @@ const bosses = [
       },
       {
         "name": "Tosen",
-        "hp": 150000000,
+        "hp": 350000000,
         "ability": "blind",
         "image": "https://i.postimg.cc/wjTLVw7F/42f3accb5e639d3515f7e08c8f5b5841-(1).jpg",
         "abilities": [
@@ -54,13 +54,13 @@ const bosses = [
   },
   {
     "name": "Yhwach",
-    "hp": 956000000,
-    "maxHp": 956000000,
+    "hp": 2400000000,
+    "maxHp": 2400000000,
     "attack": 3900,
     "followers": [
       {
         "name": "Jugram",
-        "hp": 144000000,
+        "hp": 320000000,
         "ability": "reflect",
         "image": "https://i.postimg.cc/5tXvcj5z/0075c3dc645323b4cee3e60be0b79920-(2).jpg",
         "abilities": [
@@ -70,7 +70,7 @@ const bosses = [
       },
       {
         "name": "Uryu",
-        "hp": 144000000,
+        "hp": 320000000,
         "ability": "dodge",
         "image": "https://i.postimg.cc/SKH9mqVD/33381cdf77d9c49d5b1ea80cf23bda8f.jpg",
         "abilities": [
@@ -105,13 +105,13 @@ const bosses = [
   },
   {
     "name": "Tokinada",
-    "hp": 868000000,
-    "maxHp": 868000000,
+    "hp": 2250000000,
+    "maxHp": 2250000000,
     "attack": 3700,
     "followers": [
       {
         "name": "Hikone",
-        "hp": 134000000,
+        "hp": 270000000,
         "ability": "bonusDamage",
         "image": "https://i.postimg.cc/pT8FT71w/cc1932e20e9a6cb5f04606800ed245eb-(1).jpg",
         "abilities": [
@@ -121,7 +121,7 @@ const bosses = [
       },
       {
         "name": "Aura",
-        "hp": 134000000,
+        "hp": 270000000,
         "ability": "healBoss",
         "image": "https://i.postimg.cc/J05H3X8q/c6231805e68261298f9813c0d32dcb76.jpg",
         "abilities": [
@@ -156,13 +156,13 @@ const bosses = [
   },
   {
     "name": "Imu",
-    "hp": 1000000000,
-    "maxHp": 1000000000,
+    "hp": 2500000000,
+    "maxHp": 2500000000,
     "attack": 4000,
     "followers": [
       {
         "name": "Saturn",
-        "hp": 150000000,
+        "hp": 350000000,
         "ability": "healBoss",
         "image": "https://i.postimg.cc/WpGZcBZz/520dc23ffe96b0d72f827430c4002e36-(1).jpg",
         "abilities": [
@@ -172,7 +172,7 @@ const bosses = [
       },
       {
         "name": "Garling",
-        "hp": 150000000,
+        "hp": 350000000,
         "ability": "bonusDamage",
         "image": "https://i.postimg.cc/3J9Dd2nW/22d9e421a4d24659222126244119ccbf-(1).jpg",
         "abilities": [
@@ -207,13 +207,13 @@ const bosses = [
   },
   {
     "name": "Joy Boy",
-    "hp": 924000000,
-    "maxHp": 924000000,
+    "hp": 2350000000,
+    "maxHp": 2350000000,
     "attack": 3950,
     "followers": [
       {
         "name": "Zoro",
-        "hp": 140000000,
+        "hp": 300000000,
         "ability": "bonusDamage",
         "image": "https://i.postimg.cc/QdtK5Vyg/2b7579b629c4edd81e5e6f995742727f.jpg",
         "abilities": [
@@ -223,7 +223,7 @@ const bosses = [
       },
       {
         "name": "Sanji",
-        "hp": 140000000,
+        "hp": 300000000,
         "ability": "healBoss",
         "image": "https://i.postimg.cc/52RYm1hg/0278746f6933b1c289bd7f2564ed1678.jpg",
         "abilities": [
@@ -258,13 +258,13 @@ const bosses = [
   },
   {
     "name": "Madara",
-    "hp": 748000000,
-    "maxHp": 748000000,
+    "hp": 2100000000,
+    "maxHp": 2100000000,
     "attack": 3600,
     "followers": [
       {
         "name": "Obito",
-        "hp": 118000000,
+        "hp": 200000000,
         "ability": "dodge",
         "image": "https://i.postimg.cc/26p1PG8q/a2ef69a608eb7eacf8f89b4df1098a4b.jpg",
         "abilities": [
@@ -274,7 +274,7 @@ const bosses = [
       },
       {
         "name": "Pain",
-        "hp": 118000000,
+        "hp": 200000000,
         "ability": "reflect",
         "image": "https://i.postimg.cc/D0n8zzG1/c4aae53579d7026a8894a01fb22a8c4b-(4).jpg",
         "abilities": [
@@ -309,13 +309,13 @@ const bosses = [
   },
   {
     "name": "Kaido",
-    "hp": 808000000,
-    "maxHp": 808000000,
+    "hp": 2150000000,
+    "maxHp": 2150000000,
     "attack": 3650,
     "followers": [
       {
         "name": "King",
-        "hp": 126000000,
+        "hp": 220000000,
         "ability": "reduceDamage",
         "image": "https://i.postimg.cc/3rFkcgMq/9c6e1efe477b8471177188caedd1fc2b-(1).jpg",
         "abilities": [
@@ -325,7 +325,7 @@ const bosses = [
       },
       {
         "name": "Queen",
-        "hp": 126000000,
+        "hp": 220000000,
         "ability": "poison",
         "image": "https://i.postimg.cc/DyC82nwZ/9912f2a02a2076b8d9c168e712a0f6cf-(1).jpg",
         "abilities": [
@@ -360,13 +360,13 @@ const bosses = [
   },
   {
     "name": "Roger",
-    "hp": 836000000,
-    "maxHp": 836000000,
+    "hp": 2200000000,
+    "maxHp": 2200000000,
     "attack": 3800,
     "followers": [
       {
         "name": "Rayleigh",
-        "hp": 130000000,
+        "hp": 250000000,
         "ability": "bonusDamage",
         "image": "https://i.postimg.cc/5tz0qzqf/91d59ef4bafacaf87004be232498c7c4-(1).jpg",
         "abilities": [
@@ -376,7 +376,7 @@ const bosses = [
       },
       {
         "name": "Gaban",
-        "hp": 130000000,
+        "hp": 250000000,
         "ability": "reflect",
         "image": "https://i.postimg.cc/mgthkJP0/78831eae80634cedc043efda76284c38.jpg",
         "abilities": [
@@ -411,13 +411,13 @@ const bosses = [
   },
   {
     "name": "Meruem",
-    "hp": 600000000,
-    "maxHp": 600000000,
+    "hp": 2000000000,
+    "maxHp": 2000000000,
     "attack": 3200,
     "followers": [
       {
         "name": "Youpi",
-        "hp": 100000000,
+        "hp": 150000000,
         "ability": "bonusDamage",
         "image": "https://i.postimg.cc/CLvHWyyj/fccac1cad24ec38c1f6575f5c9d2528f.jpg",
         "abilities": [
@@ -427,7 +427,7 @@ const bosses = [
       },
       {
         "name": "Pouf",
-        "hp": 100000000,
+        "hp": 150000000,
         "ability": "healBoss",
         "image": "https://i.postimg.cc/d1mVgKf1/d7b51b93c9a1ff8ace6b303d5ed005e0.jpg",
         "abilities": [
@@ -462,13 +462,13 @@ const bosses = [
   },
   {
     "name": "Teach",
-    "hp": 676000000,
-    "maxHp": 676000000,
+    "hp": 2050000000,
+    "maxHp": 2050000000,
     "attack": 3400,
     "followers": [
       {
         "name": "Shiryu",
-        "hp": 110000000,
+        "hp": 170000000,
         "ability": "dodge",
         "image": "https://i.postimg.cc/SRgNNfqf/4a4411a0c5fbd643b2849f92fbd591c6.jpg",
         "abilities": [
@@ -478,7 +478,7 @@ const bosses = [
       },
       {
         "name": "Burgess",
-        "hp": 110000000,
+        "hp": 170000000,
         "ability": "critical",
         "image": "https://i.postimg.cc/7P9LVw7V/f804b10aefd3626a3112e22fd2e50e58.jpg",
         "abilities": [
