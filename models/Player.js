@@ -200,7 +200,7 @@ lifesteal: { type: Number, default: 0 },
 xp: { type: Number, default: 0 },
 level: { type: Number, default: 1 },
 
-money: { type: Number, default: 0 },
+money: { type: Number, default: 0, set: v => (typeof v === 'number' ? Math.trunc(v) : v) },
 
 // 🪙 عملات الرايد (متجر الرايد) — تُمنح بنهاية كل غزو عالمي (systems/raidShop.js)
 raidCoins: { type: Number, default: 0 },
