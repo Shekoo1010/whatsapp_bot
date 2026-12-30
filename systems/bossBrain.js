@@ -14,7 +14,8 @@ const CFG = {
     CHARGE_MS: 120000,                      // مدة العد التنازلي (كولداون الهجوم 30ث)
     BLAST_PCT: 65,                          // ضرر الإبادة % من دم اللاعب
     BLAST_ACTIVE_MS: 3 * 60 * 1000,         // تصيب من هاجم خلال آخر 3 دقائق
-    SIDE_CHANCE: [0.10, 0.12, 0.15, 0.20]   // احتمال القدرة الجانبية لكل مرحلة
+    SIDE_CHANCE: [0.10, 0.12, 0.15, 0.20],  // احتمال القدرة الجانبية لكل مرحلة
+    HEAL_CAP: 0.5                           // أقصى علاج ذكي للزعيم طول المعركة (50% من دمه) ثم يتوقف
 }
 
 // قدرات جانبية لكل زعيم
@@ -96,6 +97,7 @@ function load(boss, onBlast) {
             b.boost = f.boost || 0
             b.sinceCharge = f.sinceCharge || 0
             b.phase = f.phase || null
+            b.healed = f.healed || 0
             b.frozen = new Map(f.frozen || [])
             boss._shield = f.shield || 0
             boss._adapt = new Map(f.adapt || [])
@@ -123,7 +125,7 @@ function save(boss) {
             used: [...b.used].slice(-200),
             history: b.history,
             fight: {
-                id: String(boss._id), roster: Object.entries(b.roster), plan: b.plan, gap: b.gap, boost: b.boost, hits: b.hits, sinceCharge: b.sinceCharge, phase: b.phase,
+                id: String(boss._id), roster: Object.entries(b.roster), plan: b.plan, gap: b.gap, boost: b.boost, hits: b.hits, sinceCharge: b.sinceCharge, phase: b.phase, healed: b.healed || 0,
                 frozen: [...b.frozen].filter(x => x[1] > Date.now()),
                 shield: boss._shield || 0,
                 adapt: [...(boss._adapt || [])],
@@ -212,6 +214,14 @@ function react(boss, { userId, name, damage }) {
     // ♟️ خطة مبتكرة
     plans.apply(boss, b, { userId, name }, out)
     if (out.freeze) b.frozen.set(userId, Date.now() + out.freeze * 1000)
+
+    // 💚 سقف العلاج: يمنع الزعيم من البقاء للأبد
+    if (out.heal) {
+        const missing = Math.max(0, boss.maxHp - boss.hp)
+        const room = Math.max(0, boss.maxHp * CFG.HEAL_CAP - (b.healed || 0))
+        out.heal = Math.floor(Math.min(out.heal, room, missing))
+        b.healed = (b.healed || 0) + out.heal
+    }
 
     // 🎯 يصطاد الأقوى
     if (b.hits % CFG.TARGET_EVERY === 0) out.target = CFG.TARGET_PCT[phase - 1]

@@ -7811,13 +7811,25 @@ function registerCharacterSite(app, Player, opts = {}) {
                 }
                 : { isOwner: false }
 
-            res.send(pageHTML({
+            // ⛔ المطور يشاهد مجموعة لاعب: زر المنع من الزعماء داخل صفحة اللاعب
+            let devHtml = ''
+            const ds = !sess ? auth.readSession(req) : null
+            if (ds && isSiteDev(ds.u) && !isSiteDev(player.userId)) {
+                const dev = await Player.findOne({ userId: ds.u }).select('sessionVersion').lean()
+                if (dev && (dev.sessionVersion || 0) === ds.v) {
+                    devHtml = `<button type="button" data-pid="${bossBan.publicId(player.userId)}" style="position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;padding:12px;border-radius:14px;border:1.5px solid #ff3860;background:#151b2e;color:#ff6b85;font:900 15px Cairo,sans-serif">⛔ التحكم بمنع الزعماء<span class="tp-un" hidden>${esc(title)}</span></button>` +
+                        bossBan.devAssets(auth.csrfForSession(ds), pb || code)
+                }
+            }
+
+            const html = pageHTML({
                 title, total: all.length, counts: [], items, page, pages,
                 base: withPb(`/u/${code}${F.k === 'all' ? '' : '?t=' + F.k}`),
                 viewer, code, hero, stats, chips,
                 backTo: pb ? `/u/${pb}/players` : null,
                 q: qRaw, fk: F.k, pb
-            }))
+            })
+            res.send(devHtml ? html.replace('</body>', () => devHtml + '</body>') : html)
         } catch (err) {
             console.error('character site error:', err)
             res.status(500).send('خطأ بالخادم')

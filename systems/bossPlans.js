@@ -164,7 +164,7 @@ function apply(boss, b, { userId, name }, out) {
             p.punished.push(userId)
             if (p.hurt) { out.hurt += p.hurt * 1000; parts.push(`❤️ -${p.hurt}%`) }
             if (p.freeze) { out.freeze = p.freeze; parts.push(`❄️ مجمّد ${p.freeze}ث`) }
-            if (p.heal) { out.heal += Math.floor(boss.maxHp * p.heal / 100); parts.push('💚 الزعيم تعالج') }
+            if (p.heal && !p.healed) { p.healed = true; out.heal += Math.floor(boss.maxHp * p.heal / 100); parts.push('💚 الزعيم تعالج') }
             if (p.shield) { out.shield = true; parts.push('🛡️ درع') }
         }
         if (parts.length) out.notes.push(`♟️ ${p.name}: ${parts.join(' • ')}`)
