@@ -25755,7 +25755,7 @@ ${canBorrow}
 
     }
 
-    const amount = Number(args[1])
+    const amount = Math.floor(Number(args[1]))
 
     if (isNaN(amount)) {
 
@@ -30503,6 +30503,39 @@ ${maxCompAnimal?.emoji || '🐾'} ${maxCompName}
 📈 المستوى: ${maxCompOld} → ${maxCompLevel}/${maxCompLevel}
 ✨ البونص الحالي: +${maxCompBonus}${maxCompAnimal?.unit || ''}`
         })
+    }
+
+    // ─── .اصلاح_الارصدة (للمطور، مرة واحدة) — يحذف الكسور من الأرصدة القديمة ───
+    if (text === '.اصلاح_الارصدة') {
+
+        if (!isOwner(msg)) {
+            return safeSend(msg.key.remoteJid, { text: '❌ هذا الأمر للمطور فقط' })
+        }
+
+        const flags = mongoose.connection.db.collection('botflags')
+
+        // الحجز أولاً: لو الأمر انرسل مرتين ما يشتغل إلا واحد
+        try {
+            await flags.insertOne({ _id: 'fixMoneyDecimals', at: new Date() })
+        } catch (e) {
+            if (e.code === 11000) {
+                return safeSend(msg.key.remoteJid, { text: '⚠️ الأمر تم تنفيذه من قبل.' })
+            }
+            throw e
+        }
+
+        try {
+            const r = await Player.collection.updateMany(
+                { money: { $type: 'double' } },
+                [{ $set: { money: { $trunc: '$money' } } }]
+            )
+            return safeSend(msg.key.remoteJid, { text: `✅ تم إصلاح أرصدة ${r.modifiedCount} لاعب.` })
+        } catch (e) {
+            // فشل التعديل: نفك الحجز عشان تقدر تعيد المحاولة
+            await flags.deleteOne({ _id: 'fixMoneyDecimals' })
+            console.error('fixMoneyDecimals:', e)
+            return safeSend(msg.key.remoteJid, { text: '❌ فشل الإصلاح، حاول مرة ثانية.' })
+        }
     }
 
     // ─── .اعطاء_رفيق (للمطور) — يعطيك رفيق (بعد ما تبيع رفيقك)، أو للمنشن/الرد ───
