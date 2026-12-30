@@ -7353,6 +7353,13 @@ function registerCharacterSite(app, Player, opts = {}) {
     // ⛔ منع المطور للاعبين من الزعماء (systems/bossBan.js) — لازم قبل راوتات الزعماء
     const bossBan = require('./bossBan')
     const isSiteDev = uid => typeof opts.isOwnerId === 'function' && !!opts.isOwnerId(uid)
+    // 🛠️ جلسة المطور من الكوكي مهما كانت الصفحة المعروضة (حتى بوضع المشاهدة على صفحة لاعب ثاني)
+    async function devSession(req) {
+        const s = auth.readSession(req)
+        if (!s || !isSiteDev(s.u)) return null
+        const me = await Player.findOne({ userId: s.u }).select('sessionVersion').lean()
+        return me && (me.sessionVersion || 0) === s.v ? s : null
+    }
     bossBan.mount(app, { Player, isDev: isSiteDev, jsonBody: require('express').json({ limit: '2kb' }) })
     const getCatalog = opts.getCatalog
     const giftCharacters = opts.giftCharacters
@@ -10658,13 +10665,14 @@ function registerCharacterSite(app, Player, opts = {}) {
             const catIdx = getCatalogIndex(getCatalog)
             const tMap = await TITLES.lookupMany(Player, snap.list.map(d => d.userId).concat(player.userId)) // 🏅 ألقاب اللاعبين
 
-            const isDev = !!(sess && isSiteDev(player.userId))
+            const ds = await devSession(req)
+            const isDev = !!ds
             const toEntry = (d, i) => {
                 const disp = resolveDisplayChar(d.top || {}, catIdx)
                 const tier = TIERS[resolveTierKey(disp.rarity, disp.evolutionLevel)] || TIERS['عادي']
                 return {
                     rank: i + 1,
-                    pid: isDev && d.userId !== player.userId ? bossBan.publicId(d.userId) : null,
+                    pid: isDev && !isSiteDev(d.userId) ? bossBan.publicId(d.userId) : null,
                     who: d.username ? '@' + d.username : (d.name || 'لاعب'),
                     charName: String(disp.name || '—'),
                     tier: tier.key,
@@ -10701,7 +10709,7 @@ function registerCharacterSite(app, Player, opts = {}) {
                 ? { isOwner: true, name: player.name || player.username || 'لاعب', csrf: auth.csrfForSession(sess) }
                 : { isOwner: false }
 
-            const devHtml = isDev ? bossBan.devAssets(viewer.csrf, code) : ''
+            const devHtml = ds ? bossBan.devAssets(auth.csrfForSession(ds), code) : ''
             const topHtml = topPageHTML({
                 code, viewer,
                 podium: entries.slice(0, 3),
@@ -11093,7 +11101,8 @@ function registerCharacterSite(app, Player, opts = {}) {
             const viewer = sess
                 ? { isOwner: true, name: player.name || player.username || 'لاعب', csrf: auth.csrfForSession(sess) }
                 : { isOwner: false }
-            const dev = sess && isSiteDev(player.userId) ? bossBan.devAssets(viewer.csrf, code) : ''
+            const ds = await devSession(req)
+            const dev = ds ? bossBan.devAssets(auth.csrfForSession(ds), code) : ''
             res.send(playersPageHTML({ code, viewer }).replace('</body>', () => dev + '</body>'))
         } catch (err) {
             console.error('players page error:', err)

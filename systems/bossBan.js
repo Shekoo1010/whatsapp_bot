@@ -104,16 +104,16 @@ function devClient(CSRF, CODE) {
         close()
         box = el('div', 'dv-ov')
         var sh = el('div', 'dv-sh'), title = el('div', 'dv-t', name), st = el('div', 'dv-s', '⏳ جاري التحميل…')
-        var view = el('a', 'dv-b', '👁️ عرض المجموعة'); view.href = '/players/open?id=' + id + '&b=' + CODE
+        var view = el('a', 'dv-b', '👁️ الدخول إلى شخصياته'); view.href = '/players/open?id=' + id + '&b=' + CODE
         var ban = el('button', 'dv-b dv-x', '…'); ban.type = 'button'; ban.disabled = true
         var no = el('button', 'dv-b', 'إلغاء'); no.type = 'button'; no.onclick = close
-        sh.append(title, st, view, ban, no); box.appendChild(sh); document.body.appendChild(box)
+        sh.append(title, st, ban, view, no); box.appendChild(sh); document.body.appendChild(box)
         box.addEventListener('click', function (e) { if (e.target === box) close() })
         var banned = false, armed = false
         function paint() {
             armed = false
             st.textContent = banned ? '⛔ ممنوع من جميع الزعماء' : '✅ مسموح له بالزعماء'
-            ban.textContent = banned ? '🔓 رفع المنع' : '⛔ منع من الزعماء جميعهم'
+            ban.textContent = banned ? '🔓 رفع الباند' : '⛔ باند من الزعماء'
             ban.disabled = false
         }
         function done(j) { if (j.ok) { banned = j.banned; paint() } else { st.textContent = '❌ ' + j.message; ban.disabled = true } }
@@ -125,6 +125,8 @@ function devClient(CSRF, CODE) {
             api({ id: id, ban: !banned }).then(done).catch(err)
         }
     }
+    var badge = el('div', 'dv-on', '🛠️ وضع المطور')
+    document.body.appendChild(badge)
     document.addEventListener('click', function (e) {
         if (e.target.closest('.dv-ov')) return
         var t = e.target.closest('[data-pid], a.pc[href*="/players/open"]')
@@ -136,7 +138,8 @@ function devClient(CSRF, CODE) {
     }, true)
 }
 
-const DEV_CSS = `[data-pid]{cursor:pointer}.dv-ov{position:fixed;inset:0;z-index:999;background:rgba(3,5,12,.72);display:flex;align-items:flex-end;justify-content:center;font-family:'Cairo',sans-serif}
+const DEV_CSS = `.dv-on{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:998;pointer-events:none;background:#151b2e;border:1px solid #f0c04a;color:#f0c04a;border-radius:10px;padding:2px 10px;font:800 11px Cairo,sans-serif}
+[data-pid]{cursor:pointer}.dv-ov{position:fixed;inset:0;z-index:999;background:rgba(3,5,12,.72);display:flex;align-items:flex-end;justify-content:center;font-family:'Cairo',sans-serif}
 .dv-sh{width:100%;max-width:480px;background:#0f1422;border:1.5px solid #f0c04a;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;color:#eef1f8;text-align:center}
 .dv-t{font-weight:900;font-size:17px}.dv-s{font-size:13px;color:#8891a3}
 .dv-b{display:block;box-sizing:border-box;width:100%;padding:13px;border-radius:14px;border:1px solid #2a3350;background:#151b2e;color:#eef1f8;font:900 15px 'Cairo',sans-serif;text-decoration:none;cursor:pointer}
