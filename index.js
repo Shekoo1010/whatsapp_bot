@@ -5839,6 +5839,7 @@ const companionSystem = require('./systems/companionSystem').create({ Player, co
 const siteDuel = require('./systems/siteDuel').create({ Player, getCatalog: () => characters })
 
 registerCharacterSite(app, Player, {
+    isOwnerId: uid => String(uid || '').split('@')[0] === ownerId, // 🛠️ يعرّف الموقع على المطور
     duel: siteDuel,
     boxes: siteBoxes,
     worldsPage: siteWorldsPage,
