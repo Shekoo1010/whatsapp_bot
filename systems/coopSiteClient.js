@@ -373,6 +373,7 @@ module.exports = String.raw`
       ingest(res.state);
     }).catch(function(){polling=false});
   }
+  window.cmxRefresh=function(){pollSeq++;polling=false;poll()};
   function loop(){
     poll();
     clearTimeout(pollT);
@@ -415,6 +416,7 @@ module.exports = String.raw`
     });
   }
   function setTab(t){
+    var mx=document.querySelector('.mx');if(mx)mx.style.display=t==='raid'?'':'none';
     tab=t;$('tr').className=t==='raid'?'on':'';$('ts').className=t==='shop'?'on':'';
     $('view').hidden=t!=='raid';$('shop').hidden=t!=='shop';say('');
     if(t==='raid'){skipFx=true;build(S);poll()}

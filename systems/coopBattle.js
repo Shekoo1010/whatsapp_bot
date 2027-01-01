@@ -508,9 +508,13 @@ async function playerAction(sock, userId, type, target) {
     }
     const error = M.action(coop, player, type, target, leech)
     if (error) return { success: false, message: error }
-    advanceTurn(coop, order.map(p => p.userId), userId)
+    // الإجراء يُحسب دور كامل مثل الهجوم: ينقص الختم/الخوف، ثم السم ورد الزعيم (داخل bossAttack)
+    coopSkills.tickAttackDebuffs(currentCharacter(player))
+    // الإنعاش يغير قائمة الأحياء، فنرجع نأشر على نفس اللاعب قبل رد الزعيم
+    coop.currentTurn = alivePlayers(coop).findIndex(p => p.userId === userId)
+    pendingReflect = null
     await coop.save()
-    await nextTurn(sock, coop)
+    await bossAttack(sock)
     return { success: true }
 }
 
