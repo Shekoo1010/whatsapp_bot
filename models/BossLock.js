@@ -1,11 +1,12 @@
 const mongoose = require('mongoose')
 
 const BossLockSchema = new mongoose.Schema({
-    boss: String,      // world | raid | coop | infinity | exempt | log
+    boss: String,      // ban (المقيّدين) | quota (مشاركات اليوم)
     cycle: String,     // معرّف الجولة الحالية للزعيم
     key: String,       // d:<جهاز> أو ip:<بصمة الشبكة>
     userId: String,
     info: String,
+    bosses: { type: [String], default: undefined }, // زعماء اليوم للاعب المقيّد
     expiresAt: Date    // الحذف التلقائي (فاضي = يبقى)
 }, { versionKey: false })
 
