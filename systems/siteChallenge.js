@@ -3,7 +3,7 @@
 // ⚔️ التحدي (PvP) من الموقع — نفس نظام أوامر البوت (.تحدي / .قبول_تحدي / .هجوم الخصم / .مهارة / .ألتميت)
 // - الدعوات تُحفظ بقاعدة البيانات (مهلة 30 ثانية) وتصل لحظياً عبر Server-Sent Events
 // - اللاعب "متصل" = عنده صفحة مفتوحة بالموقع (اتصال SSE)
-// - محاولة التحدي تُخصم عند القبول فقط (قرار المطوّر)
+// - محاولة التحدي تُخصم من الطرفين عند القبول فقط (قرار المطوّر)
 // - القتال نفسه يُخزَّن بنفس موديل PvP حتى تبقى أوامر البوت تشتغل على نفس القتال
 // =====================================================================
 
@@ -610,7 +610,7 @@ window.__chTeam = { open: open };
         return [...player.characters].sort(() => Math.random() - 0.5).slice(0, 3).map(plain)
     }
 
-    // بدء القتال بعد القبول — نفس منطق .قبول_تحدي + خصم محاولة المُتحدّي (عند القبول)
+    // بدء القتال بعد القبول — نفس منطق .قبول_تحدي + خصم محاولة من الطرفين (عند القبول)
     async function startFight(inv, ctx, req) {
         const [p1, p2] = await Promise.all([Player.findOne({ userId: inv.from }), Player.findOne({ userId: inv.to })])
         if (!p1 || !p2) return { err: 'لم يتم العثور على أحد اللاعبين' }
@@ -621,9 +621,12 @@ window.__chTeam = { open: open };
         // ⏳ محاولات .تحدي: 5 كل ساعتين — تُخصم هنا عند القبول
         const period = getPeriod()
         if (p1.lastChallengeReset !== period) { p1.challengeFights = 5; p1.lastChallengeReset = period }
+        if (p2.lastChallengeReset !== period) { p2.challengeFights = 5; p2.lastChallengeReset = period }
         if ((p1.challengeFights || 0) <= 0) return { err: 'انتهت محاولات التحدي لدى المُتحدّي — تتجدد كل ساعتين' }
+        if ((p2.challengeFights || 0) <= 0) return { err: 'انتهت محاولات التحدي لدى الخصم — تتجدد كل ساعتين' }
         p1.challengeFights -= 1
-        await p1.save()
+        p2.challengeFights -= 1
+        await Promise.all([p1.save(), p2.save()])
 
         const stats1 = getTotalStats(p1)
         const stats2 = getTotalStats(p2)
@@ -827,7 +830,7 @@ window.__chTeam = { open: open };
                 return await withLock('u:' + [me, target].sort().join('|'), async () => {
                     const [mePl, tgPl] = await Promise.all([
                         Player.findOne({ userId: me }).select('userId name username characters maxCharacters challengeFights lastChallengeReset titles activeTitle').lean(),
-                        Player.findOne({ userId: target }).select('userId name username characters maxCharacters titles activeTitle').lean()
+                        Player.findOne({ userId: target }).select('userId name username characters maxCharacters challengeFights lastChallengeReset titles activeTitle').lean()
                     ])
                     if (!mePl || !tgPl) return fail(404, 'NO_ACCOUNT', '❌ اللاعب لا يملك حساباً')
                     if (!mePl.characters?.length || !tgPl.characters?.length) return fail(400, 'NO_CHARS', '❌ يجب أن يملك اللاعبان شخصيات')
@@ -835,6 +838,7 @@ window.__chTeam = { open: open };
                     if (await activeFight(me) || await activeFight(target)) return fail(409, 'IN_FIGHT', '❌ أحد اللاعبين داخل قتال بالفعل')
                     if (await pendingInvite(me) || await pendingInvite(target)) return fail(409, 'BUSY', '❌ أحد اللاعبين لديه دعوة معلّقة')
                     if (attemptsLeft(mePl) <= 0) return fail(400, 'NO_ATTEMPTS', '❌ انتهت محاولات التحدي — تتجدد كل ساعتين (بتوقيت السعودية)')
+                    if (attemptsLeft(tgPl) <= 0) return fail(400, 'NO_ATTEMPTS', '❌ خصمك انتهت محاولات التحدي عنده')
 
                     const id = crypto.randomBytes(9).toString('hex')
                     await Invite.create({ id, from: me, to: target, status: 'pending', exp: new Date(Date.now() + INVITE_MS) })

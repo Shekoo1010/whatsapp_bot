@@ -338,7 +338,7 @@ body{background:radial-gradient(520px 320px at 15% 5%,rgba(62,168,255,.15),trans
 <body>
 <div class="wrap">
   <header class="top">${navBtn || ''}<b>⚔️ التحدي</b>${team ? '<button class="chip tb" id="teamBtn" type="button">🛡️ تشكيلة</button>' : ''}<span class="chip" id="att">⚔️ -/5</span><span class="chip" id="rst">⏳ --:--:--</span></header>
-  <p class="sub">ابحث باليوزر أو اختر لاعباً من المتصلين الآن، وستصله دعوتك لحظياً. تُخصم المحاولة عند القبول فقط، وتتجدد 5 محاولات كل ساعتين.</p>
+  <p class="sub">ابحث باليوزر أو اختر لاعباً من المتصلين الآن، وستصله دعوتك لحظياً. تُخصم محاولة من الطرفين عند القبول فقط، وتتجدد 5 محاولات كل ساعتين.</p>
   <div id="lobby"></div>
 </div>
 ${nav || ''}
