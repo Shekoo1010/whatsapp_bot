@@ -403,6 +403,10 @@ ${lines}━━━━━━━━━━━━━━
         if (!Number.isFinite(damage) || damage < 0) damage = 0
 
         // 7) الضرر ذري على الوحش (+ كتابة اللاعب بالتوازي لو لزم)
+        // ⏳ تقييد المطور: زعيمين باليوم
+        const quota = await require('./bossBan').claim(userId, cfg.key, cycle)
+        if (!quota.ok) return send({ text: quota.message })
+
         const [updated] = await Promise.all([
             Beast.findOneAndUpdate(
                 { name: cfg.name, hp: { $gt: 0 } },
@@ -415,7 +419,10 @@ ${lines}━━━━━━━━━━━━━━
                 : null
         ])
 
-        if (!updated) return send({ text: `❌ ${cfg.name} سقط للتو` })
+        if (!updated) {
+            await quota.release()
+            return send({ text: `❌ ${cfg.name} سقط للتو` })
+        }
 
         markHit()
 

@@ -1,19 +1,12 @@
-// ⛔ منع لاعب من جميع الزعماء (للمطور فقط) — باقي البوت يشتغل له عادي
+// ⏳ تقييد الزعماء (للمطور فقط) — اللاعب المقيّد يقدر يشارك بزعيمين فقط من كل نوع باليوم، وباقي البوت يشتغل له عادي
 // يشمل: الزعيم العالمي · الرايد · الكو اوب · انفينتي · زعيم السفينة · كوراما والجوبي
-// التخزين: نفس كولكشن BossLock بنوع 'ban' (بدون تاريخ انتهاء = دائم لين المطور يرفعه)
+// الزعيم الواحد يُحسب مرة واحدة مهما تكررت ضرباته عليه. العداد يتصفّر 12 بالليل بتوقيت السعودية
+// التخزين: كولكشن BossLock — 'ban' قائمة المقيّدين (دائمة) و 'quota' زعماء اليوم
 const crypto = require('crypto')
 const BossLock = require('../models/BossLock')
 
-const MESSAGE = '⛔ تم منعك من دخول الزعماء من قبل الإدارة.'
-const SITE_PATHS = new Set([
-    '/boss/attack', '/raid/attack', '/coop/join', '/coop/ready', '/coop/attack',
-    '/infinity/join', '/infinity/attack', '/infinity/revive',
-    '/ship/boss/attack', '/ship/boss/summon'
-])
-const WA_COMMANDS = new Set([
-    '.هجوم', '.اقضي', '.اباده', '.co-op', '.مقاتلة', '.غزو_رايد',
-    '.هجوم_زعيم_السفينة', '.استدعاء_زعيم_السفينة'
-])
+const DAILY_BOSSES = 2
+const MESSAGE = '⛔ خلصت مشاركاتك: مسموح لك بزعيمين فقط من هذا النوع باليوم. تتجدد الساعة 12 بالليل بتوقيت السعودية.'
 
 const keyOf = userId => String(userId || '').split('@')[0].split(':')[0]
 const publicId = userId => crypto.createHash('sha256').update('gal:' + String(userId)).digest('hex').slice(0, 12)
@@ -38,30 +31,58 @@ async function setBan(userId, on) {
     cache = null
 }
 
-// رسالة أوامر الواتساب (يرجع true إذا انمنع)
-async function blockWhatsApp(text, userId, reply) {
-    const cmd = String(text || '').trim()
-    const hit = WA_COMMANDS.has(cmd) || (cmd.startsWith('.هجوم ') && !cmd.startsWith('.هجوم الخصم'))
-    if (!hit || !(await isBanned(userId))) return false
-    await reply(MESSAGE)
-    return true
+// تاريخ اليوم بتوقيت السعودية (UTC+3 ثابت)
+const saudiDay = () => new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10)
+// عدّاد مستقل لكل نوع (كوراما والجوبي نوع واحد: الوحوش)
+const cycleKey = type => `${saudiDay()}|${type === 'kurama' || type === 'juubi' ? 'beast' : type}`
+
+// معرّف الزعيم الحالي (null = لا يوجد زعيم نشط)
+async function bossId(type, ref) {
+    if (type === 'ship') {
+        const s = await require('../models/Ship').findOne({ shipId: ref }).select('bossActive bossSessionId').lean()
+        return s && s.bossActive ? `ship:${ref}:${s.bossSessionId}` : null
+    }
+    if (type === 'kurama' || type === 'juubi') return `${type}:${ref}`
+    if (type === 'world') {
+        const b = await require('../models/Boss').findOne().select('_id').lean()
+        return b ? `world:${b._id}` : null
+    }
+    const Model = require({ raid: '../models/Raid', coop: '../models/CoOp', infinity: '../models/InfinityRaid' }[type])
+    const d = await Model.findOne(type === 'coop' ? {} : { active: true }).select('active startedAt raidKey').lean()
+    if (!d || !d.active) return null
+    return `${type}:${d._id}:${type === 'coop' ? d.raidKey || 0 : d.startedAt || 0}`
 }
 
-// بوابة الموقع + راوتات المطور. لازم تُركّب قبل بقية الراوتات
+const allowed = { ok: true, release: async () => {} }
+const denied = { ok: false, message: MESSAGE, release: async () => {} }
+
+// يحجز مشاركة قبل الهجوم/الانضمام. استدعِ release() لو فشلت المحاولة حتى ما تنحسب
+async function claim(userId, type, ref) {
+    if (!(await isBanned(userId))) return allowed
+    try {
+        const id = await bossId(type, ref)
+        if (!id) return allowed // لا يوجد زعيم: الهجوم نفسه سيرفض
+        const q = { boss: 'quota', cycle: cycleKey(type), key: keyOf(userId) }
+        // عملية ذرّية: تنجح فقط لو الزعيم محسوب مسبقاً أو باقي خانة فاضية
+        const prev = await BossLock.findOneAndUpdate(
+            { ...q, $or: [{ bosses: id }, { [`bosses.${DAILY_BOSSES - 1}`]: { $exists: false } }] },
+            { $addToSet: { bosses: id }, $set: { userId, expiresAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000) } },
+            { upsert: true, new: false }
+        ).lean()
+        if (prev && (prev.bosses || []).includes(id)) return allowed
+        return { ok: true, release: () => BossLock.updateOne(q, { $pull: { bosses: id } }).catch(() => {}) }
+    } catch (e) {
+        if (e.code !== 11000) { console.error('boss quota:', e.message); return denied }
+        // تعارض المفتاح = الخانتين ممتلئة (أو طلبين بنفس اللحظة)
+        const doc = await BossLock.findOne({ boss: 'quota', cycle: cycleKey(type), key: keyOf(userId) }).lean()
+        const id = await bossId(type, ref)
+        return doc && (doc.bosses || []).includes(id) ? allowed : denied
+    }
+}
+
+// راوتات المطور
 function mount(app, { Player, isDev, jsonBody }) {
     const auth = require('./siteAuth')
-    app.use(async (req, res, next) => {
-        try {
-            if (req.method !== 'POST') return next()
-            const path = String(req.path || '').toLowerCase().replace(/\/+$/, '')
-            if (!SITE_PATHS.has(path)) return next()
-            const sess = auth.readSession(req)
-            if (!sess || !(await isBanned(sess.u))) return next()
-            res.set('Cache-Control', 'no-store')
-            res.status(403).json({ ok: false, code: 'BOSS_BANNED', message: MESSAGE, error: MESSAGE })
-        } catch (e) { console.error('boss ban gate:', e.message); next() }
-    })
-
     async function findByPublicId(id) {
         const rows = await Player.find({}).select('userId').lean()
         const hit = rows.find(r => publicId(r.userId) === id)
@@ -112,8 +133,8 @@ function devClient(CSRF, CODE) {
         var banned = false, armed = false
         function paint() {
             armed = false
-            st.textContent = banned ? '⛔ ممنوع من جميع الزعماء' : '✅ مسموح له بالزعماء'
-            ban.textContent = banned ? '🔓 رفع الباند' : '⛔ باند من الزعماء'
+            st.textContent = banned ? '⏳ مقيّد: زعيمين من كل نوع باليوم' : '✅ بدون تقييد'
+            ban.textContent = banned ? '🔓 رفع التقييد' : '⏳ تقييد: زعيمين من كل نوع'
             ban.disabled = false
         }
         function done(j) { if (j.ok) { banned = j.banned; paint() } else { st.textContent = '❌ ' + j.message; ban.disabled = true } }
@@ -150,4 +171,4 @@ function devAssets(csrf, code) {
     return `<style>${DEV_CSS}</style><script>(${devClient.toString()})(${j(csrf)},${j(code)})</script>`
 }
 
-module.exports = { mount, isBanned, setBan, blockWhatsApp, devAssets, publicId, MESSAGE }
+module.exports = { mount, isBanned, setBan, claim, devAssets, publicId, MESSAGE }

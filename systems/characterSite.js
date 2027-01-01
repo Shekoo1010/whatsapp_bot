@@ -7335,22 +7335,9 @@ function securityHeaders(res) {
  * يسجّل المسارات: /u/:code و /login و /logout و /gift ...
  */
 function registerCharacterSite(app, Player, opts = {}) {
-    const bossLock = require('./bossLock')
-    app.use((req, res, next) => {
-        try { if (auth.authEnabled()) req.nmDevice = auth.deviceId(req, res) } catch (e) {}
-        const send = res.send
-        res.send = function (body) {
-            if (typeof body === 'string') {
-                const i = body.lastIndexOf('</body>')
-                if (i >= 0) body = body.slice(0, i) + bossLock.FP_SCRIPT + body.slice(i)
-            }
-            return send.call(this, body)
-        }
-        next()
-    })
     // 🛡️ حارس الشاشات المنبثقة: زر الرجوع/Esc يغلق أي شاشة كاملة بدل ما يعلق المستخدم (systems/overlayGuard.js)
     try { app.use(require('./overlayGuard').middleware) } catch (e) { console.error('overlayGuard mount error:', e) }
-    // ⛔ منع المطور للاعبين من الزعماء (systems/bossBan.js) — لازم قبل راوتات الزعماء
+    // ⏳ تقييد المطور للاعبين بالزعماء (systems/bossBan.js)
     const bossBan = require('./bossBan')
     const isSiteDev = uid => typeof opts.isOwnerId === 'function' && !!opts.isOwnerId(uid)
     // 🛠️ جلسة المطور من الكوكي مهما كانت الصفحة المعروضة (حتى بوضع المشاهدة على صفحة لاعب ثاني)
@@ -10150,10 +10137,10 @@ function registerCharacterSite(app, Player, opts = {}) {
             if (!auth.verifyCsrf(sess, b.csrf)) return fail(403, 'CSRF', 'انتهت صلاحية الصفحة — حدّثها وأعد المحاولة.')
             if (!bossRate(sess.u)) return fail(429, 'RATE', 'طلبات كثيرة، انتظر دقيقة.')
 
-            const lock = await bossLock.acquire('world', req, sess.u)
-            if (!lock.ok) return fail(403, 'MULTI', lock.message)
+            const quota = await bossBan.claim(sess.u, 'world')
+            if (!quota.ok) return fail(403, 'BOSS_BANNED', quota.message)
             const r = await bossAttack.attack({ userId: sess.u, charIndex: b.index })
-            if (r.ok) await lock.commit(); else lock.rollback()
+            if (!r.ok) await quota.release()
 
             if (!r.ok) {
                 const status = r.code === 'BUSY' ? 409 : r.code === 'SERVER' ? 500 : r.code === 'OFFLINE' ? 503 : 400
@@ -10388,10 +10375,10 @@ function registerCharacterSite(app, Player, opts = {}) {
             const me = await require('./sessionCache').get(Player, sess.u)
             if (!me || (me.sessionVersion || 0) !== sess.v) return fail(401, 'AUTH', 'انتهت الجلسة — سجّل الدخول من جديد.')
 
-            const lock = await bossLock.acquire('raid', req, sess.u)
-            if (!lock.ok) return fail(403, 'MULTI', lock.message)
+            const quota = await bossBan.claim(sess.u, 'raid')
+            if (!quota.ok) return fail(403, 'BOSS_BANNED', quota.message)
             const r = await raidSite.attack(sess.u)
-            if (r.ok) await lock.commit(); else lock.rollback()
+            if (!r.ok) await quota.release()
             if (!r.ok) {
                 const status = r.code === 'SERVER' ? 500 : r.code === 'COOLDOWN' ? 429 : 400
                 return fail(status, r.code, r.message || 'فشل الهجوم', r.retryInMs != null ? { retryInMs: r.retryInMs } : {})

@@ -306,8 +306,12 @@ const mutate = locked(async (fn) => {
     return c
 })
 
-function joinPlayer(userId, name) {
-    return withLock(() => _joinPlayer(userId, name))
+async function joinPlayer(userId, name) {
+    const quota = await require('./bossBan').claim(userId, 'coop')
+    if (!quota.ok) return { success: false, message: quota.message }
+    const r = await withLock(() => _joinPlayer(userId, name))
+    if (!r.success) await quota.release()
+    return r
 }
 
 function setReady(userId) {
