@@ -32970,6 +32970,15 @@ ${coop.boss.hp.toLocaleString()} / ${coop.boss.maxHp.toLocaleString()}`
 
 }
 
+    // 🛠️ المطور فقط: استدعاء كو اوب رايد بنفس إعلان ومنشن الكو اوب العادي
+    if (text.trim() === '.استدعاء_رايد') {
+        const reply = t => sock.sendMessage(msg.key.remoteJid, { text: t })
+        if (!isOwner(msg)) return reply('❌ هذا الأمر للمطور فقط')
+        const spawned = await coopManager.forceSpawn(sock, { forceRaid: true })
+        if (!spawned) return reply('❌ يوجد Co-Op نشط بالفعل.')
+        return reply('✅ تم استدعاء الرايد وإرسال الإعلان.\n🌐 الانضمام والقتال من صفحة الكو اوب في الموقع.')
+    }
+
     if (text === '.spawncoop') {
 
     if (!isOwner(msg)) {
