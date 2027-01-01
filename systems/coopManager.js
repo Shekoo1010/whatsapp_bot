@@ -132,7 +132,7 @@ const CONFIG = {
 // Create Co-Op
 // =========================
 
-async function _createCoOp() {
+async function _createCoOp(opts = {}) {
 
     let coop = await CoOp.findOne()
 
@@ -142,7 +142,10 @@ async function _createCoOp() {
 
     }
 
-    const boss = pickBoss(coop)
+    // 🛠️ استدعاء المطور: رايد عشوائي بدون ما يأثر على دورة البوسيز أو رايد اليوم
+    const boss = opts.forceRaid
+        ? choose(bosses.filter(b => b.rank === 'RAID'))
+        : pickBoss(coop)
 
     coop.active = true
     coop.raidKey = Date.now()
@@ -212,9 +215,9 @@ const createCoOp = locked(_createCoOp)
 // Announce Co-Op
 // =========================
 
-async function announceCoOp(sock) {
+async function announceCoOp(sock, opts) {
 
-    const coop = await createCoOp()
+    const coop = await createCoOp(opts)
 
     const maxPlayers =
         CONFIG.maxPlayers[
@@ -807,7 +810,7 @@ function startLoop(sock) {
 // Force Spawn
 // =========================
 
-async function forceSpawn(sock) {
+async function forceSpawn(sock, opts) {
 
     setSock(sock)
 
@@ -825,7 +828,7 @@ async function forceSpawn(sock) {
 
     }
 
-    await announceCoOp(sock)
+    await announceCoOp(sock, opts)
     await mutate(c => { c.nextSpawn = Date.now() + CONFIG.spawnEvery })
 
 scheduleNextCoOp(sock).catch(console.log)
