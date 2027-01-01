@@ -2,6 +2,9 @@ const mongoose = require('mongoose')
 
 const pvpSchema = new mongoose.Schema({
 
+    source: { type: String, default: '' }, // 'wa' = تحدي من الواتساب
+    chat: { type: String, default: '' }, // القروب اللي انرسل فيه التحدي
+
     player1: {
         type: String,
         required: true
