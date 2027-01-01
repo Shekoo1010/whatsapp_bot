@@ -221,8 +221,12 @@ function formatBuyText(r) {
 // =========================================================
 // 👹 هجوم الزعيم (داخل قفل السفينة) + استدعاؤه
 // =========================================================
-function attackBossLocked(shipId, userId) {
-    return withLock('ship:' + shipId, () => attackShipBoss(shipId, userId))
+async function attackBossLocked(shipId, userId) {
+    const quota = await require('./systems/bossBan').claim(userId, 'ship', shipId)
+    if (!quota.ok) return { error: 'boss_banned', message: quota.message }
+    const r = await withLock('ship:' + shipId, () => attackShipBoss(shipId, userId))
+    if (r.error) await quota.release()
+    return r
 }
 
 function summonBossLocked(shipId, opts) {
@@ -231,6 +235,8 @@ function summonBossLocked(shipId, opts) {
 
 // نفس نصوص الواتس بالضبط
 function bossAttackErrorText(result) {
+
+    if (result.error === 'boss_banned') return result.message
     if (result.error === 'no_active_boss') return '❌ لا يوجد زعيم مستدعى حالياً على سفينتك.'
     if (result.error === 'not_crew_member') return '❌ يجب أن تكون عضواً مسجلاً بنفس السفينة لمهاجمة زعيمها.'
     if (result.error === 'player_dead') {

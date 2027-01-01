@@ -5472,8 +5472,6 @@ const { pullCharacter, pullMany } = createPullSystem({
 // (لا يُرسل شيء لأي قروب). الإشعارات الجانبية (إنجازات/نقاط عالم) تروح لخاص اللاعب.
 const { createBossAttackSystem } = require('./systems/bossAttackSystem')
 
-require('./systems/bossLock').configure({ getWorldBoss: () => currentBoss })
-
 const bossAttackSystem = createBossAttackSystem({
     Player,
     Boss,
@@ -10238,7 +10236,6 @@ if (!text) return;
     }
 
     // ⛔ لاعب ممنوع من الزعماء (يمنعه المطور من الموقع) — باقي الأوامر عادية
-    if (await require('./systems/bossBan').blockWhatsApp(text, userId, t => safeSend(msg.key.remoteJid, { text: t }))) return
 
     // =========================
     // 🚚 .نقل_الصور — للمطور فقط: نقل صور الكتالوج إلى R2 (شوف utils/migrateImages.js)
@@ -11542,6 +11539,10 @@ if (!me) {
         text: '❌ لا تملك حساباً، أنشئ حساب أولاً'
     })
 }
+
+// ⏳ تقييد المطور: زعيمين باليوم
+const quota = await require('./systems/bossBan').claim(userId, 'world')
+if (!quota.ok) return safeSend(msg.key.remoteJid, { text: quota.message })
 
 
 if (!me || !me.characters.length) {
@@ -20718,23 +20719,6 @@ text:
 )
 }
 
-// 🔒 قفل الحساب الواحد على الزعماء (المطور فقط)
-if (/^\.(استثناء_زعيم|الغاء_استثناء|سجل_المنع)(\s|$)/.test(text) && isOwner(msg)) {
-    const bossLock = require('./systems/bossLock')
-    const say = t => safeSend(msg.key.remoteJid, { text: t })
-    if (text.startsWith('.سجل_المنع')) {
-        const rows = await bossLock.recentBlocks()
-        return say(rows.length ? '🔒 آخر حالات المنع:\n\n' + rows.map(r => `• ${r.userId} ← ${r.info}`).join('\n') : '✅ لا توجد حالات منع.')
-    }
-    const ctx = msg.message?.extendedTextMessage?.contextInfo
-    const target = ctx?.mentionedJid?.[0] || ctx?.participant
-    const found = target && await Player.findOne({ userId: { $in: [target, target.split('@')[0]] } }).select('userId').lean()
-    if (!found) return say('❌ منشن اللاعب أو رد على رسالته (ويجب أن يكون له حساب).')
-    const on = text.startsWith('.استثناء_زعيم')
-    await bossLock.setExempt(found.userId, on)
-    return say(on ? '✅ تم استثناؤه من منع الشبكة (منع نفس الجهاز يبقى).' : '✅ تم إلغاء الاستثناء.')
-}
-
 // ─── .اقضي ───  (النسخة المحسّنة: systems/beastAttack.js)
 
 if (text === '.اقضي') {
@@ -28302,6 +28286,9 @@ ${trade.wantedCharacters
         )
 
     }
+
+    const quota = await require('./systems/bossBan').claim(userId, 'raid')
+    if (!quota.ok) return safeSend(msg.key.remoteJid, { text: quota.message })
 
     return await attackRaid({
 
