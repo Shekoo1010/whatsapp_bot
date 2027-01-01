@@ -244,6 +244,9 @@ const CoOpSchema = new mongoose.Schema({
 
     },
 
+    // ميكانيكيات الزعيم (coopMechanics.js)
+    mech: { type: Object, default: {} },
+
     // =========================
     // PLAYERS
     // =========================
