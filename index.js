@@ -90,6 +90,9 @@ const BRAWL_WHATSAPP_ENABLED = false
 const BRAWL_SITE_ONLY_MSG = '🥊 المضاربة متاحة حالياً من الموقع فقط — افتح صفحتك ثم القائمة ← المضاربة.'
 // 🔒 قفل لأوامر .قتال و .تحدي و .قبول_تحدي — نفس فكرة قفل .اسحب (رسالتين متزامنتين لنفس اللاعب ما تنفذان معاً)
 const fightCmdLocks = new Set();
+// 🔒 تحدي واتساب واحد فقط بنفس الوقت لكل قروب
+const challengeCreating = new Set()
+const CHALLENGE_INVITE_MS = 2 * 60 * 1000 // مهلة قبول الدعوة
 const bankSystem = require("./bankSystem")
 const animeEvents = require("./animeEvents")
 
@@ -16955,9 +16958,18 @@ ${picked.map(c => `${kindIcon(c)} ${c.name}`).join('\n')}
         })
     }
 
+    // 🔒 لاعبين مختلفين يرسلون .تحدي بنفس اللحظة: واحد فقط يمر
+    if (challengeCreating.has(msg.key.remoteJid)) {
+        return safeSend(msg.key.remoteJid, {
+            text: '⏳ فيه تحدي قيد الإنشاء، حاول بعد لحظات.'
+        })
+    }
+
+    challengeCreating.add(msg.key.remoteJid)
     fightCmdLocks.add(userId)
 
     const challengeLockTimeout = setTimeout(() => {
+        challengeCreating.delete(msg.key.remoteJid)
         fightCmdLocks.delete(userId)
     }, 20000)
 
@@ -16984,6 +16996,24 @@ ${picked.map(c => `${kindIcon(c)} ${c.name}`).join('\n')}
     if (!targetPlayer) {
         return safeSend(msg.key.remoteJid, {
             text: '❌ اللاعب لا يملك حساباً'
+        })
+    }
+
+    // 🧹 حذف الدعوات المنتهية والقتالات الخاملة عشان ما تعلّق القفل
+    const staleMoveAt = new Date(Date.now() - PVP_IDLE_LIMIT_MS)
+    const waFights = await PvP.find({ $or: [{ source: 'wa' }, { active: false }] })
+    let runningChallenge = false
+    for (const f of waFights) {
+        const stale = f.active
+            ? f.lastMove && f.lastMove < staleMoveAt
+            : Date.now() - f._id.getTimestamp().getTime() > CHALLENGE_INVITE_MS
+        if (stale) await PvP.deleteOne({ _id: f._id })
+        else if (f.chat === msg.key.remoteJid) runningChallenge = true
+    }
+
+    if (runningChallenge) {
+        return safeSend(msg.key.remoteJid, {
+            text: '❌ فيه تحدي شغال بالقروب حالياً، انتظر لين ينتهي'
         })
     }
 
@@ -17034,8 +17064,15 @@ if ((player1Data.challengeFights || 0) <= 0) {
     })
 }
 
-player1Data.challengeFights -= 1
-await player1Data.save()
+// الخصم لازم يكون عنده محاولة (الخصم من الطرفين يصير عند القبول)
+if (
+    player2Data.lastChallengeReset === currentChallengePeriod &&
+    (player2Data.challengeFights || 0) <= 0
+) {
+    return safeSend(msg.key.remoteJid, {
+        text: '❌ خصمك انتهت محاولات التحدي عنده'
+    })
+}
 
 function getGroupHP(player) {
 
@@ -17063,6 +17100,8 @@ const hp1 = getGroupHP(player1Data)
 const hp2 = getGroupHP(player2Data)
 
 await PvP.create({
+    source: 'wa',
+    chat: msg.key.remoteJid,
     player1: userId,
     player2: target,
 
@@ -17104,6 +17143,7 @@ await PvP.create({
 
     } finally {
         clearTimeout(challengeLockTimeout)
+        challengeCreating.delete(msg.key.remoteJid)
         fightCmdLocks.delete(userId)
     }
     }
@@ -39157,6 +39197,41 @@ ${result.deletedCount}`
         Player.findOne({ userId: fight.player1 }),
         Player.findOne({ userId: fight.player2 })
     ]) // ⚡ (تحسين سرعة) استعلامان مستقلان — نفّذناهم بالتوازي بدل التتابع
+
+    // ⌛ دعوة منتهية، أو أحد الطرفين دخل قتال ثاني (من الموقع مثلاً)
+    const expired = Date.now() - fight._id.getTimestamp().getTime() > CHALLENGE_INVITE_MS
+    const busy = await PvP.findOne({
+        active: true,
+        $or: [
+            { player1: { $in: [fight.player1, fight.player2] } },
+            { player2: { $in: [fight.player1, fight.player2] } }
+        ]
+    })
+    if (expired || busy) {
+        await PvP.deleteOne({ _id: fight._id })
+        return safeSend(msg.key.remoteJid, {
+            text: expired ? '⌛ انتهت مهلة التحدي' : '❌ أحد اللاعبين داخل قتال بالفعل'
+        })
+    }
+
+    // ⏳ خصم محاولة من الطرفين
+    const period = getCurrentSaudi2HourPeriod()
+    for (const p of [player1Data, player2Data]) {
+        if (p.lastChallengeReset !== period) {
+            p.challengeFights = 5
+            p.lastChallengeReset = period
+        }
+    }
+    if ((player1Data.challengeFights || 0) <= 0 || (player2Data.challengeFights || 0) <= 0) {
+        await PvP.deleteOne({ _id: fight._id })
+        return safeSend(msg.key.remoteJid, {
+            text: '❌ أحد اللاعبين انتهت محاولات التحدي عنده'
+        })
+    }
+    player1Data.challengeFights -= 1
+    player2Data.challengeFights -= 1
+    await Promise.all([player1Data.save(), player2Data.save()])
+
 const stats1 =
     getTotalStats(player1Data)
 
@@ -39222,6 +39297,8 @@ const team2Names = team2
         return safeSend(msg.key.remoteJid, {
     text:
 `⚔️ بدأ القتال!
+
+🎟️ المحاولات المتبقية: الأول ${player1Data.challengeFights}/5 — الثاني ${player2Data.challengeFights}/5
 
 👤 فريق اللاعب الأول:
 ${team1Names}
