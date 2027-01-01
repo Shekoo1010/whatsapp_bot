@@ -2150,7 +2150,7 @@ const PvP = require('./models/PvP')
 
 // =========================
 // ⏳ إنهاء تحديات .تحدي تلقائيًا عند الخمول (بدون هجوم لأكثر من 5 دقائق)
-// الفائز = صاحب الدم الأعلى وقت الإنهاء
+// الإنهاء صامت بدون رسائل
 // =========================
 const PVP_IDLE_LIMIT_MS = 5 * 60 * 1000
 
@@ -2172,58 +2172,7 @@ async function checkIdlePvpFights(sock) {
 
             if (elapsed < PVP_IDLE_LIMIT_MS) continue
 
-            const hp1 = fight.hp1 || 0
-            const hp2 = fight.hp2 || 0
-
-            let resultText = ''
-
-            if (hp1 === hp2) {
-
-                resultText =
-`⌛ انتهى التحدي تلقائيًا بسبب الخمول (بدون هجوم لأكثر من 5 دقائق)
-
-🤝 تعادل بالدم (${hp1} = ${hp2})`
-
-            } else {
-
-                const winner =
-                    hp1 > hp2 ? fight.player1 : fight.player2
-
-                const loser =
-                    winner === fight.player1
-                        ? fight.player2
-                        : fight.player1
-
-                resultText =
-`⌛ انتهى التحدي تلقائيًا بسبب الخمول (بدون هجوم لأكثر من 5 دقائق)
-
-🏆 الفائز: @${winner.split('@')[0]}
-💔 الخاسر: @${loser.split('@')[0]}
-
-❤️ الدم وقت الإنهاء:
-${fight.player1.split('@')[0]}: ${hp1}
-${fight.player2.split('@')[0]}: ${hp2}`
-
-            }
-
-            try {
-
-                await sock.sendMessage(fight.player1, {
-                    text: resultText,
-                    mentions: [fight.player1, fight.player2]
-                })
-
-                await sock.sendMessage(fight.player2, {
-                    text: resultText,
-                    mentions: [fight.player1, fight.player2]
-                })
-
-            } catch (sendErr) {
-
-                console.log('PvP idle notify error:', sendErr)
-
-            }
-
+            // إنهاء صامت: بدون أي رسالة
             await PvP.deleteOne({ _id: fight._id })
 
         }
