@@ -6,6 +6,7 @@ const coopSkills = require('./coopSkills')
 const coopRewards = require('./coopRewards')
 
 const coopGear = require('./coopGear')
+const M = require('./coopMechanics')
 
 // قروبات الإعلان (نفس قروبات coopManager)
 // ⏱️ مهلة كل لاعب بالدور: 10 ثواني، وبعدها يهاجم تلقائياً
@@ -106,6 +107,7 @@ async function startBattle(sock) {
 coop.boss.rage = false
 coop.boss.shield = 0
 coop.boss.phase = 1
+coop.mech = M.fresh()
     coop.turnEnd =
 
         Date.now() + TURN_MS
@@ -145,7 +147,9 @@ async function nextTurn(sock, coop) {
     // ثم نرجع لأول لاعب ونزيد رقم الجولة
     if (coop.currentTurn >= players.length) {
 
-        const group = coopSkills.cast(
+        const warned = M.endRound(coop)
+
+        const group = warned ? null : coopSkills.cast(
             coop,
             coopSkills.rollGroupSkill(coop)
         )
@@ -183,6 +187,16 @@ async function nextTurn(sock, coop) {
 
         coop.round++
 
+        M.startRound(coop)
+
+    }
+
+    // ⛓️ الأسير يضيع دوره
+    const held = alivePlayers(coop)[coop.currentTurn]
+    if (held && M.jailed(coop, held)) {
+        coop.currentTurn++
+        await coop.save()
+        return nextTurn(sock, coop)
     }
 
     // ❄️ لو شخصية صاحب الدور متجمدة: يضيع دوره وننتقل للي بعده
@@ -193,6 +207,7 @@ async function nextTurn(sock, coop) {
     if (frozenMsg) {
 
         coop.battleLog.push(frozenMsg)
+        M.skip(coop)
 
         await broadcast(sock, frozenMsg)
 
@@ -425,45 +440,7 @@ async function playerAttack(sock, userId) {
 // Boss Shield
 // =========================
 
-if (
-
-    coop.boss.shield > 0
-
-) {
-
-    const absorbed = Math.min(
-
-        damage,
-
-        coop.boss.shield
-
-    )
-
-    coop.boss.shield -= absorbed
-
-    damage -= absorbed
-
-}
-
-if (
-
-    damage > 0
-
-) {
-
-    coop.boss.hp -= damage
-
-}
-
-if (
-
-    coop.boss.hp < 0
-
-) {
-
-    coop.boss.hp = 0
-
-}
+damage = M.damage(coop, player, damage, true)
 
     // 🪞 انعكاس الضرر (يتطبق داخل bossAttack) + نقص عدّاد ختم القوة/الخوف
     pendingReflect = (coop.boss.hp > 0 && coopSkills.reflectAmount(coop, damage) > 0)
@@ -517,6 +494,26 @@ return {
 }
 
 }
+// دفاع / فك أسير / إنعاش
+async function playerAction(sock, userId, type, target) {
+    const coop = await CoOp.findOne()
+    if (!coop || coop.status !== 'battle') return { success: false, message: 'لا يوجد قتال حالياً.' }
+    const order = alivePlayers(coop)
+    const player = order[coop.currentTurn]
+    if (!player || player.userId !== userId) return { success: false, message: 'ليس دورك.' }
+    let leech = false
+    if (type === 'revive') {
+        const h = await coopGear.calcHit(userId, currentCharacter(player))
+        leech = !!(h && h.heal > 0)
+    }
+    const error = M.action(coop, player, type, target, leech)
+    if (error) return { success: false, message: error }
+    advanceTurn(coop, order.map(p => p.userId), userId)
+    await coop.save()
+    await nextTurn(sock, coop)
+    return { success: true }
+}
+
 // =========================
 // Boss Attack
 // =========================
@@ -537,6 +534,8 @@ function normalStrike(coop, player) {
     )
 
     if (coop.boss.rage) damage = Math.floor(damage * 1.5)
+
+    if (coop.mech && coop.mech.power > 0) damage = Math.floor(damage * 1.25)
 
     if (character.shield > 0) {
 
@@ -728,6 +727,8 @@ async function checkBossPhase(coop, sock) {
 
     const messages = []
 
+    M.onHp(coop)
+
     // الطور 2 (70%): درع
     if (percent <= 70 && coop.boss.phase === 1) {
 
@@ -821,41 +822,7 @@ async function autoAttack(sock) {
     // ⛓️ ختم القوة / 😨 الخوف يقللون ضرر الشخصية
     damage = Math.floor(damage * coopSkills.damageMultiplier(character))
 
-    if (
-
-        coop.boss.shield > 0
-
-    ) {
-
-        const absorbed = Math.min(
-
-            damage,
-
-            coop.boss.shield
-
-        )
-
-        coop.boss.shield -= absorbed
-
-        damage -= absorbed
-
-    }
-
-    if (damage > 0) {
-
-        coop.boss.hp -= damage
-
-    }
-
-    if (
-
-        coop.boss.hp < 0
-
-    ) {
-
-        coop.boss.hp = 0
-
-    }
+    damage = M.damage(coop, player, damage, false)
 
     // 🪞 انعكاس الضرر (يتطبق داخل bossAttack) + نقص عدّاد ختم القوة/الخوف
     pendingReflect = (coop.boss.hp > 0 && coopSkills.reflectAmount(coop, damage) > 0)
@@ -937,7 +904,17 @@ async function endBattle(sock, victory) {
 
     }
 
+    const finisher = victory && coop.mech && coop.mech.finisher
+    if (finisher) {
+        // 👑 لقب فقط، بدون عملات
+        await require('../models/Player').updateOne(
+            { userId: finisher.userId },
+            { $addToSet: { titles: `👑 قاتل ${coop.boss.name}` } }
+        ).catch(console.log)
+    }
+
     lastResult = {
+        finisher: finisher ? finisher.name : null,
         at: Date.now(),
         victory: !!victory,
         boss: {
@@ -1039,6 +1016,12 @@ ${player.rewards.coins}
 
     }
 
+    if (finisher) {
+        text = `👑 *الضربة القاضية:* @${finisher.userId.split('@')[0]}\n🎖️ لقب: قاتل ${coop.boss.name}\n\n` + text
+        if (!mentions.includes(finisher.userId)) mentions.push(finisher.userId)
+    }
+
+    coop.mech = {}
     coop.active = false
 
     coop.status = "idle"
@@ -1136,6 +1119,8 @@ module.exports = {
     startBattle: locked(startBattle),
 
     playerAttack: locked(playerAttack),
+
+    playerAction: locked(playerAction),
 
     bossAttack: locked(bossAttack),
 

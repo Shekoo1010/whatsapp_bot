@@ -20,6 +20,22 @@ function chance(percent) {
     return Math.random() * 100 < percent
 
 }
+// 🪙 عملات الكو اوب حسب المركز: [آخر مركز بالفئة, A, SS, RAID]
+const COIN_TABLE = [
+    [1, 200, 400, 700],
+    [2, 150, 300, 600],
+    [3, 140, 250, 540],
+    [5, 100, 190, 450],
+    [10, 70, 180, 350],
+    [20, 50, 150, 300]
+]
+
+function coinsFor(rank, place) {
+    const row = COIN_TABLE.find(r => place <= r[0])
+    const col = { A: 1, SS: 2, RAID: 3 }[rank]
+    return row && col ? row[col] : 0
+}
+
 // =========================
 // Give Rewards
 // =========================
@@ -89,13 +105,7 @@ async function giveRewards(coop) {
 
             ),
 
-            coins: random(
-
-                table.coins.min,
-
-                table.coins.max
-
-            ),
+            coins: coinsFor(coop.boss.rank, i + 1),
 
             boxes: []
 
@@ -131,7 +141,6 @@ async function giveRewards(coop) {
         if (i === 0) {
 
             reward.gold += 500000
-            reward.coins += 150
 
             reward.boxes.push({
 
@@ -146,7 +155,6 @@ async function giveRewards(coop) {
         else if (i === 1) {
 
             reward.gold += 300000
-            reward.coins += 100
 
             reward.boxes.push({
 
@@ -161,7 +169,6 @@ async function giveRewards(coop) {
         else if (i === 2) {
 
             reward.gold += 150000
-            reward.coins += 50
 
         }
 

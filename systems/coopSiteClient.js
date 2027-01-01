@@ -311,6 +311,7 @@ module.exports = String.raw`
   function drain(){if(pending&&!fxBusy){var p=pending;pending=null;run(p.N,p.ctx)}}
   function done(N){
     S=N;
+    if(window.cmx)window.cmx(N);
     endAt=N._t+(N.turnEndsIn||0);
     startAt=N.startsIn!=null?N._t+N.startsIn:0;
     spawnAt=N.nextSpawnIn!=null?N._t+N.nextSpawnIn:0;

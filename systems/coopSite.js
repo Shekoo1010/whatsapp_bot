@@ -18,6 +18,8 @@ const coopManager = require('./coopManager')
 const coopBattle = require('./coopBattle')
 const COOP_CSS = require('./coopSiteCss')
 const COOP_CLIENT = require('./coopSiteClient')
+const MECH_CLIENT = require('./coopMechClient')
+const M = require('./coopMechanics')
 
 function registerCoopSite(app, ctx) {
 
@@ -109,6 +111,7 @@ function registerCoopSite(app, ctx) {
                 ...base, phase: 'idle',
                 nextSpawnIn: coop && coop.nextSpawn ? Math.max(0, coop.nextSpawn - Date.now()) : null,
                 result: last && Date.now() - last.at < 30 * 60 * 1000 ? {
+                    at: last.at, finisher: last.finisher,
                     victory: last.victory,
                     boss: { name: last.boss.name, anime: last.boss.anime, rank: last.boss.rank, image: safeImageUrl(last.boss.image) },
                     rows: (last.rows || []).map(r => ({
@@ -128,6 +131,7 @@ function registerCoopSite(app, ctx) {
             ...base,
             phase: coop.status === 'battle' ? 'battle' : 'waiting',
             round: coop.round,
+            mech: M.view(coop, userId),
             max,
             turnEndsIn: coop.status === 'battle' ? Math.max(0, (coop.turnEnd || 0) - Date.now()) : null,
             startsIn: coop.startAt ? Math.max(0, coop.startAt - Date.now()) : null,
@@ -240,6 +244,14 @@ function registerCoopSite(app, ctx) {
         dropCoopCache()
         if (!r || !r.success) return fail(400, 'ATTACK', (r && r.message) || 'تعذر الهجوم')
         res.json({ ok: true, hit: { damage: r.damage, critical: !!r.critical }, state: await stateOut(sess.u) })
+    }))
+
+    app.post('/coop/action', jsonBody, guard(async (req, res, sess, fail) => {
+        const b = req.body || {}
+        const r = await coopBattle.playerAction(coopManager.getSock(), sess.u, String(b.type || ''), Number(b.target))
+        dropCoopCache()
+        if (!r.success) return fail(400, 'ACTION', r.message)
+        res.json({ ok: true })
     }))
 
     app.get('/coop/shop', guard(async (req, res, sess) => {
@@ -381,6 +393,7 @@ ${shell.head}
   <section id="view"></section>
   <section id="shop" hidden><div class="coins" id="coinsv"></div><div id="shopv"></div></section>
 </div>
+<script>window.cmxCsrf=${shell.jsonForScript(viewer.csrf)};${MECH_CLIENT}</script>
 <script>${js}</script>
 </body>
 </html>`
