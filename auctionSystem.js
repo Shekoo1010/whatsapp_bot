@@ -1,3 +1,5 @@
+const fs = require('fs')
+const path = require('path')
 const characters = require('./characters.json')
 const Player = require('./models/Player')
 
@@ -79,6 +81,44 @@ currentAuction.endTime = null
 
 }
 
+// 🖼️ صورة الشخصية: رابط أو ملف داخل المشروع
+function auctionImage(imagePath) {
+    if (!imagePath) return null
+    if (/^https?:\/\//i.test(imagePath)) return { url: imagePath }
+    const abs = path.resolve(__dirname, imagePath)
+    return fs.existsSync(abs) ? { url: abs } : null
+}
+
+// 📢 إعلان المزاد: صورة + الكلام + منشن مخفي لكل أعضاء القروب
+async function announceAuction(sock, text, character) {
+    const image = auctionImage(character.image)
+
+    for (const group of auctionGroups) {
+        let mentions = []
+        try {
+            const metadata = await sock.groupMetadata(group)
+            mentions = metadata.participants.map(p => p.id)
+        } catch (err) {
+            console.log('Auction mentions error (' + group + '):', err.message)
+        }
+
+        try {
+            let sent = null
+            if (image) {
+                try {
+                    sent = await sock.sendMessage(group, { image, caption: text, mentions })
+                } catch (err) {
+                    console.log('Auction image error:', err.message)
+                }
+            }
+            // لو ما فيه صورة أو فشل إرسالها: الإعلان يوصل كنص
+            if (!sent) await sock.sendMessage(group, { text, mentions })
+        } catch (err) {
+            console.log('Auction send error (' + group + '):', err.message)
+        }
+    }
+}
+
 async function startAuction(sock) {
 
 console.log('🏛️ START AUCTION CALLED')
@@ -151,7 +191,7 @@ const text =
 استخدم:
 .مزايدة المبلغ`
 
-await safeBroadcast(sock, { text })
+await announceAuction(sock, text, character)
 
 } catch (err) {
 

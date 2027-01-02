@@ -1278,6 +1278,7 @@ if (!global.quickEventsWatchdogStarted) {
 
 // مراحل غزو المملكة — مصدر واحد مشترك مع الموقع (systems/kingdomRaidSystem.js)
 const { createKingdomRaidSystem, KINGDOM_STAGES: kingdomStages } = require('./systems/kingdomRaidSystem')
+const kingdomMulti = require('./systems/kingdomMultiRaid')
 const battleState =
     require('./battleSystem')
 
@@ -20343,9 +20344,87 @@ ${player.kingdomRaid.usedCharacters.length}
 
 📝 للدخول:
 
-.غزو رقم_الشخصية`
+.غزو رقم_الشخصية
+
+⚡ أو عدة شخصيات مرة وحدة:
+.غزو 1 2 3 4`
         }
     )
+}
+
+// ─── .غزو (عدة أرقام دفعة واحدة) ───
+
+if (text.startsWith('.غزو ') && (kingdomMulti.parsePicks(text) || []).length > 1) {
+
+    if (raidLocks.has(userId)) {
+        return safeSend(msg.key.remoteJid, { text: '⏳ انتظر حتى تنتهي عملية الغزو السابقة.' })
+    }
+
+    raidLocks.add(userId)
+    const multiLockTimeout = setTimeout(() => raidLocks.delete(userId), 20000)
+
+    try {
+
+        const player = await Player.findOne({ userId }).select('-characters')
+
+        if (!player) {
+            return safeSend(msg.key.remoteJid, { text: '❌ لا يوجد حساب' })
+        }
+
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' })
+
+        if (!player.kingdomRaid || player.kingdomRaid.lastReset !== today) {
+            player.kingdomRaid = { stage: 0, usedCharacters: [], lastReset: today, totalEarned: 0 }
+        }
+
+        const raid = player.kingdomRaid
+
+        const companion = player.companion || {}
+        const pctOf = key =>
+            companion.key === key && (companion.level || 0) >= 1
+                ? companionsData.getCompanionBonus(key, companion.level) || 0
+                : 0
+
+        const picks = kingdomMulti.parsePicks(text)
+        const characters = await charsSparse(userId, picks)
+
+        const { wins, skips } = kingdomMulti.runRaid({ raid, picks, characters, stages: kingdomStages })
+
+        let worldText = null
+
+        if (wins.length) {
+
+            const shadowPct = pctOf('shadow')
+            const total = wins.reduce(
+                (s, w) => s + w.stage.reward + Math.floor(w.stage.reward * shadowPct / 100), 0)
+
+            await player.addMoney(total)
+
+            player.kingdomTotalEarned =
+                Math.max(player.kingdomTotalEarned || 0, raid.totalEarned || 0) + total
+            raid.totalEarned = (raid.totalEarned || 0) + total
+            player.kingdomTotalStages = (player.kingdomTotalStages || 0) + wins.length
+            player.markModified('kingdomRaid')
+
+            for (let i = 0; i < wins.length; i++) addCommandXp(player, COMMAND_XP.kingdomStage)
+
+            await player.save()
+
+            await checkAndGrantAchievement(player, 'kingdom', player.kingdomTotalStages, sock, msg.key.remoteJid)
+
+            worldText = await worlds.awardCounter(player, sock, msg.key.remoteJid, 'kingdom', wins.length)
+        }
+
+        return safeSend(msg.key.remoteJid, {
+            text: kingdomMulti.buildReport({
+                raid, wins, skips, stages: kingdomStages, catPercent: pctOf('cat'), worldText
+            })
+        })
+
+    } finally {
+        clearTimeout(multiLockTimeout)
+        raidLocks.delete(userId)
+    }
 }
 
 // ─── .غزو ───
